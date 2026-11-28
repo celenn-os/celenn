@@ -13,7 +13,7 @@ see [CONTRIBUTING.md](../CONTRIBUTING.md).
 | Each merge to `main` | `build.yml` | Builds, boot-tests and publishes to `dev` |
 | Mondays, 04:41 | `check-app-sources.yml` | Checks that the apps the image installs on request still exist on Flathub and Homebrew |
 | Tuesdays, 12:23 | `promote-stable.yml` | Moves `stable` to the daily build from 7 days earlier, after an update test |
-| After each promotion | `release-notes.yml`, `build-live-iso.yml`, `pages.yml` | Release notes and README versions, live ISOs, website and its screenshots |
+| After each promotion | `release-notes.yml`, `build-live-iso.yml`, `pages.yml` | Release notes and README versions, live ISOs, website (text and screenshots), all from the new `stable` |
 | 1st of the month | `clean-images.yml` | Lists the image versions older than 90 days (deletes only when run by hand with "delete") |
 | Weekly | Renovate | Pull requests for base images, Bluefin parts and Actions; non-major ones merge themselves when green |
 
@@ -30,6 +30,12 @@ image, reboots, checks the desktop and rolls back. If that test fails,
 - **Before a promotion**, merge or hold the pull requests in progress: the
   website and README screenshots are taken from the new `stable`, so they
   show whatever it contains.
+- **The website follows `stable`**, as the live ISOs do: `pages.yml` builds
+  it from the commit `stable` was built from and deploys it only after a
+  promotion. A website change merged to `main` therefore goes online with
+  the `stable` that contains it. Running `pages.yml` by hand deploys
+  `stable`'s commit again; for a change needed online sooner, promote
+  sooner (below).
 - **To promote sooner** (a fix users need now): run `build.yml` by hand on
   `main` (channel `testing`), wait for it, then run `promote-stable.yml` by
   hand with `source_tag` set to `testing`.
