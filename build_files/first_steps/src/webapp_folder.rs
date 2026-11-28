@@ -46,21 +46,23 @@ pub fn groups(text: &str) -> Option<Vec<AppGroup>> {
 
 /// Adds the app list's "Web apps" folder while there are web apps, and
 /// takes it away with the last one (this account's folders then are the
-/// system's again, unless the person changed them)
-pub fn update_folder() {
+/// system's again, unless the person changed them). True when the folders
+/// changed: the App Library reads them only when it starts, see
+/// restart_app_library.
+pub fn update_folder() -> bool {
     let mine = crate::system::xdg("XDG_CONFIG_HOME", ".config").join(GROUPS);
     let system = std::fs::read_to_string(Path::new("/usr/share").join(GROUPS)).ok();
     let Some(current) = std::fs::read_to_string(&mine)
         .ok()
         .or_else(|| system.clone())
     else {
-        return;
+        return false;
     };
     let Some(updated) = with_folder(&current, !installed().is_empty(), tr("Web apps")) else {
-        return;
+        return false;
     };
     if updated == current {
-        return;
+        return false;
     }
     let same_as_system = system
         .as_deref()
@@ -68,13 +70,28 @@ pub fn update_folder() {
         .zip(groups(&updated))
         .is_some_and(|(system, updated)| system == updated);
     if same_as_system {
-        let _ = std::fs::remove_file(&mine);
-        return;
+        return std::fs::remove_file(&mine).is_ok();
     }
     if let Some(dir) = mine.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let _ = std::fs::write(&mine, updated);
+    std::fs::write(&mine, updated).is_ok()
+}
+
+/// The App Library reads its folders only when it starts, and the session
+/// starts it again at once when it ends: it is ended (this person's own,
+/// hidden at that moment) so that a new or removed folder shows.
+pub fn restart_app_library() {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(uid) = std::fs::metadata("/proc/self").map(|meta| meta.uid()) else {
+        return;
+    };
+    // (a process name is cut to 15 characters)
+    let _ = std::process::Command::new("pkill")
+        .args(["--uid", &uid.to_string(), "--exact", "cosmic-app-libr"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
 }
 
 /// Whether a folder is the web apps' one

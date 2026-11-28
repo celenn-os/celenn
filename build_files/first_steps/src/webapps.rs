@@ -13,7 +13,7 @@
 
 use crate::common::{ToastAsk, dim_caption, label, row_title, toast, tool_icon};
 use crate::i18n::{fill, tr};
-use crate::webapp_folder::update_folder;
+use crate::webapp_folder::{restart_app_library, update_folder};
 use crate::webapp_icons::{
     cache_icons, cache_paths, cached_icon, icon_missing, install_icon, set_icon, site_icons,
 };
@@ -494,7 +494,9 @@ fn create(name: Option<&str>, url: &str, dock: bool) -> Result<WebApp, String> {
     }
     // The app list and the dock read the new launcher
     refresh_app_list();
-    update_folder();
+    if update_folder() {
+        restart_app_library();
+    }
     Ok(WebApp {
         id,
         name,
@@ -514,14 +516,18 @@ fn remove(id: &str) {
     }
     let _ = std::fs::remove_dir_all(profile(id));
     pin(id, false);
-    update_folder();
+    if update_folder() {
+        restart_app_library();
+    }
 }
 
 /// What web apps made by an older version lack, made once per account
 /// (a number in ~/.local/state/celenn/web-apps): 2 = the folder's category,
 /// framed icons, the site's own logo when the cache now has it;
-/// 3 = the grid sites without a logo are asked again (a new way to get it)
-const WEB_APPS_VERSION: &str = "3";
+/// 3 = the grid sites without a logo are asked again (a new way to get it);
+/// 4 = the App Library starts again once, to show a folder written while it
+/// ran
+const WEB_APPS_VERSION: &str = "4";
 
 /// Brings web apps made by an older version up to date: launcher with the
 /// folder's category and the current keys, framed icon (the site's cached
@@ -531,6 +537,7 @@ pub fn update_older() {
     let state = crate::system::xdg("XDG_STATE_HOME", ".local/state").join("celenn/web-apps");
     let done = std::fs::read_to_string(&state).is_ok_and(|v| v.trim() == WEB_APPS_VERSION);
     let apps = installed();
+    let restart = !done && !apps.is_empty();
     if !done {
         for (_, url, _) in SITES {
             if let Some([_, _, none]) = cache_paths(url) {
@@ -556,5 +563,7 @@ pub fn update_older() {
         }
         let _ = std::fs::write(&state, WEB_APPS_VERSION);
     }
-    update_folder();
+    if update_folder() || restart {
+        restart_app_library();
+    }
 }
