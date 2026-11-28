@@ -33,6 +33,7 @@ CAPTIONS = {
     "store": "COSMIC Store",
     "updates": "Updates",
     "updates-light": "Updates, light theme",
+    "updates-progress": "Updates: a new version downloading",
     "shortcuts": "Keyboard shortcuts",
     "web-browser": "Firefox",
     "terminal": "Terminal: welcome message and system information",
