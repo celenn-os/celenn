@@ -8,7 +8,8 @@ name: Build live ISO
 
 on:
   # Started by promote-stable.yml each time `stable` moves (Tuesdays), so the
-  # ISO always installs the current stable image; can also be run by hand.
+  # ISO always installs the current stable image, with its live session as
+  # stable's commit has it; can also be run by hand.
   workflow_dispatch:
   pull_request:
     branches:
@@ -105,6 +106,26 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
+      # The live session's own files as the image's commit has them, so the
+      # live session matches the system it installs (main's may already
+      # differ from stable's); the build and test tools stay main's.
+      # Pull requests test their own.
+      - name: Live session files of the image
+        if: steps.image.outputs.published == 'true' && github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          image_ref="${IMAGE_REGISTRY,,}/${IMAGE_NAME,,}:${DEFAULT_TAG}"
+          revision="$(skopeo inspect --retry-times 3 "docker://${image_ref}" \
+            | jq -r '.Labels["org.opencontainers.image.revision"] // empty')"
+          if [[ ! "${revision}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::${image_ref} has no revision label: its live session files are unknown"
+            exit 1
+          fi
+          git fetch --quiet --depth 1 origin "${revision}"
+          rm -rf iso_files
+          git checkout --quiet FETCH_HEAD -- iso_files
+          echo "Live session files of ${image_ref} (${revision:0:7})"
 
       - name: Setup Just
         if: steps.image.outputs.published == 'true'

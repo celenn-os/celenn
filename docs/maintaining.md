@@ -50,9 +50,10 @@ Tags are copied by digest, so the signature made by the build stays valid.
 
 ## Live ISOs
 
-`build-live-iso.yml` builds one ISO per image from `stable`, installs each in
-a virtual machine, and uploads it to Cloudflare R2 only if the installed
-system starts.
+`build-live-iso.yml` builds one ISO per image from `stable` (with the live
+session files, `iso_files/`, of the commit `stable` was built from),
+installs each in a virtual machine, and uploads it to Cloudflare R2 only if
+the installed system starts.
 
 - Each ISO should stay under **5 GB**: the R2 free tier is 10 GB for both.
   Over that, the run warns and opens an issue. Find what grew before
