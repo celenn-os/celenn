@@ -163,7 +163,7 @@ pub fn install_icon(
 /// larger one) to `png` or `svg`; false when it has none. Its page's icons
 /// first, then the usual icons at the address asked (a site that sends
 /// programs to a sign-in page, or that only answers browsers, has its
-/// icons there).
+/// icons there), then for the grid's sites Google's favicon service.
 pub fn site_icon(
     png: &Path,
     svg: &Path,
@@ -178,6 +178,15 @@ pub fn site_icon(
         {
             candidates.push(usual);
         }
+    }
+    // A popular site of the grid that only answers browsers (Messenger,
+    // Instagram): its icon as Google's favicon service keeps it. Only the
+    // grid's sites, so an address someone types is never sent to Google.
+    if SITES.iter().any(|(_, site, _)| *site == url) {
+        candidates.push(format!(
+            "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON\
+             &fallback_opts=TYPE,SIZE,URL&size=256&url={url}"
+        ));
     }
     let mut small: Option<image::DynamicImage> = None;
     for candidate in &candidates {
