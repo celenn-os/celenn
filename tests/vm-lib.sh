@@ -424,10 +424,11 @@ desktop_tour() {
 
     # Files (the folder icons: the test user's home, in grid view), Settings
     # (accent, theme), COSMIC Store (our rebuild, which no other step starts:
-    # a crash fails vm_check_crashes),
-    # Celenn OS Tools (its home, tools, a failure card, the developer tools list)
-    # and Keyboard shortcuts (Celenn OS's own apps; images before them skip
-    # them). A command may start with VARIABLE=value settings.
+    # a crash fails vm_check_crashes), Celenn OS Tools (its home, tools, a
+    # failure card, the developer tools list, Change computers, Web apps
+    # without its sites' logos: no wait on 14 sites) and Keyboard shortcuts
+    # (Celenn OS's own apps; images before them skip them). A command may
+    # start with VARIABLE=value settings.
     local entry name cmd program settings
     for entry in "05-files|cosmic-files /home/${DEMO_USER}" "06-settings|cosmic-settings appearance" "06-store|cosmic-store" \
         "06-tools-overview|/usr/libexec/celenn-tools" \
@@ -443,7 +444,7 @@ desktop_tour() {
         "06-tools-developer|CELENN_TOOLS_PREVIEW=developer-tools /usr/libexec/celenn-tools --tool apps" \
         "06-tools-disks|/usr/libexec/celenn-tools --tool disks" \
         "06-tools-transfer|/usr/libexec/celenn-tools --tool transfer" \
-        "06-tools-web-apps|/usr/libexec/celenn-tools --tool web-apps" \
+        "06-tools-web-apps|CELENN_TOOLS_PREVIEW=offline /usr/libexec/celenn-tools --tool web-apps" \
         "06-quick-menu|/usr/libexec/celenn-tools --quick" \
         "06-shortcuts|/usr/libexec/celenn-tour --shortcuts"; do
         name="${entry%%|*}"
@@ -469,8 +470,6 @@ desktop_tour() {
             monitor "sendkey ctrl-2"
             sleep 3
         fi
-        # (Web apps: its sites' icons come from the internet)
-        [[ "${name}" == 06-tools-web-apps ]] && sleep 18
         screenshot "${SHOTS}/${name}"
         vm "pkill -u ${DEMO_USER} -f '^(/usr/bin/)?${program}'" || true
         sleep 3
@@ -821,9 +820,22 @@ except OSError as error:
     vm "echo '{\"limit\":{\"enabled\":true,\"weekdays\":10,\"weekend\":10},\"bedtime\":{\"enabled\":false,\"start\":0,\"end\":0},\"web_filter\":false}' \
             | /usr/libexec/celenn-parental-helper set ${DEMO_USER}" \
         || problem "celenn-parental-helper set failed"
+    # The service adds the time on screen to the same file every 15 s: when
+    # it read the file just before this write, its own count lands after it
+    # (and a busy VM may miss one ssh call), so the file is written again
+    # until the service reports at least that much
     set_used() {
-        vm "echo '{\"today\":{\"date\":\"'\$(date +%F)'\",\"weekday\":'\$(date +%u)',\"seconds\":$1}}' \
-            > /var/lib/celenn/parental-controls/${DEMO_USER}.json"
+        local try used=""
+        for try in 1 2 3; do
+            vm "echo '{\"today\":{\"date\":\"'\$(date +%F)'\",\"weekday\":'\$(date +%u)',\"seconds\":$1}}' \
+                > /var/lib/celenn/parental-controls/${DEMO_USER}.json" || true
+            sleep 2
+            used="$(vm '/usr/libexec/celenn-parental-daemon status' 2>/dev/null \
+                | sed -n "s/^${DEMO_USER}: used \([0-9]*\)s.*/\1/p")" || true
+            ((${used:-0} >= $1)) && return 0
+            log "Parental controls: the time used is ${used:-unknown} s after writing $1 s (try ${try})"
+        done
+        problem "the time used could not be set to $1 s (the service reports ${used:-nothing})"
     }
     set_used 320
     vm "pgrep -u ${DEMO_USER} -f -- 'celenn-parental-controls --agent'" >/dev/null \
