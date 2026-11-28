@@ -27,7 +27,9 @@ Where things are:
 - `system_files/`: files copied as they are into the image.
 - `tests/`: the virtual machine tests run by CI.
 - `website/`: the website. Every text change goes in the English page and
-  in each translation (`website/de/`, `es/`, `fr/`, `it/`, `pt-br/`).
+  in each translation (`website/de/`, `es/`, `fr/`, `it/`, `pt-br/`). The
+  website follows `stable`: a change goes online with the next `stable`
+  that contains it (see [docs/maintaining.md](docs/maintaining.md)).
 - `branding/`: the logo, wallpapers and icons, and how to regenerate them.
 
 ## Translations
