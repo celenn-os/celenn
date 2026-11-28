@@ -194,7 +194,8 @@ grep -qx OnOverlap /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/autohide
 # slider (L, 48 px app icons; COSMIC's default is M, the middle step)
 grep -qx L /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size
 # Workspaces overview on the left, COSMIC's default "Vertical" orientation:
-# no default of the image turns it into a strip at the top
+# no default of the image turns it into a strip at the top (Fedora's
+# cosmic-config-fedora does, build_files/20-cosmic.sh changes it back)
 if grep -rqs 'workspace_layout: *Horizontal' /usr/share/cosmic/com.system76.CosmicComp/; then
     echo "A default puts the workspaces overview at the top"; exit 1
 fi
