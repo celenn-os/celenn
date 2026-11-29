@@ -378,11 +378,11 @@ msgstr "Installiert. Starten Sie offene Apps neu, um sie zu sehen."
 msgid "Light text on dark backgrounds. Off: the light theme."
 msgstr "Heller Text auf dunklem Grund. Aus: das helle Thema."
 
-msgid "Dock always visible"
-msgstr "Dock immer sichtbar"
+msgid "Panel and dock always visible"
+msgstr "Leiste und Dock immer sichtbar"
 
-msgid "Off: it hides when a window covers it."
-msgstr "Aus: Es verschwindet, wenn ein Fenster es verdeckt."
+msgid "Off: they hide when a window covers them."
+msgstr "Aus: Sie verschwinden, wenn ein Fenster sie verdeckt."
 
 msgid "This did not work."
 msgstr "Das hat nicht funktioniert."
@@ -390,11 +390,11 @@ msgstr "Das hat nicht funktioniert."
 msgid "Layout"
 msgstr "Anordnung"
 
-msgid "Top bar and dock: like the Mac. One bar at the bottom: like Windows."
-msgstr "Leiste oben und Dock: wie beim Mac. Eine Leiste unten: wie bei Windows."
+msgid "Panel and dock: like the Mac. One bar at the bottom: like Windows."
+msgstr "Leiste und Dock: wie beim Mac. Eine Leiste unten: wie bei Windows."
 
-msgid "Top bar and dock"
-msgstr "Leiste oben und Dock"
+msgid "Panel and dock"
+msgstr "Leiste und Dock"
 
 msgid "Bar at the bottom"
 msgstr "Leiste unten"
@@ -597,8 +597,8 @@ msgstr "Helles Thema"
 msgid "Undo"
 msgstr "Rückgängig"
 
-msgid "The dock hides when a window covers it."
-msgstr "Das Dock verschwindet, wenn ein Fenster es verdeckt."
+msgid "The panel and dock hide when a window covers them."
+msgstr "Leiste und Dock verschwinden, wenn ein Fenster sie verdeckt."
 
 msgid "Back to the list"
 msgstr "Zurück zur Liste"

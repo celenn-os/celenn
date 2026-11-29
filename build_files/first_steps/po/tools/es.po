@@ -378,11 +378,11 @@ msgstr "Instaladas. Reinicia las aplicaciones abiertas para verlas."
 msgid "Light text on dark backgrounds. Off: the light theme."
 msgstr "Texto claro sobre fondo oscuro. Desactivado: el tema claro."
 
-msgid "Dock always visible"
-msgstr "Dock siempre visible"
+msgid "Panel and dock always visible"
+msgstr "Panel y dock siempre visibles"
 
-msgid "Off: it hides when a window covers it."
-msgstr "Desactivado: se oculta cuando una ventana lo tapa."
+msgid "Off: they hide when a window covers them."
+msgstr "Desactivado: se ocultan cuando una ventana los tapa."
 
 msgid "This did not work."
 msgstr "No ha funcionado."
@@ -390,11 +390,11 @@ msgstr "No ha funcionado."
 msgid "Layout"
 msgstr "Disposición"
 
-msgid "Top bar and dock: like the Mac. One bar at the bottom: like Windows."
-msgstr "Barra arriba y dock: como en Mac. Una barra abajo: como en Windows."
+msgid "Panel and dock: like the Mac. One bar at the bottom: like Windows."
+msgstr "Panel y dock: como en Mac. Una barra abajo: como en Windows."
 
-msgid "Top bar and dock"
-msgstr "Barra arriba y dock"
+msgid "Panel and dock"
+msgstr "Panel y dock"
 
 msgid "Bar at the bottom"
 msgstr "Barra abajo"
@@ -597,8 +597,8 @@ msgstr "Tema claro"
 msgid "Undo"
 msgstr "Deshacer"
 
-msgid "The dock hides when a window covers it."
-msgstr "El dock se oculta cuando una ventana lo cubre."
+msgid "The panel and dock hide when a window covers them."
+msgstr "El panel y el dock se ocultan cuando una ventana los cubre."
 
 msgid "Back to the list"
 msgstr "Volver a la lista"

@@ -271,21 +271,31 @@ impl Page {
             .into()
     }
 
-    /// Dark or light, the layout, the dock, more in Settings
+    /// Dark or light, the layout, the panel and dock, more in Settings
     pub(super) fn look(&self, state: &State) -> Element<'_, Message> {
-        let space_s = theme::spacing().space_s;
-        let layout_buttons = [(false, "Top bar and dock"), (true, "Bar at the bottom")]
-            .into_iter()
-            .fold(
-                widget::row::with_capacity(2).spacing(space_s),
-                |row, (bottom, label)| {
-                    let button = if state.bottom_bar == bottom {
-                        widget::button::suggested(tr(label))
-                    } else {
-                        widget::button::standard(tr(label))
-                    };
-                    row.push(button.on_press(Message::Layout(bottom)))
-                },
+        let cosmic_theme::Spacing {
+            space_xxs, space_s, ..
+        } = theme::spacing();
+        // The two layouts drawn small under the row's text, lined up with it
+        let layout = widget::column::with_capacity(2)
+            .push(
+                settings::item_row(vec![
+                    state_icon("video-display-symbolic", false),
+                    label(
+                        tr("Layout"),
+                        tr("Panel and dock: like the Mac. One bar at the bottom: like Windows.")
+                            .to_owned(),
+                    ),
+                ])
+                .spacing(space_s),
+            )
+            .push(
+                widget::container(crate::style::layout_cards(
+                    state.bottom_bar,
+                    Message::Layout,
+                    200,
+                ))
+                .padding([space_xxs, space_s, space_s, space_s + 36]),
             );
         let mut look = settings::section()
             .add(self.row(
@@ -295,22 +305,17 @@ impl Page {
                 self.toggler(state.dark, Job::Dark),
                 None,
             ))
-            .add(self.row(
-                "video-display-symbolic",
-                "Layout",
-                "Top bar and dock: like the Mac. One bar at the bottom: like Windows.",
-                layout_buttons.into(),
-                None,
-            ));
-        // The dock only exists with the top bar
+            .add(layout);
+        // The dock only exists with the panel at the top (the bar at the
+        // bottom always stays visible)
         if !state.bottom_bar {
             look = look.add(
                 self.row(
                     "view-app-grid-symbolic",
-                    "Dock always visible",
-                    "Off: it hides when a window covers it.",
-                    widget::toggler(state.dock_visible)
-                        .on_toggle(Message::DockVisible)
+                    "Panel and dock always visible",
+                    "Off: they hide when a window covers them.",
+                    widget::toggler(state.bars_visible)
+                        .on_toggle(Message::BarsVisible)
                         .into(),
                     None,
                 ),

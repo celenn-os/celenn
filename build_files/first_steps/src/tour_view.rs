@@ -340,26 +340,14 @@ impl<T: Tour> App<T> {
                 row.push(button.on_press(Message::Dark(dark)))
             },
         );
-        // Top bar and dock (Celenn OS's own) or one bar at the bottom
-        let layout_buttons = [(false, "Top bar and dock"), (true, "Bar at the bottom")]
-            .into_iter()
-            .fold(
-                widget::row::with_capacity(2).spacing(space_s),
-                |row, (bottom, label)| {
-                    let button = if self.bottom_bar == bottom {
-                        widget::button::suggested(tr(label))
-                    } else {
-                        widget::button::standard(tr(label))
-                    };
-                    row.push(button.on_press(Message::Layout(bottom)))
-                },
-            );
+        // Panel and dock (Celenn OS's own) or one bar at the bottom, drawn
+        // small: cards the size of the wallpapers below
         let dock = settings::item_row(vec![
             two_lines(
                 text::heading(tr("Layout")).into(),
-                tr("Top bar and dock: like the Mac. One bar at the bottom: like Windows."),
+                tr("Panel and dock: like the Mac. One bar at the bottom: like Windows."),
             ),
-            layout_buttons.into(),
+            style::layout_cards(self.bottom_bar, Message::Layout, 92),
         ])
         .spacing(space_s);
         let mut column = widget::column::with_capacity(5).spacing(space_s).push(

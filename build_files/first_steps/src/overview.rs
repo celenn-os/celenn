@@ -108,10 +108,10 @@ const SETTINGS: &[(&str, &str, Tool)] = &[
     ),
     (
         "Layout",
-        "Top bar and dock: like the Mac. One bar at the bottom: like Windows.",
+        "Panel and dock: like the Mac. One bar at the bottom: like Windows.",
         Tool::Look,
     ),
-    ("Dock always visible", "", Tool::Look),
+    ("Panel and dock always visible", "", Tool::Look),
     (
         "More in Settings",
         "Accent color, wallpaper, panel, dock, fonts…",

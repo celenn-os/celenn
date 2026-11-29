@@ -27,6 +27,9 @@
 # A wallpaper taken out of the image is replaced by the one that took its
 # place, for the accounts that had picked it (REPLACED_WALLPAPERS).
 #
+# An app the image moved in the dock moves there too, once, in an account
+# that had pinned it itself (MOVED_FAVORITES).
+#
 # Usage:
 #   celenn-migrate-defaults            as root, at boot: every account
 #   celenn-migrate-defaults --user     the current account ($HOME)
@@ -58,6 +61,15 @@ GSETTINGS_KEYS=(
 REPLACED_WALLPAPERS=(
     "/usr/share/backgrounds/celenn/celenn-galactic-river.jpg /usr/share/backgrounds/celenn/celenn-comet.jpg"
     "/usr/share/backgrounds/celenn/celenn.jpg /usr/share/backgrounds/celenn/celenn-crescent.jpg"
+)
+
+# Apps the image moved in the dock, each with its place there (counted from
+# 0, the first app). An account that had pinned the app itself before has it
+# where it put it, often at the end, and its dock is its own (it does not
+# follow the image's): the app moves to the image's place, once. Moved again
+# later, it stays where the user puts it.
+MOVED_FAVORITES=(
+    "io.github.celenn_os.Tools 0"
 )
 
 # Hash of a setting's value. Comment lines, white space and trailing commas
@@ -122,6 +134,55 @@ replace_wallpapers() {
             echo "Wallpaper ${old##*/} is gone, using ${new##*/}: ${file#"${HOME}"/}"
             sed -i "s|\"${old}\"|\"${new}\"|g" "${file}"
         done
+    done
+}
+
+# Moves the apps of MOVED_FAVORITES in the account's own dock, once each
+# (the moves done are listed in ~/.local/state/celenn/moved-favorites). Only
+# a dock in COSMIC's own format is changed: "[", one app per line, "]".
+move_favorites() {
+    local file="${XDG_CONFIG_HOME:-${HOME}/.config}/cosmic/com.system76.CosmicAppList/v1/favorites"
+    local state_dir="${XDG_STATE_HOME:-${HOME}/.local/state}/celenn"
+    local entry app place line i
+    for entry in "${MOVED_FAVORITES[@]}"; do
+        app="${entry% *}"
+        place="${entry##* }"
+        grep -qxF "${entry}" "${state_dir}/moved-favorites" 2>/dev/null && continue
+        if [[ -f "${file}" && ! -L "${file}" ]]; then
+            local lines=() apps=() others=() valid=true found=false
+            mapfile -t lines <"${file}"
+            if [[ "${#lines[@]}" -ge 2 && "${lines[0]}" == "[" && "${lines[-1]}" == "]" ]]; then
+                for line in "${lines[@]:1:${#lines[@]}-2}"; do
+                    if [[ "${line}" =~ ^[[:space:]]*\"([^\"]+)\",?[[:space:]]*$ ]]; then
+                        apps+=("${BASH_REMATCH[1]}")
+                    else
+                        valid=false
+                    fi
+                done
+            else
+                valid=false
+            fi
+            for i in "${!apps[@]}"; do
+                if [[ "${apps[i]}" == "${app}" ]]; then
+                    found=true
+                    [[ "${i}" -ne "${place}" ]] || found=already
+                else
+                    others+=("${apps[i]}")
+                fi
+            done
+            if [[ "${valid}" == true && "${found}" == true ]]; then
+                apps=("${others[@]:0:place}" "${app}" "${others[@]:place}")
+                {
+                    echo "["
+                    printf '    "%s",\n' "${apps[@]}"
+                    printf ']'
+                } >"${file}.tmp"
+                mv -f "${file}.tmp" "${file}"
+                echo "Dock: ${app} moved to its place in the image's dock"
+            fi
+        fi
+        mkdir -p "${state_dir}"
+        echo "${entry}" >>"${state_dir}/moved-favorites"
     done
 }
 
@@ -237,6 +298,7 @@ case "${1:-}" in
     ;;
 --user)
     replace_wallpapers
+    move_favorites
     migrate_user
     ;;
 "")

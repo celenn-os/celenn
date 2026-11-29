@@ -131,12 +131,12 @@ pub const TEXTS: &[&str] = &[
     "Light theme",
     "Undo",
     "Layout",
-    "Top bar and dock: like the Mac. One bar at the bottom: like Windows.",
-    "Top bar and dock",
+    "Panel and dock: like the Mac. One bar at the bottom: like Windows.",
+    "Panel and dock",
     "Bar at the bottom",
-    "Dock always visible",
-    "Off: it hides when a window covers it.",
-    "The dock hides when a window covers it.",
+    "Panel and dock always visible",
+    "Off: they hide when a window covers them.",
+    "The panel and dock hide when a window covers them.",
     "This did not work.",
     "More in Settings",
     "Accent color, wallpaper, panel, dock, fonts…",
@@ -201,7 +201,8 @@ pub struct State {
     flatpark: bool,
     dark: bool,
     bottom_bar: bool,
-    dock_visible: bool,
+    /// The top bar and the dock always visible
+    bars_visible: bool,
     /// The apps of each category installed (numbers of Category::tools())
     installed: Vec<BTreeSet<usize>>,
     brew: bool,
@@ -425,7 +426,9 @@ pub enum Message {
     OpenScanner,
     /// One bar at the bottom (true), or the top bar and the dock
     Layout(bool),
-    DockVisible(bool),
+    /// The top bar and the dock always visible (true), or hidden when a
+    /// window covers them
+    BarsVisible(bool),
     FontsLicense,
     /// Open a category's list of apps (a number of CATEGORIES), or go back
     /// to the tiles (None)
@@ -611,7 +614,7 @@ pub fn read_state() -> State {
             .any(|line| line.trim() == "flatpark"),
         dark: dark(),
         bottom_bar: crate::layout::bottom_bar(),
-        dock_visible: crate::layout::dock_always_visible(),
+        bars_visible: crate::layout::bars_always_visible(),
         installed: CATEGORIES
             .iter()
             .enumerate()
@@ -757,25 +760,25 @@ impl Page {
                     if bottom {
                         "Bar at the bottom"
                     } else {
-                        "Top bar and dock"
+                        "Panel and dock"
                     },
                     Message::Layout(!bottom),
                 );
             }
-            Message::DockVisible(visible) => {
-                if !crate::layout::set_dock_always_visible(visible) {
+            Message::BarsVisible(visible) => {
+                if !crate::layout::set_bars_always_visible(visible) {
                     return self.toast("This did not work.");
                 }
                 if let Some(state) = &mut self.state {
-                    state.dock_visible = visible;
+                    state.bars_visible = visible;
                 }
                 return self.undo_toast(
                     if visible {
-                        "Dock always visible"
+                        "Panel and dock always visible"
                     } else {
-                        "The dock hides when a window covers it."
+                        "The panel and dock hide when a window covers them."
                     },
-                    Message::DockVisible(!visible),
+                    Message::BarsVisible(!visible),
                 );
             }
             // The window shows them (tools.rs)
