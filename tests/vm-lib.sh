@@ -338,10 +338,18 @@ demo_user() {
         vm "useradd -m -c Celenn ${DEMO_USER} && echo ${DEMO_USER}:${DEMO_PASSWORD} | chpasswd" \
             || { warn "could not create the test user"; return 1; }
     fi
-    # A fixed computer name, shown in the terminal screenshot: without it,
-    # the runner's network can name the VM after its address
-    # (ip-10-0-2-15), which changes from one run to the next
-    vm 'hostnamectl hostname fedora' || warn "could not set the computer name"
+    # The computer's name, shown in the terminal screenshot: Celenn OS's
+    # default, "celenn" (DEFAULT_HOSTNAME in os-release, which
+    # NetworkManager keeps). Images published before it (the update test's
+    # first boot, the ISO install test) can take a name from the runner's
+    # network (ip-10-0-2-15), which changes from one run to the next: they
+    # get "celenn" set.
+    local name
+    name="$(vm 'cat /proc/sys/kernel/hostname' || true)"
+    if [[ "${name}" != celenn ]]; then
+        desktop_problem "the computer is named '${name}', not celenn"
+        vm 'hostnamectl hostname celenn' || warn "could not set the computer name"
+    fi
     vm 'systemctl restart cosmic-greeter.service' \
         || { warn "could not restart the login screen"; return 1; }
     wait_for 120 'pgrep -x cosmic-greeter' || { warn "the login screen did not come back"; return 1; }
