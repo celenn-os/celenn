@@ -404,6 +404,12 @@ for remote in flathub cosmic; do
     grep -q '^\[Flatpak Repo\]' "/usr/share/flatpak/remotes.d/${remote}.flatpakrepo"
     flatpak remotes --system --columns=name | grep -qx "${remote}"
 done
+# Their app catalog (COSMIC Store's Explore page): downloaded at the first
+# boot before the first-boot apps, refreshed after each boot
+systemctl is-enabled celenn-flatpak-catalog.service
+systemctl is-enabled flatpak-appstream-refresh.timer
+grep -qx 'Before=flatpak-preinstall.service' /usr/lib/systemd/system/celenn-flatpak-catalog.service
+grep -q '^ExecStart=/usr/bin/flatpak update --appstream --system' /usr/lib/systemd/system/flatpak-appstream-refresh.service
 test -f /usr/share/flatpak/preinstall.d/celenn.preinstall
 # First-boot flatpaks and `ujust reset-default-apps` install the same apps
 diff <(sed -n 's/^\[Flatpak Preinstall \(.*\)\]$/\1/p' /usr/share/flatpak/preinstall.d/celenn.preinstall | sort) \
