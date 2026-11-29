@@ -90,6 +90,19 @@ for launcher in $(sed -n '/^\[Default Applications\]/,/^\[/{s/^[a-z][^=]*=//p}' 
     vm "test -e /usr/share/applications/${launcher} || test -e /var/lib/flatpak/exports/share/applications/${launcher}" \
         || preinstall_problem "the default application ${launcher} has no launcher"
 done
+# The app catalog of each remote, which COSMIC Store lists (Explore page,
+# categories, search): downloaded before the first-boot apps by
+# celenn-flatpak-catalog.service. (The Store started by the desktop tour
+# cannot download it itself: it is not in an active local session.)
+catalog_units="celenn-flatpak-catalog.service flatpak-appstream-refresh.timer flatpak-appstream-refresh.service"
+for remote in flathub cosmic; do
+    catalog="/var/lib/flatpak/appstream/${remote}/x86_64/active"
+    if ! vm "test -s ${catalog}/appstream.xml.gz || test -s ${catalog}/appstream.xml"; then
+        preinstall_problem "no app catalog for the ${remote} remote: COSMIC Store lists none of its apps"
+        vm "systemctl status --no-pager ${catalog_units}; journalctl -b --no-pager -n 40 \
+            -u celenn-flatpak-catalog.service -u flatpak-appstream-refresh.service; ls -la ${catalog%/*}" || true
+    fi
+done
 
 # `ujust report-bug` lists the image and the booted deployment
 bug_report="$(vm "ujust report-bug print")" || bug_report=""

@@ -53,9 +53,6 @@ msgstr "Activar o desactivar el mosaico"
 msgid "Documentation"
 msgstr "Documentación"
 
-msgid "Updates, software, commands and tips"
-msgstr "Actualizaciones, software, comandos y consejos"
-
 msgid "Open"
 msgstr "Abrir"
 
@@ -188,20 +185,56 @@ msgstr "Lo que obtienes"
 msgid "Automatic updates"
 msgstr "Actualizaciones automáticas"
 
-msgid "The whole system updates in the background and applies at the next restart. If something goes wrong, boot the previous version."
-msgstr "Todo el sistema se actualiza en segundo plano y se aplica en el siguiente reinicio. Si algo sale mal, arranca la versión anterior."
+msgid "Applied at the next restart. Going back takes one click."
+msgstr "Se aplican al reiniciar. Volver atrás solo lleva un clic."
 
-msgid "Apps from Flathub and COSMIC"
-msgstr "Aplicaciones de Flathub y COSMIC"
+msgid "Parental controls"
+msgstr "Control parental"
 
-msgid "Install apps with COSMIC Store, from Flathub and the COSMIC repository. They run sandboxed and update on their own."
-msgstr "Instala aplicaciones con COSMIC Store, desde Flathub y el repositorio de COSMIC. Funcionan aisladas y se actualizan solas."
+msgid "Screen time, bedtime, a family web filter and the apps you allow."
+msgstr "Tiempo de pantalla, hora de dormir, filtro web familiar y apps permitidas."
 
-msgid "Ready for the terminal"
-msgstr "Listo para la terminal"
+msgid "A guided tour"
+msgstr "Una visita guiada"
 
-msgid "Homebrew for command line tools, distrobox for other distributions, and ujust for common tasks."
-msgstr "Homebrew para las herramientas de línea de comandos, distrobox para otras distribuciones y ujust para las tareas comunes."
+msgid "Theme, everyday apps and your bearings from Windows or Mac."
+msgstr "Tema, apps del día a día y tus referencias de Windows o Mac."
+
+msgid "Celenn OS Tools"
+msgstr "Herramientas de Celenn OS"
+
+msgid "Backups, printers, changing computers… all without a terminal."
+msgstr "Copias de seguridad, impresoras, cambio de ordenador… sin terminal."
+
+msgid "Thousands of apps"
+msgstr "Miles de aplicaciones"
+
+msgid "Firefox, Thunderbird and more are installed. COSMIC Store has the rest."
+msgstr "Firefox, Thunderbird y más ya instalados. El resto, en COSMIC Store."
+
+msgid "WhatsApp, Netflix, Gmail… in their own window, like an app."
+msgstr "WhatsApp, Netflix, Gmail… en su propia ventana, como una aplicación."
+
+msgid "Firefox protects your privacy"
+msgstr "Firefox protege tu privacidad"
+
+msgid "Ad blocker built in, no telemetry, secure connections."
+msgstr "Bloqueador de anuncios incluido, sin telemetría, conexiones seguras."
+
+msgid "Steam and Heroic in one click. Most Windows games run through Proton."
+msgstr "Steam y Heroic en un clic. La mayoría de juegos de Windows van con Proton."
+
+msgid "Tiled windows"
+msgstr "Ventanas en mosaico"
+
+msgid "Super + Y puts them side by side."
+msgstr "Super + Y las coloca lado a lado."
+
+msgid "For Linux users"
+msgstr "Para quienes ya usan Linux"
+
+msgid "Homebrew, Distrobox and ujust, without touching the system."
+msgstr "Homebrew, Distrobox y ujust, sin tocar el sistema."
 
 msgid "Ready to install?"
 msgstr "¿Todo listo para instalar?"
@@ -554,12 +587,6 @@ msgstr "Explorador de archivos → Archivos"
 msgid "Super + E opens it, as on Windows"
 msgstr "Super + E lo abre, como en Windows"
 
-msgid "Office → LibreOffice"
-msgstr "Office → LibreOffice"
-
-msgid "It opens and saves Word, Excel and PowerPoint files"
-msgstr "Abre y guarda archivos de Word, Excel y PowerPoint"
-
 msgid "Same as on Windows"
 msgstr "Igual que en Windows"
 
@@ -592,12 +619,6 @@ msgstr "Mission Control → Super + W"
 
 msgid "Your windows and workspaces at a glance"
 msgstr "Tus ventanas y espacios de trabajo de un vistazo"
-
-msgid "System Settings → Settings"
-msgstr "Ajustes del Sistema → Configuración"
-
-msgid "Everything in one place, Settings → Desktop for the look"
-msgstr "Todo en un solo lugar, Configuración → Escritorio para la apariencia"
 
 msgid "Chosen: {}"
 msgstr "Elegidas: {}"
@@ -731,9 +752,6 @@ msgstr "Ver cómo"
 msgid "Your apps"
 msgstr "Tus aplicaciones"
 
-msgid "Every shortcut, tiling included: Super + F1."
-msgstr "Todos los atajos, incluido el mosaico: Super + F1."
-
 msgid "What is done, and what is left for when you want."
 msgstr "Lo que ya está hecho, y lo que queda para cuando quieras."
 
@@ -748,9 +766,6 @@ msgstr "Lo esencial"
 
 msgid "What is different here, and your tools."
 msgstr "Lo que cambia aquí, y tus herramientas."
-
-msgid "Office, games, graphics and more: COSMIC Store, or Celenn OS Tools → Install apps."
-msgstr "Ofimática, juegos, gráficos y más: COSMIC Store, o Herramientas de Celenn OS → Instalar aplicaciones."
 
 msgid "From another Celenn OS computer"
 msgstr "Desde otro ordenador con Celenn OS"
@@ -781,12 +796,6 @@ msgstr "Suites ofimáticas"
 
 msgid "PDF files"
 msgstr "Archivos PDF"
-
-msgid "Messaging and video calls"
-msgstr "Mensajería y videollamadas"
-
-msgid "Signal, Telegram, Element, Zoom…"
-msgstr "Signal, Telegram, Element, Zoom…"
 
 msgid "Your messaging apps are ready."
 msgstr "Tus aplicaciones de mensajería están listas."
@@ -937,3 +946,63 @@ msgstr "TB"
 
 msgid "Quick menu"
 msgstr "Menú rápido"
+
+msgid "Email, chat and video calls"
+msgstr "Correo, chat y videollamadas"
+
+msgid "Thunderbird, Signal, Telegram…"
+msgstr "Thunderbird, Signal, Telegram…"
+
+msgid "Evolution: for an Outlook or Exchange account from work, calendar included."
+msgstr "Evolution: para una cuenta de Outlook o Exchange del trabajo, con calendario."
+
+msgid "Browsers"
+msgstr "Navegadores"
+
+msgid "Chrome, Edge, Brave, Vivaldi…"
+msgstr "Chrome, Edge, Brave, Vivaldi…"
+
+msgid "Your browsers are ready."
+msgstr "Tus navegadores están listos."
+
+msgid "Links open in Firefox. To change that: Settings → Applications → Default applications."
+msgstr "Los enlaces se abren en Firefox. Para cambiarlo: Configuración → Aplicaciones → Aplicaciones predeterminadas."
+
+msgid "Best known"
+msgstr "Los más conocidos"
+
+msgid "Web apps"
+msgstr "Aplicaciones web"
+
+msgid "WhatsApp, Netflix, Gmail…"
+msgstr "WhatsApp, Netflix, Gmail…"
+
+msgid "Children use this computer?"
+msgstr "¿Hay niños que usan este ordenador?"
+
+msgid "Parental controls: screen time, bedtime, filtered websites and the apps you allow."
+msgstr "Control parental: tiempo de pantalla, hora de dormir, sitios filtrados y las aplicaciones que permitas."
+
+msgid "Configure"
+msgstr "Configurar"
+
+msgid "Every shortcut: Super + F1."
+msgstr "Todos los atajos: Super + F1."
+
+msgid "Snap → tiling"
+msgstr "Acoplar ventanas → mosaico"
+
+msgid "Split View → tiling"
+msgstr "Split View → mosaico"
+
+msgid "Super + Y puts your windows side by side, without overlap. Off to start with."
+msgstr "Super + Y coloca tus ventanas lado a lado, sin superponerse. Desactivado al principio."
+
+msgid "Automatic tiling"
+msgstr "Mosaico automático"
+
+msgid "Like i3 or Hyprland, with nothing to install: Super + Y. Off to start with."
+msgstr "Como i3 o Hyprland, sin instalar nada: Super + Y. Desactivado al principio."
+
+msgid "Automatic tiling: Super + Y. Every shortcut: Super + F1."
+msgstr "Mosaico automático: Super + Y. Todos los atajos: Super + F1."

@@ -61,6 +61,8 @@ use cosmic::{Application, ApplicationExt, Apply, Element, cosmic_theme, executor
 
 /// The first steps tour, opened again from the toolbox
 const TOUR: &str = "/usr/libexec/celenn-tour";
+/// The Parental controls app (its own window: the toolbox's tile opens it)
+const PARENTAL: &str = "/usr/libexec/celenn-parental-controls";
 
 mod apps;
 mod common;
@@ -159,6 +161,9 @@ const TEXTS: &[&str] = &[
     "Microsoft fonts",
     "Arial, Times New Roman, Verdana… for documents made on Windows.",
     "Arial, Times New Roman, Verdana…",
+    "Parental controls",
+    "Screen time, bedtime, websites and apps, for each child.",
+    "Screen time, bedtime, websites",
     "Installed.",
     "Go back",
     "Something wrong since the last update? Go back to the previous version. Your files and settings stay as they are.",
@@ -190,6 +195,8 @@ pub enum Tool {
     Look,
     Nvidia,
     Fonts,
+    /// Opens the Parental controls app (no page of its own)
+    Parental,
     Rollback,
     Repair,
     Help,
@@ -219,6 +226,7 @@ pub const GROUPS: &[(&str, &[Tool])] = &[
             Tool::Look,
             Tool::Nvidia,
             Tool::Fonts,
+            Tool::Parental,
         ],
     ),
     (
@@ -228,7 +236,7 @@ pub const GROUPS: &[(&str, &[Tool])] = &[
 ];
 
 impl Tool {
-    pub const ALL: [Tool; 17] = [
+    pub const ALL: [Tool; 18] = [
         Tool::Update,
         Tool::Apps,
         Tool::WebApps,
@@ -242,6 +250,7 @@ impl Tool {
         Tool::Look,
         Tool::Nvidia,
         Tool::Fonts,
+        Tool::Parental,
         Tool::Rollback,
         Tool::Repair,
         Tool::Help,
@@ -264,6 +273,7 @@ impl Tool {
             Tool::Look => "look",
             Tool::Nvidia => "nvidia",
             Tool::Fonts => "fonts",
+            Tool::Parental => "parental-controls",
             Tool::Rollback => "rollback",
             Tool::Repair => "repair",
             Tool::Help => "help",
@@ -341,6 +351,11 @@ impl Tool {
                 "Arial, Times New Roman, Verdana… for documents made on Windows.",
                 "Arial, Times New Roman, Verdana…",
             ),
+            Tool::Parental => (
+                "Parental controls",
+                "Screen time, bedtime, websites and apps, for each child.",
+                "Screen time, bedtime, websites",
+            ),
             Tool::Rollback => (
                 "Go back",
                 "Something wrong since the last update? Go back to the previous version. Your files and settings stay as they are.",
@@ -385,6 +400,7 @@ impl Tool {
             Tool::Look => "preferences-appearance-symbolic",
             Tool::Nvidia => "video-display-symbolic",
             Tool::Fonts => "font-symbolic",
+            Tool::Parental => "preferences-system-parental-controls-symbolic",
             Tool::Rollback => "edit-undo-symbolic",
             Tool::Repair => "emblem-system-symbolic",
             Tool::Help => "help-browser-symbolic",
@@ -405,6 +421,7 @@ impl Tool {
                 "docs/#hardware"
             }
             Tool::Look => "docs/#look",
+            Tool::Parental => "docs/#parental",
             Tool::Help => "docs/#help",
             Tool::Advanced => "docs/#ujust",
         }
@@ -487,7 +504,10 @@ fn first_tool(args: &[String]) -> Option<Tool> {
         .position(|arg| arg == "--tool")
         .and_then(|at| options.get(at + 1))
     {
-        return Tool::ALL.into_iter().find(|tool| tool.name() == name);
+        // (Parental controls is an app of its own, not a page)
+        return Tool::ALL
+            .into_iter()
+            .find(|tool| tool.name() == name && *tool != Tool::Parental);
     }
     // The options of the pages before the toolbox
     options.iter().find_map(|arg| match arg.as_str() {
@@ -605,6 +625,14 @@ impl App {
                 .summary()
                 .map_or(Summary::Unknown, Summary::Says),
             Tool::Help | Tool::Advanced => Summary::Unknown,
+            // For the parents (administrators), when the app is there
+            Tool::Parental => {
+                if system::is_admin() && std::path::Path::new(PARENTAL).is_file() {
+                    Summary::Unknown
+                } else {
+                    Summary::Hidden
+                }
+            }
             _ => self.more.summary(more_part(tool)),
         }
     }
@@ -682,7 +710,7 @@ impl App {
             tool,
             Tool::Backup | Tool::Transfer | Tool::Inside | Tool::Look | Tool::Help | Tool::WebApps
         );
-        let lead = if common::is_admin() || !asks_root {
+        let lead = if system::is_admin() || !asks_root {
             tr(lead).to_owned()
         } else {
             format!(
@@ -851,6 +879,11 @@ impl Application for App {
 
     fn update(&mut self, message: Message) -> Task<Message> {
         match message {
+            // An app of its own: the window stays where it is
+            Message::Open(Some(Tool::Parental)) => {
+                common::spawn(PARENTAL, &[]);
+                Task::none()
+            }
             Message::Open(tool) => {
                 self.tool = tool;
                 self.shown()
@@ -883,6 +916,10 @@ impl Application for App {
                 self.toast(ask, Message::Maintenance)
             }
             Message::More(more::Message::Toast(ask)) => self.toast(ask, Message::More),
+            // Install apps' web apps tile
+            Message::More(more::Message::WebApps) => {
+                self.update(Message::Open(Some(Tool::WebApps)))
+            }
             Message::WebApps(webapps::Message::Toast(ask)) => self.toast(ask, Message::WebApps),
             Message::WebApps(message) => self
                 .webapps

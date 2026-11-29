@@ -193,7 +193,8 @@ impl Page {
                 )
             })
             .collect();
-        apps::grid(tiles)
+        // The web apps among them, as in the first steps tour
+        apps::grid(apps::with_web_apps(tiles, Some(Message::WebApps)))
     }
 
     /// A category's apps by group, each with its checkbox, then Apply
@@ -203,10 +204,15 @@ impl Page {
         } = theme::spacing();
         let category = &CATEGORIES[n];
         let idle = self.applying.is_none();
+        let installed = &state.installed[n];
         let rows = apps::checklist(
             category,
             &self.chosen[n],
-            |_, tool| idle && (state.brew || matches!(tool.kind, ToolKind::Flatpak(_))),
+            // What comes with Celenn OS stays
+            |i, tool| {
+                idle && (state.brew || matches!(tool.kind, ToolKind::Flatpak(_)))
+                    && !(apps::kept(tool) && installed.contains(&i))
+            },
             move |i, on| Message::Tick(n, i, on),
         );
         let section = rows
@@ -228,6 +234,13 @@ impl Page {
                 .into()
         };
         let mut notes = vec![tr(apps::TICK_NOTE)];
+        if category
+            .tools()
+            .enumerate()
+            .any(|(i, tool)| apps::kept(tool) && installed.contains(&i))
+        {
+            notes.push(tr(apps::KEPT_NOTE));
+        }
         if n == DEVELOPMENT && !state.brew {
             notes.push(tr(apps::NO_BREW));
         } else if !category.note.is_empty() {

@@ -173,11 +173,10 @@ fn all_texts() -> Vec<&'static str> {
             texts.extend(page.note);
             texts.extend(page.button_after.map(|(label, _)| label));
             match page.body {
-                Body::Features(rows) => {
-                    texts.extend(
-                        rows.into_iter()
-                            .flat_map(|(title, subtitle)| [title, subtitle]),
-                    );
+                Body::Highlights(highlights) => {
+                    for highlight in highlights {
+                        texts.extend([highlight.title, highlight.caption]);
+                    }
                 }
                 Body::Rows(rows) | Body::Essentials(rows) => {
                     for row in rows {
@@ -437,7 +436,12 @@ impl<T: Tour> App<T> {
             .tools()
             .enumerate()
             .filter(|(i, tool)| match tool.kind {
-                ToolKind::Flatpak(app) => self.installed.contains(app),
+                // (Firefox and Thunderbird: there, or coming with the
+                // first-boot apps)
+                ToolKind::Flatpak(app) => {
+                    self.installed.contains(app)
+                        || (apps::kept(tool) && self.preinstall.iter().any(|id| id == app))
+                }
                 _ => n == DEVELOPMENT && self.brew.contains(i),
             })
             .map(|(i, _)| i)
@@ -772,10 +776,11 @@ impl<T: Tour> Application for App<T> {
             }
             Message::Sub(sub) => {
                 // The first time a list opens, its recommended apps are
-                // ticked (unless some of its apps are already there)
+                // ticked (unless some of its apps are already there, but
+                // those that come with Celenn OS)
                 if let Some(n) = sub
                     && self.opened.insert(n)
-                    && self.category_installed(n).is_empty()
+                    && apps::without_kept(&CATEGORIES[n], &self.category_installed(n)).is_empty()
                 {
                     self.picks[n].extend(CATEGORIES[n].recommended());
                 }
@@ -1134,7 +1139,7 @@ impl<T: Tour> Application for App<T> {
         }
         if let Some(note) = page.note {
             content = content.push(
-                with_keys(tr(note))
+                with_keys_centered(tr(note))
                     .apply(widget::container)
                     .center_x(Length::Fill),
             );
@@ -1220,6 +1225,15 @@ fn run(action: &Action) {
 mod tests {
     use super::tour_keys::{Piece, pieces};
 
+    /// The live tour's "What you get" cards fill both columns, and no more
+    /// rows than the window holds without scrolling (five)
+    #[test]
+    fn highlights_fill_two_columns() {
+        let cards = super::HIGHLIGHTS.len();
+        assert_eq!(cards % 2, 0, "{cards} cards leave a hole");
+        assert!(cards <= 10, "{cards} cards do not fit without scrolling");
+    }
+
     #[test]
     fn key_combinations() {
         use Piece::{Keys, Word};
@@ -1261,6 +1275,15 @@ mod tests {
         assert_eq!(
             pieces("Super + Ctrl + flèches"),
             vec![Keys(vec!["Super", "Ctrl"]), Word("+"), Word("flèches")]
+        );
+        assert_eq!(
+            pieces("Every shortcut: Super + F1."),
+            vec![
+                Word("Every"),
+                Word("shortcut:"),
+                Keys(vec!["Super", "F1"]),
+                Word(".")
+            ]
         );
         assert_eq!(
             pieces("Press Super, type"),

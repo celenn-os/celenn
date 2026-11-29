@@ -338,10 +338,18 @@ demo_user() {
         vm "useradd -m -c Celenn ${DEMO_USER} && echo ${DEMO_USER}:${DEMO_PASSWORD} | chpasswd" \
             || { warn "could not create the test user"; return 1; }
     fi
-    # A fixed computer name, shown in the terminal screenshot: without it,
-    # the runner's network can name the VM after its address
-    # (ip-10-0-2-15), which changes from one run to the next
-    vm 'hostnamectl hostname fedora' || warn "could not set the computer name"
+    # The computer's name, shown in the terminal screenshot: Celenn OS's
+    # default, "celenn" (DEFAULT_HOSTNAME in os-release, which
+    # NetworkManager keeps). Images published before it (the update test's
+    # first boot, the ISO install test) can take a name from the runner's
+    # network (ip-10-0-2-15), which changes from one run to the next: they
+    # get "celenn" set.
+    local name
+    name="$(vm 'cat /proc/sys/kernel/hostname' || true)"
+    if [[ "${name}" != celenn ]]; then
+        desktop_problem "the computer is named '${name}', not celenn"
+        vm 'hostnamectl hostname celenn' || warn "could not set the computer name"
+    fi
     vm 'systemctl restart cosmic-greeter.service' \
         || { warn "could not restart the login screen"; return 1; }
     wait_for 120 'pgrep -x cosmic-greeter' || { warn "the login screen did not come back"; return 1; }
@@ -414,6 +422,7 @@ desktop_tour() {
         || desktop_problem "the Déjà Dup backup monitor did not start at login"
 
     screenshot "${SHOTS}/03-desktop"
+    dock_checks
 
     # App Library (Super+A): the application icons
     monitor "sendkey meta_l-a"
@@ -432,7 +441,6 @@ desktop_tour() {
     local entry name cmd program settings
     for entry in "05-files|cosmic-files /home/${DEMO_USER}" "06-settings|cosmic-settings appearance" "06-store|cosmic-store" \
         "06-tools-overview|/usr/libexec/celenn-tools" \
-        "06-updates|/usr/libexec/celenn-updates" \
         "06-tools-space|/usr/libexec/celenn-tools --tool space" \
         "06-tools-inside|/usr/libexec/celenn-tools --tool inside" \
         "06-tools-software|/usr/libexec/celenn-tools --tool apps" \
@@ -471,9 +479,66 @@ desktop_tour() {
             sleep 3
         fi
         screenshot "${SHOTS}/${name}"
-        vm "pkill -u ${DEMO_USER} -f '^(/usr/bin/)?${program}'" || true
+        # The whole program name: "cosmic-settings" alone would also stop
+        # cosmic-settings-daemon (COSMIC 1.12's session does not start it again,
+        # and every app then misses setting changes), "cosmic-files" the
+        # Files applet
+        vm "pkill -u ${DEMO_USER} -f '^(/usr/bin/)?${program}( |\$)'" || true
         sleep 3
     done
+
+    # Updates while a new version downloads: its progress bar, from a
+    # progress file like the one bootc's download writes (update_progress.rs).
+    # This one and the next are taken before the light theme step: with
+    # COSMIC 1.12, the Updates windows opened after it were not the active
+    # window (no accent border)
+    local progress=/run/celenn/update-progress.jsonl
+    if vm "test -x /usr/libexec/celenn-updates" \
+        && vm "mkdir -p /run/celenn && printf '%s\\n' \
+            '{\"type\":\"ProgressBytes\",\"task\":\"pulling\",\"bytes\":1288490188,\"bytesTotal\":2147483648}' \
+            > ${progress}"; then
+        if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
+                setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
+            sleep 12
+            screenshot "${SHOTS}/06-updates-progress"
+            vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-updates'" || true
+            sleep 3
+        fi
+        vm "rm -f ${progress}" || true
+    fi
+
+    # Updates with a new version ready for the next restart, as a computer
+    # on the stable channel shows it once the weekly update has downloaded:
+    # the website shows this one (06-updates-light shows the test system's
+    # own state). The test system has no such update, so the page reads a
+    # made-up rpm-ostree status (CELENN_UPDATES_STATUS_JSON, updates_page.rs):
+    # this image's version as the update, the stable versions of one and two
+    # weeks before as the current and previous ones
+    local booted ready=/run/celenn/updates-ready.json
+    booted="$(vm 'rpm-ostree status --json' \
+        | jq -r '.deployments[] | select(.booted) | .version' 2>/dev/null || true)"
+    if [[ "${booted}" =~ ^([0-9]+)\.([0-9]{8}) ]] && vm "test -x /usr/libexec/celenn-updates"; then
+        local major="${BASH_REMATCH[1]}" day="${BASH_REMATCH[2]}" status
+        status="$(jq -n --arg ready "${major}.${day}" \
+            --arg current "${major}.$(date -u -d "${day} -7 days" +%Y%m%d)" \
+            --arg previous "${major}.$(date -u -d "${day} -14 days" +%Y%m%d)" \
+            --arg image "ostree-image-signed:docker://ghcr.io/celenn-os/celenn:stable" \
+            '{deployments: [
+                {version: $ready, "container-image-reference": $image, booted: false, staged: true},
+                {version: $current, "container-image-reference": $image, booted: true, staged: false},
+                {version: $previous, "container-image-reference": $image, booted: false, staged: false}]}')"
+        if vm "mkdir -p /run/celenn && cat > ${ready} && chmod 644 ${ready}" <<< "${status}" \
+            && vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_UPDATES_STATUS_JSON=${ready} \
+                setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
+            sleep 12
+            screenshot "${SHOTS}/06-updates"
+            vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-updates'" || true
+            sleep 3
+        fi
+        vm "rm -f ${ready}" || true
+    else
+        warn "no Updates screenshot with an update ready (booted version: ${booted:-unknown})"
+    fi
 
     # Updates once more with the light theme: its symbols and accent must
     # read on both (COSMIC apps follow the setting as it changes)
@@ -491,23 +556,6 @@ desktop_tour() {
         vm "runuser -u ${DEMO_USER} -- sh -c 'printf true > ${mode_dir}/is_dark'" \
             || warn "could not switch back to the dark theme"
         sleep 5
-    fi
-
-    # Updates while a new version downloads: its progress bar, from a
-    # progress file like the one bootc's download writes (update_progress.rs)
-    local progress=/run/celenn/update-progress.jsonl
-    if vm "test -x /usr/libexec/celenn-updates" \
-        && vm "mkdir -p /run/celenn && printf '%s\\n' \
-            '{\"type\":\"ProgressBytes\",\"task\":\"pulling\",\"bytes\":1288490188,\"bytesTotal\":2147483648}' \
-            > ${progress}"; then
-        if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
-                setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
-            sleep 12
-            screenshot "${SHOTS}/06-updates-progress"
-            vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-updates'" || true
-            sleep 3
-        fi
-        vm "rm -f ${progress}" || true
     fi
 
     # Firefox, a first-boot flatpak in the dock, with the Celenn OS
@@ -631,6 +679,38 @@ firefox_shot() {
     sleep 20
     screenshot "${SHOTS}/06-web-browser"
     vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true
+    sleep 3
+}
+
+# The dock reads the launchers only when it starts: a pinned app installed
+# after that (a first-boot flatpak, while the first session opens) would keep
+# a blank icon that opens nothing. celenn-dock-refresh, started at login,
+# ends at once when every pinned app is installed (as here: the first boot
+# installed them before the login), and otherwise starts the dock's app list
+# again when one comes. Shown here with Thunderbird's launcher, put aside
+# while it starts, then back.
+DOCK_REFRESH=/usr/libexec/celenn-dock-refresh
+dock_checks() {
+    local before after log=/tmp/celenn-dock-refresh.log
+    local launcher=/var/lib/flatpak/exports/share/applications/org.mozilla.thunderbird.desktop
+    if vm "pgrep -u ${DEMO_USER} -f ${DOCK_REFRESH}" >/dev/null; then
+        desktop_problem "celenn-dock-refresh still runs, although every app of the dock is installed"
+    fi
+    before="$(vm "pgrep -o -u ${DEMO_USER} -x cosmic-app-list")" \
+        || { desktop_problem "the dock's app list (cosmic-app-list) does not run"; return 0; }
+    vm "mv ${launcher} /var/tmp/" || { warn "could not put Thunderbird's launcher aside"; return 0; }
+    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f ${DOCK_REFRESH} >${log} 2>&1 </dev/null" \
+        || desktop_problem "could not start celenn-dock-refresh"
+    sleep 5
+    vm "mv /var/tmp/${launcher##*/} ${launcher%/*}/" \
+        || { desktop_problem "could not put Thunderbird's launcher back"; return 0; }
+    wait_for 60 "! pgrep -u ${DEMO_USER} -f ${DOCK_REFRESH}" \
+        || desktop_problem "celenn-dock-refresh still waits for Thunderbird, installed again"
+    after="$(vm "pgrep -o -u ${DEMO_USER} -x cosmic-app-list")" || after=""
+    if [[ -z "${after}" || "${after}" == "${before}" ]]; then
+        desktop_problem "the dock's app list did not start again for Thunderbird ($(vm "cat ${log}" 2>&1 | tr '\n' ' '))"
+    fi
+    vm "pkill -u ${DEMO_USER} -f ${DOCK_REFRESH}" || true
     sleep 3
 }
 

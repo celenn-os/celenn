@@ -47,6 +47,13 @@ sed -i "s|^BUG_REPORT_URL=.*|BUG_REPORT_URL=\"${HOME_URL}/issues\"|" /usr/lib/os
 # Logo shown by COSMIC Settings (About) and fetch tools: an icon name
 sed -i "/^LOGO=/d" /usr/lib/os-release
 echo "LOGO=celenn-logo" >> /usr/lib/os-release
+# The computer's name until the person picks another one in COSMIC Settings
+# (System & Accounts, About, Device name): "celenn" instead of Fedora's
+# "fedora". The installer does not ask for it (its network screen is hidden,
+# see iso_files/configure_live_iso.sh), and NetworkManager keeps it
+# (system_files/usr/lib/NetworkManager/conf.d/celenn-hostname.conf).
+sed -i "/^DEFAULT_HOSTNAME=/d" /usr/lib/os-release
+echo 'DEFAULT_HOSTNAME="celenn"' >> /usr/lib/os-release
 sed -i "/^IMAGE_ID=/d; /^IMAGE_VERSION=/d" /usr/lib/os-release
 echo "IMAGE_ID=\"${IMAGE_NAME}\"" >> /usr/lib/os-release
 echo "IMAGE_VERSION=\"${VERSION}\"" >> /usr/lib/os-release

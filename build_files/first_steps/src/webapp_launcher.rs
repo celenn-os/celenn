@@ -290,6 +290,24 @@ pub fn pin(id: &str, on: bool) {
     let _ = std::fs::write(&file, text);
 }
 
+/// The dock's app list reads the launchers only when it starts: a launcher
+/// pinned after that, as a new web app's, gets a blank icon that opens
+/// nothing. COSMIC's panel starts the app list again at once when it ends:
+/// it is ended (this person's own) so that it reads the new launcher.
+/// (/usr/libexec/celenn-dock-refresh does the same for the apps installed on
+/// the first boot.)
+pub fn restart_dock() {
+    use std::os::unix::fs::MetadataExt;
+    let Ok(uid) = std::fs::metadata("/proc/self").map(|meta| meta.uid()) else {
+        return;
+    };
+    let _ = std::process::Command::new("pkill")
+        .args(["--uid", &uid.to_string(), "--exact", "cosmic-app-list"])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

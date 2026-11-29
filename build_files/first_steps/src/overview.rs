@@ -260,10 +260,14 @@ pub(crate) fn fold(text: &str) -> String {
 /// query, in the window's language or in English
 fn search(query: &str) -> Vec<(&'static str, Tool)> {
     let words: Vec<String> = fold(query).split_whitespace().map(str::to_owned).collect();
-    let tools = Tool::ALL.into_iter().map(|tool| {
-        let (title, lead, _) = tool.texts();
-        (title, lead, String::new(), tool)
-    });
+    // (Parental controls: for the parents, as its tile)
+    let tools = Tool::ALL
+        .into_iter()
+        .filter(|tool| *tool != Tool::Parental || crate::system::is_admin())
+        .map(|tool| {
+            let (title, lead, _) = tool.texts();
+            (title, lead, String::new(), tool)
+        });
     let categories = crate::apps::CATEGORIES.iter().map(|category| {
         let names: Vec<&str> = category.tools().map(|tool| tool.name).collect();
         (
