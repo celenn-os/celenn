@@ -1307,8 +1307,8 @@ msgstr "Ihre Browser sind bereit."
 msgid "Name"
 msgstr "Name"
 
-msgid "{}, seen by other devices on the network and in Bluetooth."
-msgstr "{}, für andere Geräte im Netzwerk und per Bluetooth sichtbar."
+msgid "Seen by other devices on the network and in Bluetooth."
+msgstr "Für andere Geräte im Netzwerk und per Bluetooth sichtbar."
 
 msgid "Rename"
 msgstr "Umbenennen"
