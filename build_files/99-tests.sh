@@ -22,10 +22,16 @@ done
 # Celenn OS wallpapers: arcs (the logo and name) is the COSMIC default, the others are
 # extras. No light duplicates.
 bg=/usr/share/backgrounds/celenn
-for name in arcs deep-spiral eclipse galactic-river galaxy gas-veils line-orbits \
-        ringed-planet orbits waves milky-way; do
+for name in arcs crescent deep-spiral eclipse galactic-river galaxy gas-veils line-orbits \
+        ringed-planet orbits waves; do
     test -s "${bg}/celenn-${name}.jpg"
 done
+# Wallpapers taken out of the image are gone, and the ones that replace them
+# for the accounts that had picked them are there (celenn-migrate-defaults)
+while read -r old new; do
+    test ! -e "${old}"
+    test -s "${new}"
+done < <(/usr/libexec/celenn-migrate-defaults --replaced-wallpapers)
 test -s "${bg}/celenn.jpg"
 test ! -e "${bg}/celenn-light.jpg"
 test ! -e "${bg}/celenn-orbits-light.jpg"

@@ -24,10 +24,16 @@
 #
 # The same applies to the GTK icon and cursor themes (GSettings).
 #
+# A wallpaper taken out of the image is replaced by the one that took its
+# place, for the accounts that had picked it (REPLACED_WALLPAPERS).
+#
 # Usage:
 #   celenn-migrate-defaults            as root, at boot: every account
 #   celenn-migrate-defaults --user     the current account ($HOME)
 #   celenn-migrate-defaults --manifest prints the defaults list (build)
+#   celenn-migrate-defaults --replaced-wallpapers
+#                                           prints "old new" for each wallpaper
+#                                           taken out of the image (build test)
 #   celenn-migrate-defaults --hash-tree DIR
 #                                           prints "hash path" for each file
 #                                           of DIR, for previous-defaults.list
@@ -45,6 +51,12 @@ EXCLUDED_RE='^com\.system76\.(CosmicComp/v[0-9]+/xkb_config|CosmicAppletTime/v[0
 GSETTINGS_KEYS=(
     org.gnome.desktop.interface:icon-theme
     org.gnome.desktop.interface:cursor-theme
+)
+# Wallpapers taken out of the image, each followed by the one that took its
+# place in COSMIC Settings. cosmic-bg shows no wallpaper at all when its file
+# is missing, so an account that had picked one moves to its replacement.
+REPLACED_WALLPAPERS=(
+    "/usr/share/backgrounds/celenn/celenn-milky-way.jpg /usr/share/backgrounds/celenn/celenn-crescent.jpg"
 )
 
 # Hash of a setting's value. Comment lines, white space and trailing commas
@@ -89,6 +101,27 @@ group_of() {
     else
         printf '%s' "$1"
     fi
+}
+
+# Moves the account off the wallpapers of REPLACED_WALLPAPERS, in the
+# wallpaper settings and in cosmic-bg's state (the login screen reads the
+# wallpaper there). Runs at every boot: a setting restored from an old backup
+# is caught too.
+replace_wallpapers() {
+    local config="${XDG_CONFIG_HOME:-${HOME}/.config}/cosmic"
+    local state="${XDG_STATE_HOME:-${HOME}/.local/state}/cosmic"
+    local file pair old new
+    for file in "${config}"/com.system76.CosmicBackground*/v*/* \
+        "${state}"/com.system76.CosmicBackground*/v*/*; do
+        [[ -f "${file}" && ! -L "${file}" ]] || continue
+        for pair in "${REPLACED_WALLPAPERS[@]}"; do
+            old="${pair%% *}"
+            new="${pair##* }"
+            [[ ! -e "${old}" ]] && grep -qF "\"${old}\"" "${file}" || continue
+            echo "Wallpaper ${old##*/} is gone, using ${new##*/}: ${file#"${HOME}"/}"
+            sed -i "s|\"${old}\"|\"${new}\"|g" "${file}"
+        done
+    done
 }
 
 migrate_user() {
@@ -198,7 +231,11 @@ case "${1:-}" in
 --hash-tree)
     hash_tree "$2"
     ;;
+--replaced-wallpapers)
+    printf '%s\n' "${REPLACED_WALLPAPERS[@]}"
+    ;;
 --user)
+    replace_wallpapers
     migrate_user
     ;;
 "")
@@ -215,7 +252,7 @@ case "${1:-}" in
     done < <(getent passwd)
     ;;
 *)
-    echo "Usage: $0 [--user | --manifest | --hash-tree DIR]" >&2
+    echo "Usage: $0 [--user | --manifest | --hash-tree DIR | --replaced-wallpapers]" >&2
     exit 1
     ;;
 esac
