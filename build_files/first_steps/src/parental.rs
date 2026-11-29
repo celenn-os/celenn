@@ -488,6 +488,8 @@ struct App {
     mode: Mode,
     page: Page,
     accounts: Vec<Account>,
+    /// Whether the accounts were read (the home page waits for them)
+    accounts_read: bool,
     /// The rules being saved, and the next ones to save once that is done
     saving: bool,
     pending: Option<(String, Rules)>,
@@ -660,6 +662,7 @@ impl Application for App {
             mode,
             page,
             accounts: Vec::new(),
+            accounts_read: false,
             saving: false,
             pending: None,
             name: String::new(),
@@ -704,7 +707,10 @@ impl Application for App {
 
     fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::Accounts(accounts) => self.accounts = accounts,
+            Message::Accounts(accounts) => {
+                self.accounts = accounts;
+                self.accounts_read = true;
+            }
             Message::Open(user) => {
                 self.page = Page::Child(user);
                 self.tabs.activate_position(0);

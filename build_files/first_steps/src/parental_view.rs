@@ -157,6 +157,21 @@ impl App {
         let space_s = theme::spacing().space_s;
         let space_m = theme::spacing().space_m;
         let mut content = widget::column::with_capacity(4).spacing(space_m);
+        fn framed(content: Element<'_, Message>) -> Element<'_, Message> {
+            frame(
+                app_icon(),
+                tr("Parental controls").to_owned(),
+                Some(
+                    tr("Choose how long and when your children can use this computer.").to_owned(),
+                ),
+                content,
+            )
+        }
+        // Until the accounts are read: the header only, so that the rows
+        // come together (the children's would push the others down)
+        if !self.accounts_read {
+            return framed(content.into());
+        }
 
         // A child's account: no administrator rights, and rules (a standard
         // account without rules may be an adult's: it is in "Other accounts")
@@ -248,12 +263,7 @@ impl App {
             .align_x(Alignment::Center)
             .width(Length::Fill),
         );
-        frame(
-            app_icon(),
-            tr("Parental controls").to_owned(),
-            Some(tr("Choose how long and when your children can use this computer.").to_owned()),
-            content.into(),
-        )
+        framed(content.into())
     }
 
     pub(super) fn child(&self, user: &str) -> Element<'_, Message> {
