@@ -1305,7 +1305,7 @@ msgstr ""
 msgid "Name"
 msgstr ""
 
-msgid "{}, seen by other devices on the network and in Bluetooth."
+msgid "Seen by other devices on the network and in Bluetooth."
 msgstr ""
 
 msgid "Rename"

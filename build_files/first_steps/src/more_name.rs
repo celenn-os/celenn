@@ -1,29 +1,34 @@
 // The computer's name, first row of What's inside (more.rs): the name other
-// devices see on the network and in Bluetooth, and Rename. People type the
-// name they want ("Léa's laptop"); a computer's name on the network only
-// holds letters without accents, digits and dashes, so what will be saved
-// ("Leas-laptop") shows under the field before Save. Save asks for the
-// administrator password once (pkexec, celenn-tools-helper hostname), which
-// sets the name as COSMIC Settings' "Device name" does (the static hostname,
-// through systemd-hostnamed, which also renames the running system): both
-// always show the same name.
+// devices see on the network and in Bluetooth, in a box drawn as a field,
+// and Rename, which makes the box a field. People type the name they want
+// ("Léa's laptop"); a computer's name on the network only holds letters
+// without accents, digits and dashes, so what will be saved ("Leas-laptop")
+// shows under the field before Save. Save asks for the administrator
+// password once (pkexec, celenn-tools-helper hostname), which sets the name
+// as COSMIC Settings' "Device name" does (the static hostname, through
+// systemd-hostnamed, which also renames the running system): both always
+// show the same name.
 
 use super::{Message, Page, Retry, refresh};
 use crate::common::{fill, state_icon};
 use crate::failure::{Card, Outcome};
 use crate::i18n::tr;
+use cosmic::Apply;
 use cosmic::app::Task;
-use cosmic::iced::core::text::Wrapping;
-use cosmic::iced::{Alignment, Length};
+use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit, LineHeight, Wrapping};
+use cosmic::iced::{Alignment, Background, Border, Color, Length};
 use cosmic::widget::{self, settings, text};
 use cosmic::{Element, theme};
 
 /// The longest name: one label of a hostname
 const MAX_LENGTH: usize = 63;
 
+/// The width of the name's box and of the field
+const FIELD_WIDTH: f32 = 260.0;
+
 pub const TEXTS: &[&str] = &[
     "Name",
-    "{}, seen by other devices on the network and in Bluetooth.",
+    "Seen by other devices on the network and in Bluetooth.",
     "Rename",
     "Type its new name.",
     "It will be called {}.",
@@ -200,27 +205,21 @@ impl Page {
         Task::none()
     }
 
-    /// The name and Rename; once Rename is pressed, the field, what will be
-    /// saved under it, Cancel and Save
+    /// The title, the name in a box under it, a line under the box and the
+    /// buttons. Before Rename the box only shows the name; Rename makes it
+    /// the field, what will be saved under it, Cancel and Save. Both have
+    /// the same height: nothing moves when Rename is pressed.
     pub(super) fn name_row<'a>(&'a self, current: &'a str) -> Element<'a, Message> {
-        let space_s = theme::spacing().space_s;
         let space_xxs = theme::spacing().space_xxs;
         let Some(typed) = &self.name.typed else {
-            return settings::item_row(vec![
-                state_icon("tag-symbolic", false),
-                crate::common::label(
-                    tr("Name"),
-                    fill(
-                        tr("{}, seen by other devices on the network and in Bluetooth."),
-                        current,
-                    ),
-                ),
-                widget::button::standard(tr("Rename"))
-                    .on_press(Message::Name(NameMessage::Open))
-                    .into(),
-            ])
-            .spacing(space_s)
-            .into();
+            let rename = widget::button::standard(tr("Rename"))
+                .on_press(Message::Name(NameMessage::Open))
+                .into();
+            return name_layout(
+                name_box(current),
+                tr("Seen by other devices on the network and in Bluetooth.").to_owned(),
+                rename,
+            );
         };
         let name = network_name(typed);
         let note = if typed.trim().is_empty() {
@@ -237,7 +236,7 @@ impl Page {
         };
         let mut field = widget::text_input(current, typed)
             .id(field_id())
-            .width(Length::Fixed(260.0));
+            .width(Length::Fixed(FIELD_WIDTH));
         if !self.name.saving {
             field = field
                 .on_input(|typed| Message::Name(NameMessage::Input(typed)))
@@ -263,20 +262,61 @@ impl Page {
                     ))
                     .into()
             };
-        settings::item_row(vec![
-            state_icon("tag-symbolic", false),
-            widget::column::with_capacity(3)
-                .spacing(space_xxs)
-                .push(crate::style::row_title(tr("Name")))
-                .push(field)
-                .push(crate::style::dim_caption(note).wrapping(Wrapping::Word))
-                .width(Length::Fill)
-                .into(),
-            buttons,
-        ])
-        .spacing(space_s)
-        .into()
+        name_layout(field.into(), note, buttons)
     }
+}
+
+/// The row: its symbol, then the title, the box and the line under it, then
+/// the buttons
+fn name_layout<'a>(
+    field: Element<'a, Message>,
+    note: String,
+    buttons: Element<'a, Message>,
+) -> Element<'a, Message> {
+    let spacing = theme::spacing();
+    settings::item_row(vec![
+        state_icon("tag-symbolic", false),
+        widget::column::with_capacity(3)
+            .spacing(spacing.space_xxs)
+            .push(crate::style::row_title(tr("Name")))
+            .push(field)
+            .push(crate::style::dim_caption(note).wrapping(Wrapping::Word))
+            .width(Length::Fill)
+            .into(),
+        buttons,
+    ])
+    .spacing(spacing.space_s)
+    .into()
+}
+
+/// The name in a box drawn as the field is (libcosmic's text input: its
+/// padding, text size, background and border), with nothing to type in: a
+/// text input without on_input would be dimmed, with a "not allowed" pointer
+fn name_box(name: &str) -> Element<'_, Message> {
+    widget::text(name)
+        .size(14.0)
+        .line_height(LineHeight::default())
+        .wrapping(Wrapping::None)
+        .ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)))
+        .apply(widget::container)
+        .padding(theme::spacing().space_xxs)
+        .width(Length::Fixed(FIELD_WIDTH))
+        .class(theme::Container::custom(|theme| {
+            let cosmic = theme.cosmic();
+            let container = theme.current_container();
+            let mut background: Color = container.small_widget.into();
+            background.a = 0.25;
+            widget::container::Style {
+                background: Some(Background::Color(background)),
+                border: Border {
+                    radius: cosmic.corner_radii.radius_s.into(),
+                    width: 2.0,
+                    color: container.component.divider.into(),
+                },
+                ..Default::default()
+            }
+        }))
+        .into()
 }
 
 #[cfg(test)]
