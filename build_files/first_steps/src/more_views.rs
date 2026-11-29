@@ -5,7 +5,7 @@
 use super::*;
 
 impl Page {
-    /// What the computer is made of, and how it starts
+    /// The computer's name, what it is made of, and how it starts
     pub(super) fn inside<'a>(&'a self, state: &'a State) -> Element<'a, Message> {
         let hw = crate::hardware::hardware();
         // What it is made of: always there, so the page is never empty
@@ -45,6 +45,7 @@ impl Page {
             Boot::Uefi(None) => "UEFI",
         };
         settings::section()
+            .add(self.name_row(&state.name))
             .add(info_row("computer-symbolic", "Model", model))
             .add(info_row(
                 "power-profile-performance-symbolic",

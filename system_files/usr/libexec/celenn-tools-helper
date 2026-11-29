@@ -2,7 +2,7 @@
 # The changes Celenn OS Tools (/usr/libexec/celenn-tools) makes to the
 # system, run as root through pkexec after an administrator password (one
 # polkit action per change, picked from the first argument: tools.manage for
-# clean, tools.disks, tools.driver-key). Only these:
+# clean, tools.disks, tools.driver-key, tools.hostname). Only these:
 #
 #   clean    remove the Flatpak runtimes and extensions that no app installed
 #            for everyone needs any more, and the system's update caches
@@ -33,15 +33,27 @@
 #            file on it is open); files on the disk are never touched.
 #            Exit status 0, or 1 with one line per disk that was not
 #            changed: "<UUID> <reason>" (see DISK_REASONS in disks.rs).
+#   hostname NAME
+#            rename the computer (Tools, What's inside): NAME as its static
+#            hostname, which systemd-hostnamed also gives the running
+#            system, and no "pretty" name, as COSMIC Settings' "Device name"
+#            does, so that both show the same name. NAME is what Tools makes
+#            of the name typed (more_name.rs): letters, digits and dashes,
+#            no dash first or last, at most 63 characters.
 set -euo pipefail
 
 usage() {
-    echo "Usage: ${0##*/} clean | driver-key | disks UUID=on|off..." >&2
+    echo "Usage: ${0##*/} clean | driver-key | disks UUID=on|off... | hostname NAME" >&2
     exit 2
 }
 
 case "${1:-} $#" in
     "clean 1" | "driver-key 1") ;;
+    "hostname 2")
+        # (the letters listed: a range like a-z can match "é" in some locales)
+        alnum=0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz
+        [[ "$2" =~ ^[${alnum}]([${alnum}-]{0,61}[${alnum}])?$ ]] || usage
+        ;;
     "disks "[0-9]*)
         (( $# >= 2 )) || usage
         for change in "${@:2}"; do
@@ -270,6 +282,10 @@ case "$1" in
         printf '%s\n%s\n' celennos celennos | mokutil --import "${key}"
         echo "At the next restart, a blue screen (MOK manager, QWERTY keyboard layout) shows up:"
         echo "choose \"Enroll MOK\", then \"Continue\", and type the password \"celennos\"."
+        ;;
+    hostname)
+        # A valid hostname: static and running name, "pretty" name cleared
+        hostnamectl hostname "$2"
         ;;
     disks)
         failed=0

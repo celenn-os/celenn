@@ -233,6 +233,7 @@ if (( errors == 0 )); then
             [[ "${line}" == "FAIL "* ]] && { echo "::error::${line#FAIL }"; errors=1; }
         done <<< "${ujust_checks}"
         disks_checks || errors=1
+        name_checks || errors=1
         # Last: it closes the test user's session
         parental_checks || errors=1
     fi

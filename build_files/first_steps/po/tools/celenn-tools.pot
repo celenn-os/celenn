@@ -1032,7 +1032,7 @@ msgstr ""
 msgid "Printers on the network or plugged in by USB show up by themselves. Add one or set it up here."
 msgstr ""
 
-msgid "Processor, memory, disk"
+msgid "Name, processor, memory"
 msgstr ""
 
 msgid "Protect your files"
@@ -1089,7 +1089,7 @@ msgstr ""
 msgid "Version {}"
 msgstr ""
 
-msgid "What this computer is made of, and how it starts."
+msgid "Its name, what it is made of, and how it starts."
 msgstr ""
 
 msgid "What's inside"
@@ -1300,4 +1300,25 @@ msgid "Ticked and grey: comes with Celenn OS."
 msgstr ""
 
 msgid "Your browsers are ready."
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "{}, seen by other devices on the network and in Bluetooth."
+msgstr ""
+
+msgid "Rename"
+msgstr ""
+
+msgid "Type its new name."
+msgstr ""
+
+msgid "It will be called {}."
+msgstr ""
+
+msgid "It will be called {}: no spaces or accents, for the network."
+msgstr ""
+
+msgid "Use at least one letter or digit."
 msgstr ""

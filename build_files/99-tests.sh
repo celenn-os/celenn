@@ -688,16 +688,18 @@ grep -q '<annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/celenn
     /usr/share/polkit-1/actions/io.github.celenn_os.tools.policy
 # One polkit action per change, picked by pkexec from the helper's first
 # argument: the password prompt says what it is for
-for mode in clean disks driver-key; do
+for mode in clean disks driver-key hostname; do
     grep -qx "    <annotate key=\"org.freedesktop.policykit.exec.argv1\">${mode}</annotate>" \
         /usr/share/polkit-1/actions/io.github.celenn_os.tools.policy
 done
 if /usr/libexec/celenn-tools-helper clean everything 2>/dev/null; then
     echo "celenn-tools-helper accepted unknown arguments"; exit 1
 fi
-# Other disks (Tools, Other disks): only "UUID=on|off" changes; NTFS disks are
-# opened with the kernel's ntfs3 driver, exFAT with its exfat driver
-for args in "disks" "disks /dev/sda1=on" "disks 1234-ABCD=maybe" "disks 1234-ABCD=on;reboot"; do
+# Other disks (Tools, Other disks): only "UUID=on|off" changes; the computer's
+# name (What's inside): only a hostname, without dots. NTFS disks are opened
+# with the kernel's ntfs3 driver, exFAT with its exfat driver
+for args in "disks" "disks /dev/sda1=on" "disks 1234-ABCD=maybe" "disks 1234-ABCD=on;reboot" \
+    "hostname" "hostname -x" "hostname a.b" "hostname a;reboot" "hostname a b"; do
     # shellcheck disable=SC2086 # each case is split into its arguments
     if /usr/libexec/celenn-tools-helper ${args} 2>/dev/null; then
         echo "celenn-tools-helper accepted: ${args}"; exit 1
