@@ -290,52 +290,42 @@ def store(color):
     )
 
 
-# COSMIC Store: an open shopping bag that fills the whole disk, as the Files
-# folder does. The inside shows dark at the top. The front of the bag dips in
-# a curve, its mouth seen a little from above, which also keeps it apart from
-# the straight cut of the Files folder. A translucent handle at the back and a
-# white one riveted to the front. The Store is not a Celenn OS app, so it
-# keeps a color of its own (teal) and does not carry the Celenn OS logo.
-STORE_INSIDE = ("#1f9e9e", "#0e6c6b")
+# COSMIC Store: a shop front that fills the whole disk, as the Files folder
+# does. A striped awning across the top, straight stripes ending in a
+# scalloped edge with a soft shadow under it; on the shop front below, a white
+# install arrow going down into a tray. The Store is not a Celenn OS app, so
+# it keeps a color of its own (teal) and does not carry the Celenn OS logo.
 STORE_FRONT = ("#7fe6e2", "#46d0cf", "#2cbcbc")
-STORE_EDGE = "#e6fffd"
-# The rim's height at the edges of the disk and in the middle
-STORE_RIM = (20, 31)
+STORE_STRIPES = ("#1aa3a3", "#fff")
 
 
-def store_rim_y(x):
-    """The height of the bag's rim at x (a parabola from one edge to the other)."""
-    t = (x + 1) / 66
-    return STORE_RIM[0] + 4 * (STORE_RIM[1] - STORE_RIM[0]) * t * (1 - t)
+def store_awning(stripes=7, y=21):
+    """The awning: straight stripes down to y, each ending in a scallop."""
+    width = 64 / stripes
+    r = width / 2
+    centers = [k * width + r for k in range(stripes)]
+    shadow = "".join(f'<circle cx="{cx:g}" cy="{y + 2:.2f}" r="{r:g}" fill="#000" opacity=".12"/>'
+                     for cx in centers)
+    body = ""
+    for k, cx in enumerate(centers):
+        # the outer stripes reach past the disk's edge
+        left = cx - r - (1 if k == 0 else 0)
+        right = cx + r + (1 if k == stripes - 1 else 0)
+        color = STORE_STRIPES[k % 2]
+        body += (f'<rect x="{left:g}" y="-1" width="{right - left:g}" height="{y + 1:.2f}" fill="{color}"/>'
+                 f'<circle cx="{cx:g}" cy="{y:.2f}" r="{r:g}" fill="{color}"/>')
+    return shadow + body
 
 
-def bag_handle(x1, x2, y, rise, opacity=None):
-    """A bag handle from (x1, y) to (x2, y), its top rise above them."""
-    half = (x2 - x1) / 2
-    alpha = f' stroke-opacity="{opacity}"' if opacity else ""
-    return (f'<path d="M{x1} {y:.2f}v-{rise - half:.2f}a{half:g} {half:g} 0 0 1 {2 * half:g} 0v{rise - half:.2f}" '
-            f'fill="none" stroke="#fff"{alpha} stroke-width="2.6" stroke-linecap="round"/>')
-
-
-STORE_RIM_PATH = f"M-1 {STORE_RIM[0]}Q32 {2 * STORE_RIM[1] - STORE_RIM[0]} 65 {STORE_RIM[0]}"
-STORE_RIVET_Y = store_rim_y(22.5) + 3.2
 STORE = svg(
     '<g clip-path="url(#disk)">'
-    '<rect width="64" height="64" fill="url(#inside)"/>'
-    + bag_handle(24, 40, store_rim_y(24) + 2, 21, opacity=".42")
-    + f'<path d="{STORE_RIM_PATH}" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="4.4" '
-    'transform="translate(0 -1.6)"/>'
-    f'<path d="{STORE_RIM_PATH}V65H-1z" fill="url(#front)"/>'
-    f'<path d="{STORE_RIM_PATH}" fill="none" stroke="{STORE_EDGE}" stroke-width="1.3" opacity=".95" '
-    'transform="translate(0 .6)"/>'
-    + bag_handle(22.5, 41.5, STORE_RIVET_Y, 18)
-    + f'<circle cx="22.5" cy="{STORE_RIVET_Y:.2f}" r="1.7" fill="#fff"/>'
-    f'<circle cx="41.5" cy="{STORE_RIVET_Y:.2f}" r="1.7" fill="#fff"/>'
+    '<rect width="64" height="64" fill="url(#front)"/>'
+    # the install arrow going down into a tray
+    '<path d="M32 29.5v13M26 37l6 6 6-6M21.5 44v3a3 3 0 0 0 3 3h15a3 3 0 0 0 3-3v-3" fill="none" '
+    'stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+    + store_awning()
     + '</g>',
     '<clipPath id="disk"><circle cx="32" cy="32" r="27"/></clipPath>'
-    '<linearGradient id="inside" x1="0" y1="0" x2="0" y2="1">'
-    f'<stop offset="0" stop-color="{STORE_INSIDE[0]}"/><stop offset="1" stop-color="{STORE_INSIDE[1]}"/>'
-    '</linearGradient>'
     '<linearGradient id="front" x1=".2" y1="0" x2=".8" y2="1">'
     f'<stop offset="0" stop-color="{STORE_FRONT[0]}"/><stop offset=".5" stop-color="{STORE_FRONT[1]}"/>'
     f'<stop offset="1" stop-color="{STORE_FRONT[2]}"/></linearGradient>',
