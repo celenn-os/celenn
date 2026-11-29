@@ -242,6 +242,7 @@ grep -q 'workspace_layout: Horizontal' /usr/share/cosmic/com.system76.CosmicComp
 FIREFOX_POLICIES=/usr/share/celenn/firefox/policies/policies.json
 jq -e '.policies.DisableTelemetry and .policies.DisableAppUpdate
     and .policies.HttpsOnlyMode == "enabled"
+    and .policies.ShowHomeButton == true
     and .policies.ExtensionSettings."uBlock0@raymondhill.net".installation_mode == "normal_installed"' \
     "${FIREFOX_POLICIES}" >/dev/null
 # The Celenn theme, installed from the systemconfig extension (/app/etc/firefox

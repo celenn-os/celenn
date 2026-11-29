@@ -852,6 +852,22 @@ firefox_shot() {
             <<<"${addons}" >/dev/null 2>&1; then
         desktop_problem "Firefox did not turn on the Celenn theme"
     fi
+    # The Home button, right after Reload (the ShowHomeButton policy).
+    # Firefox keeps the toolbar layout in the profile's prefs.js, as a JSON
+    # string in browser.uiCustomization.state.
+    local prefs navbar
+    prefs="$(vm "find /home/${DEMO_USER}/.var/app/${FIREFOX} -name prefs.js \
+        -exec cat {} +" 2>/dev/null)" || prefs=""
+    navbar="$(sed -n 's/^user_pref("browser\.uiCustomization\.state", \(".*"\));$/\1/p' \
+        <<<"${prefs}" | jq -rs 'first // empty' 2>/dev/null \
+        | jq -c '.placements."nav-bar"' 2>/dev/null)" || navbar=""
+    if [[ -z "${navbar}" || "${navbar}" == null ]]; then
+        warn "Firefox wrote no toolbar layout, the Home button was not checked"
+    elif ! jq -e 'index("stop-reload-button") as $reload
+            | $reload != null and .[$reload + 1] == "home-button"' \
+            <<<"${navbar}" >/dev/null 2>&1; then
+        desktop_problem "Firefox's Home button is not right after Reload: ${navbar}"
+    fi
     vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true
     sleep 3
 }
