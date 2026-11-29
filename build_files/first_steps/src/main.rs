@@ -700,6 +700,8 @@ impl<T: Tour> Application for App<T> {
                     return self.update(Message::PageOpen(page_i));
                 }
             }
+            // (Not under the dialog of a failed install)
+            Message::Enter if self.install_card.is_some() => {}
             Message::Enter => {
                 if let Some(message) = self.next_message() {
                     return self.update(message);
@@ -956,7 +958,19 @@ impl<T: Tour> Application for App<T> {
         Task::none()
     }
 
+    /// An install that did not work: a dialog over the page, wherever
+    /// the person is (the pages have no room for its card)
+    fn dialog(&self) -> Option<Element<'_, Message>> {
+        self.install_card
+            .as_ref()
+            .map(|card| card.dialog(Message::InstallCard))
+    }
+
+    /// Escape closes the dialog of a failed install, else the window
     fn on_escape(&mut self) -> Task<Message> {
+        if self.install_card.take().is_some() {
+            return Task::none();
+        }
         cosmic::iced::exit()
     }
 

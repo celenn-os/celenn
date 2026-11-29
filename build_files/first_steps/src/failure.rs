@@ -36,7 +36,7 @@ pub const TEXTS: &[&str] = &[
     "Network settings",
     "Report the problem",
     "Technical details",
-    "The report opens in your browser, filled in: the Celenn OS version, the hardware and this error. No files or personal data. You read it before sending it; write in your own language. Sending needs a GitHub account.",
+    REPORT_NOTE,
     "Open the report",
     "Cancel",
     "Close",
@@ -165,6 +165,9 @@ fn free_space() -> Option<u64> {
         .ok()
 }
 
+/// What "Report the problem" says before it opens the report
+const REPORT_NOTE: &str = "The report opens in your browser, filled in: the Celenn OS version, the hardware and this error. No files or personal data. You read it before sending it; write in your own language. Sending needs a GitHub account.";
+
 #[derive(Clone, Debug)]
 pub enum CardMessage {
     Retry,
@@ -224,12 +227,9 @@ impl<J: Clone> Card<J> {
         CardAction::None
     }
 
-    pub fn view<'a, M: Clone + 'static>(
-        &'a self,
-        map: impl Fn(CardMessage) -> M + 'a,
-    ) -> Element<'a, M> {
-        let space = theme::spacing();
-        let reason = match self.failure.cause {
+    /// What went wrong and what to do, in words
+    fn reason(&self) -> String {
+        match self.failure.cause {
             Cause::Offline => tr(
                 "No internet connection. Connect to a network, then try again. Nothing was changed.",
             )
@@ -240,7 +240,87 @@ impl<J: Clone> Card<J> {
             .replacen("{}", &free_space().map(size).unwrap_or_default(), 1),
             Cause::Server => tr("The server does not answer. Try again in a few minutes.").to_owned(),
             Cause::Other => tr("Something unexpected went wrong. Nothing was changed.").to_owned(),
-        };
+        }
+    }
+
+    /// The same as a dialog over the window, for pages that have no room
+    /// for the card (the tour): the reason, Try again and Close, the
+    /// network settings or the report as a third button, and the
+    /// technical details under a link
+    #[allow(dead_code)] // (used by the tour only)
+    pub fn dialog<'a, M: Clone + 'static>(
+        &'a self,
+        map: impl Fn(CardMessage) -> M + 'a,
+    ) -> Element<'a, M> {
+        let dialog = widget::dialog()
+            .title(tr("“{}” did not work").replacen("{}", &self.title, 1))
+            .body(self.reason());
+        if self.reporting {
+            return dialog
+                .control(text::body(tr(REPORT_NOTE)).wrapping(Wrapping::Word))
+                .primary_action(
+                    widget::button::suggested(tr("Open the report"))
+                        .on_press(map(CardMessage::ReportOpen)),
+                )
+                .secondary_action(
+                    widget::button::standard(tr("Cancel")).on_press(map(CardMessage::ReportCancel)),
+                )
+                .into();
+        }
+        let mut dialog = dialog
+            .primary_action(
+                widget::button::suggested(tr("Try again")).on_press(map(CardMessage::Retry)),
+            )
+            .secondary_action(
+                widget::button::standard(tr("Close")).on_press(map(CardMessage::Close)),
+            );
+        match self.failure.cause {
+            Cause::Offline => {
+                dialog = dialog.tertiary_action(
+                    widget::button::text(tr("Network settings"))
+                        .on_press(map(CardMessage::Network)),
+                );
+            }
+            // A full disk is not a bug
+            Cause::Other | Cause::Server => {
+                dialog = dialog.tertiary_action(
+                    widget::button::text(tr("Report the problem"))
+                        .on_press(map(CardMessage::Report)),
+                );
+            }
+            Cause::DiskFull => {}
+        }
+        if !self.failure.details.is_empty() {
+            let mut details = widget::column::with_capacity(2)
+                .spacing(theme::spacing().space_xxs)
+                .push(
+                    widget::button::text(tr("Technical details"))
+                        .trailing_icon(widget::icon::from_name(if self.details {
+                            "go-up-symbolic"
+                        } else {
+                            "go-down-symbolic"
+                        }))
+                        .on_press(map(CardMessage::Details)),
+                );
+            if self.details {
+                details = details.push(
+                    text::monotext(self.failure.details.as_str())
+                        .size(12)
+                        .wrapping(Wrapping::WordOrGlyph),
+                );
+            }
+            dialog = dialog.control(details);
+        }
+        dialog.into()
+    }
+
+    #[allow(dead_code)] // (the tour shows the dialog instead)
+    pub fn view<'a, M: Clone + 'static>(
+        &'a self,
+        map: impl Fn(CardMessage) -> M + 'a,
+    ) -> Element<'a, M> {
+        let space = theme::spacing();
+        let reason = self.reason();
         // As short as it can be, so that the pages still fit without
         // scrolling: the icon, then the title with the technical details
         // and Close at its end, the reason and the buttons
@@ -303,10 +383,7 @@ impl<J: Clone> Card<J> {
             column = column.push(
                 widget::column::with_capacity(2)
                     .spacing(space.space_xs)
-                    .push(
-                        text::caption(tr("The report opens in your browser, filled in: the Celenn OS version, the hardware and this error. No files or personal data. You read it before sending it; write in your own language. Sending needs a GitHub account."))
-                            .wrapping(Wrapping::Word),
-                    )
+                    .push(text::caption(tr(REPORT_NOTE)).wrapping(Wrapping::Word))
                     .push(
                         widget::row::with_capacity(3)
                             .spacing(space.space_xs)

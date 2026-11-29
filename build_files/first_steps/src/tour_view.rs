@@ -152,9 +152,7 @@ impl<T: Tour> App<T> {
                         // The web apps open in Celenn OS Tools
                         let web_apps =
                             in_path(TOOLS).then_some(Message::Run(Action::Launch(WEB_APPS)));
-                        let mut body = vec![apps::grid(apps::with_web_apps(tiles, web_apps))];
-                        body.extend(self.install_failure());
-                        body
+                        vec![apps::grid(apps::with_web_apps(tiles, web_apps))]
                     }
                 };
                 return widget::column::with_children(body).spacing(space_s).into();
@@ -166,9 +164,7 @@ impl<T: Tour> App<T> {
                         let rows: Vec<Element<'a, Message>> =
                             rows.iter().map(|row| row_view(row, space_s)).collect();
                         let tiles = vec![self.tile(apps::PASSWORDS), self.tile(DEVELOPMENT)];
-                        let mut body = vec![section(rows), apps::grid(tiles)];
-                        body.extend(self.install_failure());
-                        body
+                        vec![section(rows), apps::grid(tiles)]
                     }
                 };
                 return widget::column::with_children(body).spacing(space_s).into();
@@ -399,14 +395,6 @@ impl<T: Tour> App<T> {
             );
         }
         column.into()
-    }
-
-    /// The card of an install that did not work (its progress, while it
-    /// runs, is in the bottom bar: see App::footer_progress)
-    pub(super) fn install_failure<'a>(&'a self) -> Option<Element<'a, Message>> {
-        self.install_card
-            .as_ref()
-            .map(|card| card.view(Message::InstallCard))
     }
 
     /// What installs, in the bottom bar of the pages that start it: the
@@ -792,11 +780,8 @@ impl<T: Tour> App<T> {
             ])
             .spacing(space_s)
         });
-        let mut column = widget::column::with_capacity(5).spacing(space_s);
-        // An install that did not work, with "Try again"
-        if let Some(card) = &self.install_card {
-            column = column.push(card.view(Message::InstallCard));
-        }
+        // (An install that did not work: a dialog, see App::dialog)
+        let mut column = widget::column::with_capacity(4).spacing(space_s);
         let computer = self.computer_rows(space_s);
         column = column.push(section(done));
         if !computer.is_empty() {
