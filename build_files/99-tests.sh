@@ -183,22 +183,22 @@ for program in $(grep -o 'Spawn("[^" ]*' "${SHORTCUTS}/custom" | cut -d'"' -f2);
     command -v "${program}"
 done
 # Floating top panel (gap from the screen edge, as COSMIC Settings' "Gap"
-# toggle sets it)
+# toggle sets it), not extended to the screen edges, second step of the
+# "Size" slider (S; COSMIC's default is XS, the first step)
 PANEL=/usr/share/cosmic/com.system76.CosmicPanel.Panel/v1
 grep -qx true "${PANEL}/anchor_gap"
 grep -qx 4 "${PANEL}/margin"
+grep -qx false "${PANEL}/expand_to_edges"
+grep -qx S "${PANEL}/size"
 # Dock hidden when a window overlaps it, as COSMIC Settings' "Automatically
 # hide dock" toggle sets it
 grep -qx OnOverlap /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/autohide
 # Larger dock: the step below the largest of COSMIC Settings' dock "Size"
 # slider (L, 48 px app icons; COSMIC's default is M, the middle step)
 grep -qx L /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size
-# Workspaces overview on the left, COSMIC's default "Vertical" orientation:
-# no default of the image turns it into a strip at the top (Fedora's
-# cosmic-config-fedora does, build_files/20-cosmic.sh changes it back)
-if grep -rqs 'workspace_layout: *Horizontal' /usr/share/cosmic/com.system76.CosmicComp/; then
-    echo "A default puts the workspaces overview at the top"; exit 1
-fi
+# Workspaces overview as a strip at the top: the "Horizontal" orientation
+# (COSMIC's default is Vertical, a column on the left)
+grep -q 'workspace_layout: Horizontal' /usr/share/cosmic/com.system76.CosmicComp/v1/workspaces
 # Firefox defaults (policies), linked into the flatpak's systemconfig
 # extension at boot; Bluefin's prefs and copy hook are gone
 FIREFOX_POLICIES=/usr/share/celenn/firefox/policies/policies.json

@@ -147,17 +147,6 @@ wc -l "${PREVIOUS_DEFAULTS}"
 # win over the packaged files.
 cp -a /ctx/system_files/celenn/usr/share/cosmic/. /usr/share/cosmic/
 cp -a /ctx/system_files/celenn/usr/share/plymouth/. /usr/share/plymouth/
-# Workspaces overview on the left, COSMIC's own default: Fedora's packaged
-# defaults (cosmic-config-fedora) set the "Horizontal" orientation, which
-# shows it as a strip at the top. Only that setting changes; Fedora's other
-# workspace settings stay. Fedora's file is a previous default (above), so
-# accounts holding a copy of it are reset by celenn-migrate-defaults.
-WORKSPACES=/usr/share/cosmic/com.system76.CosmicComp/v1/workspaces
-if [[ -f "${WORKSPACES}" ]]; then
-    cat "${WORKSPACES}"
-    sed -i -E 's/(workspace_layout: *)Horizontal/\1Vertical/' "${WORKSPACES}"
-    cat "${WORKSPACES}"
-fi
 # COSMIC's default wallpapers (CosmicBackground) point to the folder moved
 # above until ours replace them: nothing else may point there.
 if grep -rlF /usr/share/backgrounds/cosmic/ /usr/share/cosmic /etc 2>/dev/null; then
