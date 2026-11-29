@@ -154,6 +154,21 @@ wc -l "${PREVIOUS_DEFAULTS}"
 # win over the packaged files.
 cp -a /ctx/system_files/celenn/usr/share/cosmic/. /usr/share/cosmic/
 cp -a /ctx/system_files/celenn/usr/share/plymouth/. /usr/share/plymouth/
+# The left of the top panel: the app library, the launcher (search) and the
+# workspaces buttons, which our dock leaves out (its applets in
+# system_files). The status icons on the right stay as COSMIC packages them.
+PANEL_WINGS=/usr/share/cosmic/com.system76.CosmicPanel.Panel/v1/plugins_wings
+cat "${PANEL_WINGS}"
+python3 -I - "${PANEL_WINGS}" <<'EOF_WINGS'
+import pathlib, re, sys
+path = pathlib.Path(sys.argv[1])
+left = '["com.system76.CosmicPanelAppButton", "com.system76.CosmicPanelLauncherButton", "com.system76.CosmicPanelWorkspacesButton"]'
+text, count = re.subn(r"^\s*Some\(\(\s*\[[^\]]*\]", lambda _: "Some((" + left, path.read_text())
+if count != 1:
+    sys.exit(f"{path}: no left wing found")
+path.write_text(text)
+EOF_WINGS
+cat "${PANEL_WINGS}"
 # COSMIC's default wallpapers (CosmicBackground) point to the folder moved
 # above until ours replace them: nothing else may point there.
 if grep -rlF /usr/share/backgrounds/cosmic/ /usr/share/cosmic /etc 2>/dev/null; then

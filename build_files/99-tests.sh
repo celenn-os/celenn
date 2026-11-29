@@ -147,7 +147,7 @@ for id in com.system76.CosmicTheme.Mode com.system76.CosmicBackground \
     fi
 done
 test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'"
-# Dock: Celenn OS Tools first, right after the launcher. Firefox and
+# Dock: Celenn OS Tools first (the launcher is in the panel). Firefox and
 # Thunderbird are flatpaks (COSMIC's default lists the Firefox RPM id
 # "firefox"). Every pinned app is either a first-boot flatpak (its icon in
 # the theme's style: check_app_icons.py below) or in the image, with an icon
@@ -220,18 +220,17 @@ grep -qx false "${PANEL}/exclusive_zone"
 # hide dock" toggle sets it (both keys, as for the top panel)
 grep -qx OnOverlap /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/autohide
 grep -qx false /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/exclusive_zone
-# Dock applets: the launcher, the apps and the minimized windows; the
-# workspaces and app library buttons stay in the top panel only (COSMIC's
-# dock has them too)
+# Dock applets: the apps and the minimized windows only. The app library,
+# the launcher (search) and the workspaces buttons are on the left of the
+# top panel, in that order (20-cosmic.sh; COSMIC's dock has them too)
 DOCK_APPLETS=/usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/plugins_center
-grep -q '"com.system76.CosmicPanelLauncherButton"' "${DOCK_APPLETS}"
 grep -q '"com.system76.CosmicAppList"' "${DOCK_APPLETS}"
-if grep -qE 'CosmicPanelWorkspacesButton|CosmicPanelAppButton' "${DOCK_APPLETS}"; then
-    echo "the workspaces and app library buttons belong to the top panel, not the dock" >&2
+if grep -qE 'CosmicPanel(Workspaces|App|Launcher)Button' "${DOCK_APPLETS}"; then
+    echo "the app library, launcher and workspaces buttons belong to the top panel, not the dock" >&2
     exit 1
 fi
-grep -q '"com.system76.CosmicPanelWorkspacesButton"' "${PANEL}/plugins_wings"
-grep -q '"com.system76.CosmicPanelAppButton"' "${PANEL}/plugins_wings"
+tr -d '[:space:]' <"${PANEL}/plugins_wings" | grep -q \
+    '^Some((\["com.system76.CosmicPanelAppButton","com.system76.CosmicPanelLauncherButton","com.system76.CosmicPanelWorkspacesButton"\],\['
 # Larger dock: the step below the largest of COSMIC Settings' dock "Size"
 # slider (L, 48 px app icons; COSMIC's default is M, the middle step)
 grep -qx L /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size
