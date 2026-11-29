@@ -51,20 +51,21 @@ All 5120x2880, in `system_files/usr/share/backgrounds/celenn/`:
   wallpaper to fill (4:3, 5:4 and 21:9 screens cut part of it), with no stars
   next to it (`wallpaper/shaders/echoes.frag`, `wallpaper/logo_mark.py`), the
   default COSMIC wallpaper and the greeter background
-- `celenn-crescent.jpg`: a large night-blue planet lit from behind, only a
-  thin crescent showing on its left, opening to the right like the "c" of
-  the logo, with a small moon in the opening, offered in Settings
+- `celenn-comet.jpg`: a comet high on the right, its straight blue ion tail
+  and its wider, curved dust tail streaming towards the lower left, offered
+  in Settings
 - `celenn-deep-spiral.jpg`: a flat illustration, a calm night-blue field
   with a large tone-on-tone spiral and small round stars, offered in Settings
 - `celenn-eclipse.jpg`: a deep blue planet in front of its star, ringed with
   blue light and soft rays, offered in Settings
 - `celenn-galaxy.jpg`: a tilted spiral galaxy, offered in Settings
-- `celenn-galactic-river.jpg`: a diagonal river of stars and gas, offered in
-  Settings
 - `celenn-gas-veils.jpg`: veils of blue gas around a star cluster, offered
   in Settings
 - `celenn-line-orbits.jpg`: line art, bundles of orbit lines from two
   corners, offered in Settings
+- `celenn-milky-way.jpg`: the Milky Way rising above the curve of a deep
+  blue planet along the bottom, its thin atmosphere glowing where its star
+  is about to rise, offered in Settings
 - `celenn-ringed-planet.jpg`: a giant ringed planet towards the lower
   right, its thin rings sweeping across the frame, offered in Settings
 - `celenn-orbits.jpg`: a planetary system seen from above its plane (a

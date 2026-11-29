@@ -56,7 +56,7 @@ GSETTINGS_KEYS=(
 # place in COSMIC Settings. cosmic-bg shows no wallpaper at all when its file
 # is missing, so an account that had picked one moves to its replacement.
 REPLACED_WALLPAPERS=(
-    "/usr/share/backgrounds/celenn/celenn-milky-way.jpg /usr/share/backgrounds/celenn/celenn-crescent.jpg"
+    "/usr/share/backgrounds/celenn/celenn-galactic-river.jpg /usr/share/backgrounds/celenn/celenn-comet.jpg"
 )
 
 # Hash of a setting's value. Comment lines, white space and trailing commas
