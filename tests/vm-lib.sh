@@ -198,6 +198,27 @@ screenshot() {
     fi
 }
 
+# Usage: login_frames <name> <seconds> <most moves> <click:x,y|key:code>
+#   The login screen, as fast as QEMU takes screenshots, from just before the
+#   action and for that long (tests/login-frames.py): its panel must not move
+#   more times than that. The password field went away a moment when another
+#   account was picked or a password checked, so the panel moved, then came
+#   back. Keeps the panel in each place, side by side, in ${SHOTS}/<name>.png.
+#   Warnings only.
+login_frames() {
+    local output moves
+    if ! output="$(python3 -I "${TESTS_DIR}/login-frames.py" "${WORK}/qmp.sock" \
+            "${WORK}/frames" "${OUT}/${SHOTS}/$1.png" "$2" "$4" 2>&1)"; then
+        echo "::warning::Login screen ($1): no screenshots: ${output}"
+        return 0
+    fi
+    echo "${output}"
+    moves="$(sed -n 's/^moves //p' <<<"${output}")"
+    if (( ${moves:-0} > $3 )); then
+        echo "::warning::Login screen ($1): the panel moved ${moves} times, at most $3 expected"
+    fi
+}
+
 # Waits for SSH (a boot can take a few minutes)
 # Usage: vm_wait_ssh [name of the screenshot taken on timeout]
 vm_wait_ssh() {
@@ -1125,6 +1146,11 @@ switch_user_steps() {
         || problem "the login screen of console 7 did not start"
     sleep 15
     screenshot "${SHOTS}/08-switch-user-3-login"
+    # Another account picked, then the test user's again (the avatars of a
+    # login screen with two accounts): the panel stays in place
+    login_frames 08-switch-user-4-pick-frames 3 0 click:1216,516
+    login_frames 08-switch-user-5-pick-back-frames 3 0 click:1120,516
+    pointer 0 0
     resume "first time" || return 1
     vm 'systemctl -q is-active celenn-login-screen@7.service' \
         || problem "the login screen of console 7 ended when the session was resumed"
@@ -1351,8 +1377,9 @@ except OSError as error:
     # a light box (build_files/greeter/user-switch.patch)
     screenshot "${SHOTS}/09-login-users"
     type_text "${DEMO_PASSWORD}"
-    monitor "sendkey ret"
-    sleep 10
+    # Checked, then refused: the panel moves once, for the message
+    login_frames 09-parental-refused-frames 4 1 key:ret
+    sleep 6
     screenshot "${SHOTS}/09-parental-refused"
     sleep 20
     vm "pgrep -u ${DEMO_USER} -x cosmic-panel" >/dev/null \

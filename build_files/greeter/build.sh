@@ -23,6 +23,12 @@
 # planet). Picking another account shows the wallpapers already decoded
 # (they were decoded again at each switch) and does not apply again display
 # settings the screens already have (applied twice at each switch before).
+# The password field, the avatars and a message stay in place when another
+# account is picked, while a password is checked and once it is refused:
+# they went away a moment (greetd's login started again, or the password
+# was being checked), which moved the whole panel. Enter pressed before the
+# new account's login asks for the password answers it when it does. The
+# lock screen keeps its "Switch user" button while the password is checked.
 # It also adds "Switch user" (src/switch_user.rs): a button on the lock
 # screen, the lock screen's logind LockedHint, and on the login screen a mark
 # on the accounts whose session is open, which their password unlocks and
