@@ -31,7 +31,7 @@ CAPTIONS = {
     "files": "Files",
     "settings": "Settings: Appearance",
     "store": "COSMIC Store",
-    "updates": "Updates",
+    "updates": "Updates: a new version ready for the next restart",
     "updates-light": "Updates, light theme",
     "updates-progress": "Updates: a new version downloading",
     "shortcuts": "Keyboard shortcuts",
