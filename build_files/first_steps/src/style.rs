@@ -170,7 +170,14 @@ fn corner(size: f32) -> f32 {
 /// the login and lock screens show them in this same shape. None when the
 /// file cannot be read.
 pub fn rounded_picture(path: &std::path::Path, size: u32) -> Option<widget::image::Handle> {
-    let picture = image::open(path).ok()?;
+    // The format from the content: AccountsService's copies
+    // (/var/lib/AccountsService/icons/<user>) have no extension
+    let picture = image::ImageReader::open(path)
+        .ok()?
+        .with_guessed_format()
+        .ok()?
+        .decode()
+        .ok()?;
     let mut picture = picture
         .resize_to_fill(size, size, image::imageops::FilterType::CatmullRom)
         .into_rgba8();
@@ -232,7 +239,20 @@ pub fn picture_button<'a, M: Clone + 'a>(
 
 #[cfg(test)]
 mod tests {
-    use super::rounded_coverage;
+    use super::{rounded_coverage, rounded_picture};
+
+    #[test]
+    fn picture_without_extension() {
+        // As AccountsService keeps a person's picture: a PNG named after
+        // the user, without extension
+        let path = std::env::temp_dir().join(format!("celenn-face-{}", std::process::id()));
+        image::RgbaImage::from_pixel(4, 4, image::Rgba([79, 141, 255, 255]))
+            .save_with_format(&path, image::ImageFormat::Png)
+            .unwrap();
+        let picture = rounded_picture(&path, 8);
+        std::fs::remove_file(&path).unwrap();
+        assert!(picture.is_some());
+    }
 
     #[test]
     fn rounded_square_edges() {

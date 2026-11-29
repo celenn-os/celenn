@@ -81,6 +81,23 @@ pub(super) fn avatar<'a>(account: &Account, size: u16) -> Element<'a, Message> {
     }
 }
 
+/// A value between a - and a + button. A focused button's ring is drawn
+/// 3 px outside it and a focused field's 2 px outside it: the gap keeps
+/// each ring clear of its neighbour.
+pub(super) fn stepper<'a>(
+    less: impl Into<Element<'a, Message>>,
+    field: impl Into<Element<'a, Message>>,
+    more: impl Into<Element<'a, Message>>,
+) -> Element<'a, Message> {
+    widget::row::with_capacity(3)
+        .push(less)
+        .push(field)
+        .push(more)
+        .spacing(theme::spacing().space_xxs)
+        .align_y(Alignment::Center)
+        .into()
+}
+
 /// A rounded bar in the accent color (or a faint one)
 pub(super) fn bar<'a>(width: Length, height: f32, accent: bool) -> Element<'a, Message> {
     widget::container(widget::space::horizontal().width(Length::Fixed(0.0)))
@@ -265,30 +282,23 @@ impl App {
                 Some((editing, typed)) if *editing == field => typed.clone(),
                 _ => field.show(field.get(&rules)),
             };
-            widget::row::with_capacity(3)
-                .push(
-                    widget::button::icon(widget::icon::from_name("list-remove-symbolic"))
-                        .name(tr("Less time"))
-                        .tooltip(tr("Less time"))
-                        .on_press(Message::Step(field, false)),
-                )
-                .push(
-                    // A visible field, so that it shows it can be typed in
-                    widget::text_input("", shown)
-                        .select_on_focus(true)
-                        .on_input(move |typed| Message::Edit(field, typed))
-                        .on_submit(|_| Message::Commit)
-                        .on_unfocus(Message::Commit)
-                        .width(Length::Fixed(96.0)),
-                )
-                .push(
-                    widget::button::icon(widget::icon::from_name("list-add-symbolic"))
-                        .name(tr("More time"))
-                        .tooltip(tr("More time"))
-                        .on_press(Message::Step(field, true)),
-                )
-                .align_y(Alignment::Center)
-                .into()
+            stepper(
+                widget::button::icon(widget::icon::from_name("list-remove-symbolic"))
+                    .name(tr("Less time"))
+                    .tooltip(tr("Less time"))
+                    .on_press(Message::Step(field, false)),
+                // A visible field, so that it shows it can be typed in
+                widget::text_input("", shown)
+                    .select_on_focus(true)
+                    .on_input(move |typed| Message::Edit(field, typed))
+                    .on_submit(|_| Message::Commit)
+                    .on_unfocus(Message::Commit)
+                    .width(Length::Fixed(96.0)),
+                widget::button::icon(widget::icon::from_name("list-add-symbolic"))
+                    .name(tr("More time"))
+                    .tooltip(tr("More time"))
+                    .on_press(Message::Step(field, true)),
+            )
         };
 
         let mut screen = settings::section().title(tr("Screen time")).add(
@@ -852,12 +862,11 @@ impl App {
             style::row_title(tr("Extra time"))
                 .width(Length::Fill)
                 .into(),
-            widget::row::with_capacity(3)
-                .push(step("list-remove-symbolic", false))
-                .push(field)
-                .push(step("list-add-symbolic", true))
-                .align_y(Alignment::Center)
-                .into(),
+            stepper(
+                step("list-remove-symbolic", false),
+                field,
+                step("list-add-symbolic", true),
+            ),
         ])
         .align_y(Alignment::Center);
         let choices = EXTRA_CHOICES
