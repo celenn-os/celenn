@@ -1139,6 +1139,12 @@ msgstr "Der offene Linux-Treiber."
 msgid "This computer has only ever run this version."
 msgstr "Dieser Computer lief bisher nur mit dieser Version."
 
+msgid "Takes effect at the next restart"
+msgstr "Wird beim nächsten Neustart wirksam"
+
+msgid "Version {} is downloaded and checked. You can restart now or later."
+msgstr "Version {} ist heruntergeladen und geprüft. Sie können jetzt oder später neu starten."
+
 msgid "Add"
 msgstr "Hinzufügen"
 

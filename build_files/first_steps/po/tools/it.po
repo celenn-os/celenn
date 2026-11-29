@@ -1139,6 +1139,12 @@ msgstr "Il driver libero di Linux."
 msgid "This computer has only ever run this version."
 msgstr "Questo computer ha sempre usato solo questa versione."
 
+msgid "Takes effect at the next restart"
+msgstr "Si applica al prossimo riavvio"
+
+msgid "Version {} is downloaded and checked. You can restart now or later."
+msgstr "La versione {} è scaricata e verificata. Puoi riavviare ora o più tardi."
+
 msgid "Add"
 msgstr "Aggiungi"
 

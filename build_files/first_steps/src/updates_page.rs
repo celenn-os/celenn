@@ -9,7 +9,10 @@
 //     rollback), then offers to restart;
 //   - one switch, "Get new features early": off follows the stable channel
 //     (one tested image a week, the default), on follows testing (every
-//     day). dev stays a ujust command for testers;
+//     day). dev stays a ujust command for testers. Once moved, the switch
+//     stays where it was put while the other image downloads, with the
+//     progress under it, then says that the change takes effect at the next
+//     restart, with a Restart button;
 //   - last, in its own quieter row, "An older version": the stable image of
 //     a past week (stable-YYYYMMDD tags), which pauses updates until
 //     "Resume updates". The previous version above stays the one to go
@@ -90,6 +93,8 @@ pub const TEXTS: &[&str] = &[
     "Resume updates",
     "No previous version",
     "This computer has only ever run this version.",
+    "Takes effect at the next restart",
+    "Version {} is downloaded and checked. You can restart now or later.",
 ];
 
 /// --older and --status: Some(exit code) when one of them is given
@@ -278,7 +283,9 @@ fn read_status() -> Result<Status, String> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Busy {
     Checking,
-    Switching,
+    /// To the testing channel (true) or the stable one: the position the
+    /// switch shows until the change is made
+    Switching(bool),
     RollingBack,
     /// Switching to an older stable version
     Pinning,
@@ -298,7 +305,7 @@ impl Job {
     fn busy(&self) -> Busy {
         match self {
             Job::Check => Busy::Checking,
-            Job::Early(_) => Busy::Switching,
+            Job::Early(early) => Busy::Switching(*early),
             Job::Rollback => Busy::RollingBack,
             Job::Pin(_) => Busy::Pinning,
         }
@@ -349,6 +356,9 @@ pub enum Message {
     /// After Check now: the status read again, and the update that was
     /// waiting for a restart before it
     Checked(Result<Status, String>, Option<Deployment>),
+    /// After a change that worked: the status read again, which ends it (the
+    /// page shows the change until the status says it)
+    Changed(Result<Status, String>),
 }
 
 pub struct Page {
@@ -376,13 +386,20 @@ pub enum Part {
 }
 
 fn refresh() -> Task<Message> {
+    read_then(Message::Status)
+}
+
+/// Reads the status in the background, then sends it with `message`
+fn read_then(
+    message: impl Fn(Result<Status, String>) -> Message + Send + 'static,
+) -> Task<Message> {
     Task::perform(
         async {
             tokio::task::spawn_blocking(read_status)
                 .await
                 .unwrap_or_else(|e| Err(e.to_string()))
         },
-        |status| cosmic::Action::App(Message::Status(status)),
+        move |status| cosmic::Action::App(message(status)),
     )
 }
 
@@ -498,36 +515,39 @@ impl Page {
                 return self.start(Job::Pin(tag));
             }
             Message::Done(job, result) => {
-                self.busy = None;
                 let staged_before = self
                     .status
                     .as_ref()
                     .and_then(|status| status.as_ref().ok())
                     .and_then(|status| status.staged.clone());
-                let toast = match (&job, result) {
-                    (_, None) => Task::none(),
+                match (&job, result) {
+                    // Cancelled at the password prompt
+                    (_, None) => self.busy = None,
                     (_, Some(Err(failure))) => {
+                        self.busy = None;
                         self.card = Some(Card::new(job.title(), failure, job.clone()));
-                        Task::none()
                     }
                     // Nothing new staged by the check: said once the status
                     // is read again (Checked)
                     (Job::Check, Some(Ok(()))) => {
+                        self.busy = None;
                         self.read_at = Instant::now();
-                        return Task::perform(
-                            async {
-                                tokio::task::spawn_blocking(read_status)
-                                    .await
-                                    .unwrap_or_else(|e| Err(e.to_string()))
-                            },
-                            move |status| {
-                                cosmic::Action::App(Message::Checked(status, staged_before.clone()))
-                            },
-                        );
+                        return read_then(move |status| {
+                            Message::Checked(status, staged_before.clone())
+                        });
                     }
-                    (_, Some(Ok(()))) => Task::none(),
-                };
-                return Task::batch([toast, self.refresh()]);
+                    // Busy until the status shows the change, so that the
+                    // switch does not go back for a moment
+                    (_, Some(Ok(()))) => {
+                        self.read_at = Instant::now();
+                        return read_then(Message::Changed);
+                    }
+                }
+                return self.refresh();
+            }
+            Message::Changed(status) => {
+                self.busy = None;
+                self.status = Some(status);
             }
             Message::Checked(status, staged_before) => {
                 let same = matches!(&status, Ok(status) if status.staged == staged_before);
@@ -597,10 +617,21 @@ impl Page {
 
     /// Watches the download progress (update_progress.rs), in the
     /// background: the window hears of it only when it changes, every step
-    /// while Update is shown (`shown`), else only when a download starts or
-    /// ends
-    pub fn subscription(&self, shown: bool) -> Subscription<Message> {
-        Subscription::run_with(shown, update_progress::watch).map(Message::Progress)
+    /// while a part that shows the bar is open (`shown`: Update, or the
+    /// advanced tools while the switch or an older version downloads), else
+    /// only when a download starts or ends
+    pub fn subscription(&self, shown: Option<Part>) -> Subscription<Message> {
+        let detailed = match shown {
+            Some(Part::Main) => true,
+            Some(Part::Advanced) => self.downloading(),
+            Some(Part::Rollback) | None => false,
+        };
+        Subscription::run_with(detailed, update_progress::watch).map(Message::Progress)
+    }
+
+    /// A change of channel or version under way, started from this page
+    fn downloading(&self) -> bool {
+        matches!(self.busy, Some(Busy::Switching(_) | Busy::Pinning))
     }
 
     /// What the toolbox's Update tile says (None: not read yet)
@@ -643,13 +674,13 @@ impl Page {
             Some(Ok(status)) => match part {
                 Part::Main => {
                     content = content.push(self.versions(status, space_xxs, space_s));
-                    if let Some(section) = self.paused_section(status, space_s) {
+                    if let Some(section) = self.paused_section(status, false, space_xxs, space_s) {
                         content = content.push(section);
                     }
                 }
                 Part::Rollback => content = content.push(self.rollback(status, space_s)),
                 Part::Advanced => {
-                    if let Some(section) = self.channel_section(status, space_s) {
+                    if let Some(section) = self.channel_section(status, space_xxs, space_s) {
                         content = content.push(section);
                     }
                     if let Some(section) = self.older_section(status, space_s) {
@@ -727,26 +758,8 @@ impl Page {
             .spacing(space_s),
         );
 
-        if let Some(progress) = &self.progress {
-            section = section.add(
-                settings::item_row(vec![
-                    state_icon("folder-download-symbolic", false),
-                    widget::column::with_capacity(2)
-                        .spacing(space_xxs)
-                        .width(Length::Fill)
-                        .push(text::body(progress.text()))
-                        .push(match progress.fraction() {
-                            Some(fraction) => widget::progress_bar::determinate_linear(fraction)
-                                .width(Length::Fill)
-                                .into(),
-                            None => Element::from(
-                                widget::progress_bar::indeterminate_linear().width(Length::Fill),
-                            ),
-                        })
-                        .into(),
-                ])
-                .spacing(space_s),
-            );
+        if let Some(row) = self.progress_row(space_xxs, space_s) {
+            section = section.add(row);
         }
 
         if status.rollback_queued {
@@ -788,6 +801,31 @@ impl Page {
         }
 
         section.into()
+    }
+
+    /// The download under way, with its progress bar (None: no download)
+    fn progress_row<'a>(&'a self, space_xxs: u16, space_s: u16) -> Option<Element<'a, Message>> {
+        let progress = self.progress.as_ref()?;
+        Some(
+            settings::item_row(vec![
+                state_icon("folder-download-symbolic", false),
+                widget::column::with_capacity(2)
+                    .spacing(space_xxs)
+                    .width(Length::Fill)
+                    .push(text::body(progress.text()))
+                    .push(match progress.fraction() {
+                        Some(fraction) => widget::progress_bar::determinate_linear(fraction)
+                            .width(Length::Fill)
+                            .into(),
+                        None => Element::from(
+                            widget::progress_bar::indeterminate_linear().width(Length::Fill),
+                        ),
+                    })
+                    .into(),
+            ])
+            .spacing(space_s)
+            .into(),
+        )
     }
 
     /// Going back: the version that starts at the next restart, the one
@@ -863,41 +901,46 @@ impl Page {
     }
 
     /// Updates paused on an older version: said with the version, with the
-    /// button that resumes them
+    /// button that resumes them, and the download it starts when
+    /// `with_progress` (Update shows it with the versions)
     fn paused_section<'a>(
         &'a self,
         status: &'a Status,
+        with_progress: bool,
+        space_xxs: u16,
         space_s: u16,
     ) -> Option<Element<'a, Message>> {
         if status.channel()? != Channel::Pinned {
             return None;
         }
-        let button: Element<'a, Message> =
-            if matches!(self.busy, Some(Busy::Switching | Busy::Pinning)) {
-                widget::progress_bar::indeterminate_circular().into()
-            } else {
-                widget::button::standard(tr("Resume updates"))
-                    .on_press_maybe(
-                        (self.busy.is_none() && !status.rollback_queued)
-                            .then_some(Message::Early(false)),
-                    )
-                    .into()
-            };
-        Some(
-                settings::section()
-                    .add(
-                        settings::item_row(vec![
-                            state_icon("media-playback-pause-symbolic", false),
-                            two_lines(
-                                row_title(tr("Updates are paused")).into(),
-                                tr("This system stays on this version. Resume them to get one tested update a week again.").to_owned(),
-                            ),
-                            button,
-                        ])
-                        .spacing(space_s),
-                    )
-                    .into(),
-        )
+        let button: Element<'a, Message> = if self.downloading() {
+            widget::progress_bar::indeterminate_circular().into()
+        } else {
+            widget::button::standard(tr("Resume updates"))
+                .on_press_maybe(
+                    (self.busy.is_none() && !status.rollback_queued)
+                        .then_some(Message::Early(false)),
+                )
+                .into()
+        };
+        let mut section = settings::section().add(
+            settings::item_row(vec![
+                state_icon("media-playback-pause-symbolic", false),
+                two_lines(
+                    row_title(tr("Updates are paused")).into(),
+                    tr("This system stays on this version. Resume them to get one tested update a week again.").to_owned(),
+                ),
+                button,
+            ])
+            .spacing(space_s),
+        );
+        if with_progress
+            && self.downloading()
+            && let Some(row) = self.progress_row(space_xxs, space_s)
+        {
+            section = section.add(row);
+        }
+        Some(section.into())
     }
 
     /// The "Get new features early" switch (stable or testing), for systems
@@ -905,16 +948,15 @@ impl Page {
     fn channel_section<'a>(
         &'a self,
         status: &'a Status,
+        space_xxs: u16,
         space_s: u16,
     ) -> Option<Element<'a, Message>> {
         let channel = status.channel()?;
         if channel == Channel::Pinned {
-            return self.paused_section(status, space_s);
+            return self.paused_section(status, true, space_xxs, space_s);
         }
-        let caption = if matches!(self.busy, Some(Busy::Switching | Busy::Pinning))
-            && self.progress.is_none()
-        {
-            // Until the progress bar above shows
+        let caption = if self.downloading() {
+            // With the progress bar under it, once the download starts
             tr("Downloading the new version… This can take a few minutes.")
         } else if channel == Channel::Dev {
             tr(
@@ -925,26 +967,55 @@ impl Page {
                 "Off (recommended): one tested update a week.\nOn: an update every day, sooner but less tested.",
             )
         };
-        let toggler = widget::toggler(channel != Channel::Stable);
+        // Where it was put, while the change is made
+        let on = match self.busy {
+            Some(Busy::Switching(early)) => early,
+            _ => channel != Channel::Stable,
+        };
+        let toggler = widget::toggler(on);
         let toggler = if self.busy.is_none() && !status.rollback_queued {
             toggler.on_toggle(Message::Early)
         } else {
             toggler
         };
-        Some(
-            settings::section()
-                .add(
-                    settings::item_row(vec![
-                        two_lines(
-                            row_title(tr("Get new features early")).into(),
-                            caption.to_owned(),
+        let mut section = settings::section().add(
+            settings::item_row(vec![
+                two_lines(
+                    row_title(tr("Get new features early")).into(),
+                    caption.to_owned(),
+                ),
+                toggler.into(),
+            ])
+            .spacing(space_s),
+        );
+        if self.downloading() {
+            if let Some(row) = self.progress_row(space_xxs, space_s) {
+                section = section.add(row);
+            }
+        } else if let Some(staged) = status.staged.as_ref()
+            && !status.rollback_queued
+            && staged.channel() != status.booted.channel()
+        {
+            // The other channel's version, downloaded: the switch shows
+            // where the next restart goes
+            section = section.add(
+                settings::item_row(vec![
+                    state_icon("system-reboot-symbolic", false),
+                    two_lines(
+                        row_title(tr("Takes effect at the next restart")).into(),
+                        fill(
+                            tr("Version {} is downloaded and checked. You can restart now or later."),
+                            &staged.version,
                         ),
-                        toggler.into(),
-                    ])
-                    .spacing(space_s),
-                )
-                .into(),
-        )
+                    ),
+                    widget::button::suggested(tr("Restart"))
+                        .on_press(Message::Restart)
+                        .into(),
+                ])
+                .spacing(space_s),
+            );
+        }
+        Some(section.into())
     }
 }
 

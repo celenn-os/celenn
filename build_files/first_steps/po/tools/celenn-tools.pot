@@ -1137,6 +1137,12 @@ msgstr ""
 msgid "This computer has only ever run this version."
 msgstr ""
 
+msgid "Takes effect at the next restart"
+msgstr ""
+
+msgid "Version {} is downloaded and checked. You can restart now or later."
+msgstr ""
+
 msgid "Add"
 msgstr ""
 

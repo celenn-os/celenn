@@ -967,9 +967,12 @@ impl Application for App {
     }
 
     fn subscription(&self) -> cosmic::iced::Subscription<Message> {
-        self.updates
-            .subscription(self.tool == Some(Tool::Update))
-            .map(Message::Updates)
+        let shown = match self.tool {
+            Some(Tool::Update) => Some(updates_page::Part::Main),
+            Some(Tool::Advanced) => Some(updates_page::Part::Advanced),
+            _ => None,
+        };
+        self.updates.subscription(shown).map(Message::Updates)
     }
 
     fn view(&self) -> Element<'_, Message> {
