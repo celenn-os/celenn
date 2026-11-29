@@ -843,7 +843,10 @@ grep -qx '"celenn"' /usr/share/cosmic/com.system76.CosmicTk/v1/icon_theme
 test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface icon-theme)" = "'celenn'"
 test -n "$(find /usr/share/icons/celenn/tela/symbolic -name 'audio-volume-high-symbolic.svg' -print -quit)"
 test -n "$(find /usr/share/icons/celenn/cosmic -name '*-symbolic.svg' -print -quit)"
-test -n "$(find /usr/share/icons/celenn/tela -name 'com.system76.CosmicEdit.svg' -print -quit)"
+# The COSMIC apps take a Tela icon (COSMIC_APPS in compose.py)
+for app in CosmicEdit CosmicMonitor CosmicPlayer CosmicScreenshot CosmicTerm; do
+    test -n "$(find /usr/share/icons/celenn/tela -name "com.system76.${app}.svg" -print -quit)"
+done
 # Celenn OS layer (branding/icons/build.py) in front of Tela, with Tela's aliases
 grep -q '^\[layer/places\]' /usr/share/icons/celenn/index.theme
 grep -q '^\[layer/mimetypes\]' /usr/share/icons/celenn/index.theme

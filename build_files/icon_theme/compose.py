@@ -45,6 +45,9 @@ INHERITS = [TELA, "Cosmic", "Pop", "Adwaita", "hicolor"]
 # Files, Store and Settings have their own icons in the layer instead.
 COSMIC_APPS = {
     "com.system76.CosmicEdit": "accessories-text-editor",
+    # COSMIC Monitor: the round icon Tela draws for system monitors (GNOME
+    # System Monitor's), not the square screen it ships with
+    "com.system76.CosmicMonitor": "utilities-system-monitor",
     "com.system76.CosmicPlayer": "multimedia-video-player",
     "com.system76.CosmicScreenshot": "applets-screenshooter",
     "com.system76.CosmicTerm": "utilities-terminal",
