@@ -315,6 +315,7 @@ const TEXTS: &[&str] = &[
     "Search for an application",
     "Today",
     "Most used applications",
+    "Desktop, menus and other applications",
     "Allow all",
     "Block all",
     "Undo",
@@ -470,7 +471,9 @@ enum Message {
     Edit(Field, String),
     Commit,
     /// The installed applications, read
-    AppsLoaded(Vec<parental_apps::App>),
+    /// The applications list, and every launcher (names of the windows in
+    /// front)
+    AppsLoaded(Vec<parental_apps::App>, Vec<parental_apps::App>),
     OpenApps(String),
     Search(String),
     /// "Applications validated by a parent" turned on or off
@@ -516,6 +519,8 @@ struct App {
     editing: Option<(Field, String)>,
     /// The applications installed (read when a child's page opens)
     apps: Option<Vec<parental_apps::App>>,
+    /// Every launcher, also those not in the applications list
+    launchers: Vec<parental_apps::App>,
     search: String,
     /// What did not work, until closed or done again
     card: Option<Card<Retry>>,
@@ -545,12 +550,16 @@ fn load_apps() -> Task<Message> {
     Task::perform(
         async {
             tokio::task::spawn_blocking(|| {
-                parental_apps::installed(&std::env::var("LANG").unwrap_or_default())
+                let lang = std::env::var("LANG").unwrap_or_default();
+                (
+                    parental_apps::installed(&lang),
+                    parental_apps::launchers(&lang),
+                )
             })
             .await
             .unwrap_or_default()
         },
-        |apps| cosmic::Action::App(Message::AppsLoaded(apps)),
+        |(apps, launchers)| cosmic::Action::App(Message::AppsLoaded(apps, launchers)),
     )
 }
 
@@ -684,6 +693,7 @@ impl Application for App {
             child: None,
             editing: None,
             apps: None,
+            launchers: Vec::new(),
             search: String::new(),
             card: None,
             toasts: Toasts::new(Message::CloseToast),
@@ -927,7 +937,10 @@ impl Application for App {
                     }
                 }
             }
-            Message::AppsLoaded(apps) => self.apps = Some(apps),
+            Message::AppsLoaded(apps, launchers) => {
+                self.apps = Some(apps);
+                self.launchers = launchers;
+            }
             Message::OpenApps(user) => {
                 self.search.clear();
                 self.page = Page::Apps(user);
@@ -1044,6 +1057,42 @@ impl Application for App {
 #[cfg(test)]
 mod tests {
     use super::Field;
+    use super::parental_view::time_by_app;
+
+    #[test]
+    fn screen_time_by_app() {
+        // 10 min on screen, two applications 1 min 50 s and 1 min 20 s,
+        // one 40 s: shown 1 + 1 min, the rest 8 min (10 in all)
+        let apps = [
+            ("org.example.A", 110),
+            ("org.example.B", 80),
+            ("org.example.C", 40),
+        ]
+        .into_iter()
+        .collect();
+        assert_eq!(
+            time_by_app(600, apps),
+            (vec![("org.example.A", 110), ("org.example.B", 80)], 480)
+        );
+        // At most five, the longest first; nothing left over
+        let apps = (0..7u64)
+            .map(|i| {
+                (
+                    ["a", "b", "c", "d", "e", "f", "g"][i as usize],
+                    60 * (i + 1),
+                )
+            })
+            .collect();
+        let (shown, rest) = time_by_app(28 * 60, apps);
+        assert_eq!(
+            shown.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
+            ["g", "f", "e", "d", "c"]
+        );
+        assert_eq!(rest, 3 * 60);
+        // Times counted for applications beyond the screen time (never
+        // more than it): no negative rest
+        assert_eq!(time_by_app(60, [("a", 120)].into_iter().collect()).1, 0);
+    }
 
     #[test]
     fn typed_durations() {
