@@ -609,6 +609,26 @@ grep -q '^Exec=.*deja-dup-monitor' "${monitor_desktop}"
 if grep -qE '^(OnlyShowIn|NotShowIn|Hidden)=' "${monitor_desktop}"; then
     echo "${monitor_desktop} is limited to some desktops" >&2; exit 1
 fi
+# Déjà Dup and Input Remapper in Celenn OS's languages (32-app-translations.sh):
+# texts of their main screens, looked up as the apps do, for languages with
+# and without a country of their own translation
+python3 -I - <<'PY'
+import gettext
+
+APPS = {
+    "deja-dup": ("/usr/share/locale", [
+        "Create Your First _Backup…", "_Restore From a Previous Backup…",
+        "Bro_wse Backups", "Storage _Location"]),
+    "input-remapper": ("/usr/share/input-remapper/lang", ["Presets", "Stop", "Devices"]),
+}
+for locale in ["fr_FR", "fr_CH", "de_DE", "de_CH", "es_ES", "it_IT", "pt_BR"]:
+    for domain, (localedir, texts) in APPS.items():
+        catalog = gettext.translation(domain, localedir, languages=[locale])
+        for text in texts:
+            if catalog.gettext(text) == text:
+                raise SystemExit(f"{domain}: {text!r} is not translated for {locale}")
+PY
+grep -qx 'Name\[fr\]=Sauvegardes Déjà Dup' /usr/share/applications/org.gnome.DejaDup.desktop
 
 # First steps tour: opened once for new accounts, at the first login;
 # it runs and every text has its French translation
