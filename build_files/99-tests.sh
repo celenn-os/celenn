@@ -199,6 +199,18 @@ grep -qx false "${PANEL}/exclusive_zone"
 # hide dock" toggle sets it (both keys, as for the top panel)
 grep -qx OnOverlap /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/autohide
 grep -qx false /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/exclusive_zone
+# Dock applets: the launcher, the apps and the minimized windows; the
+# workspaces and app library buttons stay in the top panel only (COSMIC's
+# dock has them too)
+DOCK_APPLETS=/usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/plugins_center
+grep -q '"com.system76.CosmicPanelLauncherButton"' "${DOCK_APPLETS}"
+grep -q '"com.system76.CosmicAppList"' "${DOCK_APPLETS}"
+if grep -qE 'CosmicPanelWorkspacesButton|CosmicPanelAppButton' "${DOCK_APPLETS}"; then
+    echo "the workspaces and app library buttons belong to the top panel, not the dock" >&2
+    exit 1
+fi
+grep -q '"com.system76.CosmicPanelWorkspacesButton"' "${PANEL}/plugins_wings"
+grep -q '"com.system76.CosmicPanelAppButton"' "${PANEL}/plugins_wings"
 # Larger dock: the step below the largest of COSMIC Settings' dock "Size"
 # slider (L, 48 px app icons; COSMIC's default is M, the middle step)
 grep -qx L /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size
