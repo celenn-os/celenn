@@ -362,9 +362,14 @@ DEMO_PASSWORD=celennos  # letters only: typed as US QWERTY key codes below
 SHOTS=screenshots
 
 type_text() {
-    local i
+    local i key
     for (( i = 0; i < ${#1}; i++ )); do
-        monitor "sendkey ${1:i:1}"
+        key="${1:i:1}"
+        case "${key}" in
+            .) key="dot" ;;
+            /) key="slash" ;;
+        esac
+        monitor "sendkey ${key}"
         sleep 0.15
     done
 }
@@ -549,6 +554,9 @@ desktop_tour() {
         vm "pkill -u ${DEMO_USER} -f '^(/usr/bin/)?${program}( |\$)'" || true
         sleep 3
     done
+
+    # Web apps: an address typed or pasted in Another site
+    web_apps_address_checks
 
     # Updates while a new version downloads: its progress bar, from a
     # progress file like the one bootc's download writes (update_progress.rs).
@@ -931,6 +939,83 @@ window_size_checks() {
         vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} wlr-randr" || true
     fi
     return "${failed}"
+}
+
+# The mean color of a few pixels of a screenshot, as "R G B"
+# Usage: color_at <screenshot> <x> <y>
+color_at() {
+    python3 -I - "$@" <<'EOF_COLOR'
+import sys
+from PIL import Image
+
+image = Image.open(sys.argv[1]).convert("RGB")
+x, y = int(sys.argv[2]), int(sys.argv[3])
+pixels = [image.getpixel((x + dx, y + dy)) for dx in range(-2, 3) for dy in range(-2, 3)]
+print(*(sum(p[c] for p in pixels) // len(pixels) for c in range(3)))
+EOF_COLOR
+}
+
+# Web apps' Another site: an address clicked into its box and typed, then one
+# pasted over it, shows there and turns Add on, as a person would do it (in
+# a virtual machine, an address typed or pasted there once did neither). The
+# box and the button are found where Tools opens the page, in the middle of
+# the 1920 x 1080 screen (06-tools-web-apps).
+WEB_APPS_FIELD=(1197 648)
+WEB_APPS_ADD=(1322 640)
+web_apps_address_checks() {
+    local shot before after
+    vm "test -x /usr/libexec/celenn-tools" || return 0
+    if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_TOOLS_PREVIEW=offline \
+            setsid -f /usr/libexec/celenn-tools --tool web-apps >/dev/null 2>&1 </dev/null"; then
+        desktop_problem "Web apps: could not open the page"
+        return 0
+    fi
+    sleep 12
+    # The color of Add while the box is empty, and once it says something
+    add_color() {
+        screenshot "$1"
+        for shot in "${OUT}/$1.png" "${OUT}/$1.ppm"; do
+            [[ -s "${shot}" ]] && break
+        done
+        color_at "${shot}" "${WEB_APPS_ADD[@]}" 2>/dev/null || echo "0 0 0"
+    }
+    # (whether Add is on: brighter than while the box was empty)
+    lit() {
+        local r g b r0 g0 b0
+        read -r r g b <<< "$1"
+        read -r r0 g0 b0 <<< "${before}"
+        (( r + g + b > r0 + g0 + b0 + 60 ))
+    }
+    pointer "${WEB_APPS_FIELD[@]}" click
+    sleep 1
+    before="$(add_color web-apps-empty)"
+    rm -f "${OUT}"/web-apps-empty.*
+    type_text laposte.fr
+    sleep 2
+    after="$(add_color "${SHOTS}/06-tools-web-apps-typed")"
+    lit "${after}" || desktop_problem "Web apps: Add stays off once laposte.fr is typed in Another site (its color: ${before} before, ${after} after)"
+
+    # Pasted over it with Ctrl+V, from the clipboard of the session
+    if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
+            setsid -f wl-copy https://www.lemonde.fr/ >/dev/null 2>&1 </dev/null"; then
+        sleep 1
+        monitor "sendkey ctrl-a"
+        sleep 0.5
+        monitor "sendkey backspace"
+        sleep 1
+        monitor "sendkey ctrl-v"
+        sleep 2
+        after="$(add_color "${SHOTS}/06-tools-web-apps-pasted")"
+        lit "${after}" || desktop_problem "Web apps: Add stays off once an address is pasted in Another site (its color: ${before} before, ${after} after)"
+    else
+        warn "could not put an address in the clipboard"
+    fi
+    # (what reads the keyboard in the session, for a failure above)
+    vm "pgrep -a -u ${DEMO_USER} -f 'ibus|fcitx|input-method'" || echo "Web apps: no input method running in the session"
+    vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools( |\$)'" || true
+    vm "pkill -u ${DEMO_USER} -x wl-copy" || true
+    pointer 0 0
+    sleep 3
 }
 
 # Saves the journal of the test user's session
