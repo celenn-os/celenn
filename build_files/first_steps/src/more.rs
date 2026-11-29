@@ -5,7 +5,8 @@
 //
 //   Print       the printers added, Print Settings and Document Scanner
 //               (COSMIC Settings has no printer page)
-//   Inside      what the computer is made of (hardware.rs)
+//   Inside      the computer's name, to change (more_name.rs), and what
+//               it is made of (hardware.rs)
 //   Battery     the battery charge limit (toggle-battery-limit)
 //   Disks       the other disks to open at every startup (more_disks.rs,
 //               disks.rs)
@@ -47,6 +48,9 @@ pub use transfer_view::TransferMessage;
 #[path = "more_disks.rs"]
 mod disks_view;
 pub use disks_view::DisksMessage;
+#[path = "more_name.rs"]
+mod name_view;
+pub use name_view::{NameMessage, TEXTS as NAME_TEXTS};
 // The tools' pages (Inside, Battery, NVIDIA, Advanced, Apps, Look, Repair)
 #[path = "more_views.rs"]
 mod views;
@@ -174,6 +178,8 @@ pub enum Part {
 /// What the rows show: read in the background, again after each change
 #[derive(Clone, Debug, Default)]
 pub struct State {
+    /// The computer's name (more_name.rs)
+    name: String,
     /// The printers added (CUPS), the default one first
     printers: Vec<Printer>,
     /// The internal data disks (disks.rs)
@@ -437,6 +443,8 @@ pub enum Message {
     Transfer(TransferMessage),
     /// Other disks (more_disks.rs)
     Disks(DisksMessage),
+    /// The computer's name (more_name.rs)
+    Name(NameMessage),
 }
 
 /// What a card's "Try again" runs again
@@ -444,6 +452,8 @@ pub enum Message {
 pub enum Retry {
     Job(Job),
     List(usize),
+    /// Save the name typed (more_name.rs)
+    Name,
 }
 
 pub struct Page {
@@ -468,6 +478,8 @@ pub struct Page {
     restored: Option<(crate::transfer::Restore, BTreeSet<crate::transfer::Group>)>,
     /// Other disks: the switches and what Apply said
     disks: disks_view::DisksView,
+    /// The computer's name: its field while it is open
+    name: name_view::NameView,
 }
 
 fn output(program: &str, args: &[&str]) -> String {
@@ -579,6 +591,7 @@ pub fn read_state() -> State {
     let data = crate::system::xdg("XDG_DATA_HOME", ".local/share");
     let nvidia = crate::edition::nvidia();
     State {
+        name: name_view::read(),
         printers: printers(),
         disks: crate::disks::read(),
         scanner: has(SCANNER),
@@ -648,6 +661,12 @@ impl Page {
             restore: None,
             restored: None,
             disks: Default::default(),
+            // The field open with a name typed (screenshot test)
+            name: if crate::common::preview("rename") {
+                name_view::NameView::preview("Léa's laptop")
+            } else {
+                Default::default()
+            },
         };
         // `celenn-tools --restore` (the tour's "Bring your things"):
         // the file chooser at once
@@ -839,10 +858,14 @@ impl Page {
                     CardAction::Retry(Retry::List(list)) => {
                         return self.update(Message::ListApply(list));
                     }
+                    CardAction::Retry(Retry::Name) => {
+                        return self.update(Message::Name(NameMessage::Save));
+                    }
                 }
             }
             Message::Transfer(message) => return self.transfer_update(message),
             Message::Disks(message) => return self.disks_update(message),
+            Message::Name(message) => return self.name_update(message),
         }
         Task::none()
     }
@@ -943,6 +966,7 @@ impl Page {
         let card_part = self.card.as_ref().map(|card| match card.job {
             Retry::Job(job) => job.part(),
             Retry::List(_) => Part::Apps,
+            Retry::Name => Part::Inside,
         });
         if let Some(card) = self.card.as_ref().filter(|_| card_part == Some(part)) {
             content = content.push(card.view(Message::Card));
@@ -1067,11 +1091,13 @@ impl Page {
         self.state.is_some()
     }
 
-    /// The tool opened (tools.rs): lists show what is installed now
+    /// The tool opened (tools.rs): lists show what is installed now, the
+    /// name its Rename button
     pub fn opened(&mut self, part: Part) -> Task<Message> {
         match part {
             Part::Disks => self.update(Message::Disks(DisksMessage::Open)),
             Part::Apps => self.update(Message::ListOpen(None)),
+            Part::Inside => self.update(Message::Name(NameMessage::Cancel)),
             _ => Task::none(),
         }
     }

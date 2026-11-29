@@ -1034,8 +1034,8 @@ msgstr "Imprimir y escanear"
 msgid "Printers on the network or plugged in by USB show up by themselves. Add one or set it up here."
 msgstr "Las impresoras de la red o conectadas por USB aparecen solas. Añade una o configúrala aquí."
 
-msgid "Processor, memory, disk"
-msgstr "Procesador, memoria, disco"
+msgid "Name, processor, memory"
+msgstr "Nombre, procesador, memoria"
 
 msgid "Protect your files"
 msgstr "Protege tus archivos"
@@ -1091,8 +1091,8 @@ msgstr "Útil cuando sabes lo que haces. Cada una es también un comando ujust."
 msgid "Version {}"
 msgstr "Versión {}"
 
-msgid "What this computer is made of, and how it starts."
-msgstr "De qué está hecho este ordenador y cómo arranca."
+msgid "Its name, what it is made of, and how it starts."
+msgstr "Su nombre, de qué está hecho y cómo arranca."
 
 msgid "What's inside"
 msgstr "Qué hay dentro"
@@ -1303,3 +1303,24 @@ msgstr "Marcado y en gris: viene con Celenn OS."
 
 msgid "Your browsers are ready."
 msgstr "Tus navegadores están listos."
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "{}, seen by other devices on the network and in Bluetooth."
+msgstr "{}, visible para otros dispositivos en la red y por Bluetooth."
+
+msgid "Rename"
+msgstr "Cambiar nombre"
+
+msgid "Type its new name."
+msgstr "Escribe su nuevo nombre."
+
+msgid "It will be called {}."
+msgstr "Se llamará {}."
+
+msgid "It will be called {}: no spaces or accents, for the network."
+msgstr "Se llamará {}: sin espacios ni tildes, para la red."
+
+msgid "Use at least one letter or digit."
+msgstr "Usa al menos una letra o un número."
