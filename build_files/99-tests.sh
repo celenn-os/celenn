@@ -143,15 +143,29 @@ for id in com.system76.CosmicTheme.Mode com.system76.CosmicBackground \
 done
 test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'"
 # Dock: Firefox and Thunderbird are flatpaks (COSMIC's default lists the
-# Firefox RPM id "firefox"); the other favorites are installed apps
+# Firefox RPM id "firefox"). Every pinned app is either a first-boot flatpak
+# (its icon in the theme's style: check_app_icons.py below) or in the image,
+# with an icon in the Celenn OS icon theme (its layer, Tela and their
+# aliases). A first-boot flatpak is often installed after the first login:
+# celenn-dock-refresh then shows its icon in the dock, which reads the
+# launchers only when it starts.
 APP_LIST=/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites
 for app in org.mozilla.firefox org.mozilla.thunderbird; do
     grep -q "\"${app}\"" "${APP_LIST}"
-    grep -q "^\[Flatpak Preinstall ${app}\]" /usr/share/flatpak/preinstall.d/celenn.preinstall
 done
-for app in $(grep -o '"com\.system76\.[A-Za-z]*"' "${APP_LIST}" | tr -d '"'); do
-    test -e "/usr/share/applications/${app}.desktop"
+dock_apps="$(grep -o '"[^"]*"' "${APP_LIST}" | tr -d '"')"
+[[ -n "${dock_apps}" ]]
+for app in ${dock_apps}; do
+    grep -q "^\[Flatpak Preinstall ${app}\]" /usr/share/flatpak/preinstall.d/celenn.preinstall && continue
+    launcher="/usr/share/applications/${app}.desktop"
+    [[ -e "${launcher}" ]] || { echo "Dock: ${app} is not installed, nor a first-boot app" >&2; exit 1; }
+    icon="$(sed -n 's/^Icon=//p' "${launcher}" | head -n 1)"
+    [[ -n "${icon}" && -n "$(find /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff-dark \
+        /usr/share/icons/Tela-circle-4f8dff -name "${icon}.svg" -print -quit)" ]] \
+        || { echo "Dock: no icon '${icon}' for ${app} in the Celenn OS icon theme" >&2; exit 1; }
 done
+test -x /usr/libexec/celenn-dock-refresh
+grep -qx 'Exec=/usr/libexec/celenn-dock-refresh' /etc/xdg/autostart/io.github.celenn_os.DockRefresh.desktop
 # App Library: our own apps in a "Celenn OS" group (and not in COSMIC's
 # System/Utilities groups); every visible launcher of ours must be listed
 APP_GROUPS=/usr/share/cosmic/com.system76.CosmicAppLibrary/v1/groups

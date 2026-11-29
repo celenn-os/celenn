@@ -414,6 +414,7 @@ desktop_tour() {
         || desktop_problem "the Déjà Dup backup monitor did not start at login"
 
     screenshot "${SHOTS}/03-desktop"
+    dock_checks
 
     # App Library (Super+A): the application icons
     monitor "sendkey meta_l-a"
@@ -670,6 +671,38 @@ firefox_shot() {
     sleep 20
     screenshot "${SHOTS}/06-web-browser"
     vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true
+    sleep 3
+}
+
+# The dock reads the launchers only when it starts: a pinned app installed
+# after that (a first-boot flatpak, while the first session opens) would keep
+# a blank icon that opens nothing. celenn-dock-refresh, started at login,
+# ends at once when every pinned app is installed (as here: the first boot
+# installed them before the login), and otherwise starts the dock's app list
+# again when one comes. Shown here with Thunderbird's launcher, put aside
+# while it starts, then back.
+DOCK_REFRESH=/usr/libexec/celenn-dock-refresh
+dock_checks() {
+    local before after log=/tmp/celenn-dock-refresh.log
+    local launcher=/var/lib/flatpak/exports/share/applications/org.mozilla.thunderbird.desktop
+    if vm "pgrep -u ${DEMO_USER} -f ${DOCK_REFRESH}" >/dev/null; then
+        desktop_problem "celenn-dock-refresh still runs, although every app of the dock is installed"
+    fi
+    before="$(vm "pgrep -o -u ${DEMO_USER} -x cosmic-app-list")" \
+        || { desktop_problem "the dock's app list (cosmic-app-list) does not run"; return 0; }
+    vm "mv ${launcher} /var/tmp/" || { warn "could not put Thunderbird's launcher aside"; return 0; }
+    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f ${DOCK_REFRESH} >${log} 2>&1 </dev/null" \
+        || desktop_problem "could not start celenn-dock-refresh"
+    sleep 5
+    vm "mv /var/tmp/${launcher##*/} ${launcher%/*}/" \
+        || { desktop_problem "could not put Thunderbird's launcher back"; return 0; }
+    wait_for 60 "! pgrep -u ${DEMO_USER} -f ${DOCK_REFRESH}" \
+        || desktop_problem "celenn-dock-refresh still waits for Thunderbird, installed again"
+    after="$(vm "pgrep -o -u ${DEMO_USER} -x cosmic-app-list")" || after=""
+    if [[ -z "${after}" || "${after}" == "${before}" ]]; then
+        desktop_problem "the dock's app list did not start again for Thunderbird ($(vm "cat ${log}" 2>&1 | tr '\n' ' '))"
+    fi
+    vm "pkill -u ${DEMO_USER} -f ${DOCK_REFRESH}" || true
     sleep 3
 }
 

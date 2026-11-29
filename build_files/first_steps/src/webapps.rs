@@ -19,7 +19,7 @@ use crate::webapp_icons::{
 };
 use crate::webapp_launcher::{
     WebApp, app_id, desktop_entry, firefox_installed, host, icon_file, icon_paths, installed,
-    launcher, normalize, pin, profile, refresh_app_list, valid_id, write_profile,
+    launcher, normalize, pin, profile, refresh_app_list, restart_dock, valid_id, write_profile,
 };
 use crate::webapp_site::{fetch, name_from_host, site_name};
 use cosmic::app::Task;
@@ -494,6 +494,9 @@ fn create(name: Option<&str>, url: &str, dock: bool) -> Result<WebApp, String> {
     }
     // The app list and the dock read the new launcher
     refresh_app_list();
+    if dock {
+        restart_dock();
+    }
     if update_folder() {
         restart_app_library();
     }
