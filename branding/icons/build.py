@@ -293,9 +293,9 @@ def store(color):
 # COSMIC Store: an open shopping bag that fills the whole disk, as the Files
 # folder does. The inside shows dark at the top. The front of the bag dips in
 # a curve, its mouth seen a little from above, which also keeps it apart from
-# the straight cut of the Files folder. A translucent handle at the back, a
-# white one riveted to the front, and the logo's "c" on the front. The Store
-# is not a Celenn OS app, so it keeps a color of its own (teal).
+# the straight cut of the Files folder. A translucent handle at the back and a
+# white one riveted to the front. The Store is not a Celenn OS app, so it
+# keeps a color of its own (teal) and does not carry the Celenn OS logo.
 STORE_INSIDE = ("#1f9e9e", "#0e6c6b")
 STORE_FRONT = ("#7fe6e2", "#46d0cf", "#2cbcbc")
 STORE_EDGE = "#e6fffd"
@@ -317,14 +317,6 @@ def bag_handle(x1, x2, y, rise, opacity=None):
             f'fill="none" stroke="#fff"{alpha} stroke-width="2.6" stroke-linecap="round"/>')
 
 
-def logo_c(cx, cy, r, width):
-    """The logo's "c": a ring open on the right, and a dot in the middle."""
-    dx, dy = r * math.cos(math.radians(42)), r * math.sin(math.radians(42))
-    return (f'<path d="M{cx + dx:.2f} {cy - dy:.2f}A{r} {r} 0 1 0 {cx + dx:.2f} {cy + dy:.2f}" fill="none" '
-            f'stroke="#fff" stroke-width="{width}" stroke-linecap="round"/>'
-            f'<circle cx="{cx}" cy="{cy}" r="{r * .36:.2f}" fill="#fff"/>')
-
-
 STORE_RIM_PATH = f"M-1 {STORE_RIM[0]}Q32 {2 * STORE_RIM[1] - STORE_RIM[0]} 65 {STORE_RIM[0]}"
 STORE_RIVET_Y = store_rim_y(22.5) + 3.2
 STORE = svg(
@@ -339,7 +331,6 @@ STORE = svg(
     + bag_handle(22.5, 41.5, STORE_RIVET_Y, 18)
     + f'<circle cx="22.5" cy="{STORE_RIVET_Y:.2f}" r="1.7" fill="#fff"/>'
     f'<circle cx="41.5" cy="{STORE_RIVET_Y:.2f}" r="1.7" fill="#fff"/>'
-    + logo_c(32, 46.5, 6.4, 3)
     + '</g>',
     '<clipPath id="disk"><circle cx="32" cy="32" r="27"/></clipPath>'
     '<linearGradient id="inside" x1="0" y1="0" x2="0" y2="1">'
