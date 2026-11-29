@@ -72,10 +72,12 @@ def key(path):
 
 
 def shots(directory):
+    # Not the strips of login screen frames (tests/login-frames.py): their
+    # width and clock change at each build
     return {
         key(p): p
         for p in Path(directory).iterdir()
-        if p.suffix in (".png", ".ppm") and not p.stem.endswith("-zoom")
+        if p.suffix in (".png", ".ppm") and not p.stem.endswith(("-zoom", "-frames"))
     }
 
 

@@ -42,11 +42,14 @@ CAPTIONS = {
     "switch-user-1-menu": "Switch user: in the power menu",
     "switch-user-2-lock-screen": "Switch user: on the lock screen",
     "switch-user-3-login": "Switch user: login screen, an open session marked",
+    "switch-user-4-pick-frames": "Login screen: another account picked (the panel in each place it took)",
+    "switch-user-5-pick-back-frames": "Login screen: the first account picked again (the panel in each place)",
     "parental-controls": "Parental controls",
     "parental-controls-child": "Parental controls: a child's rules",
     "parental-warning": "Parental controls: warning before the session closes",
     "parental-more-time": "Parental controls: asking for more time",
     "parental-refused": "Parental controls: login refused after the time is up",
+    "parental-refused-frames": "Login screen: a refused login, checked (the panel in each place it took)",
 }
 WIDTH = 1280
 MARGIN = 24
