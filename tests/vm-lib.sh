@@ -426,7 +426,9 @@ desktop_tour() {
     # (accent, theme), COSMIC Store (our rebuild, which no other step starts:
     # a crash fails vm_check_crashes), Celenn OS Tools (its home, tools, a
     # failure card, the developer tools list, Change computers, Web apps
-    # without its sites' logos: no wait on 14 sites) and Keyboard shortcuts
+    # without its sites' logos for the screenshot comparison, then with the
+    # logos that came in the usual wait, which shows they come quickly) and
+    # Keyboard shortcuts
     # (Celenn OS's own apps; images before them skip them). A command may
     # start with VARIABLE=value settings.
     local entry name cmd program settings
@@ -444,6 +446,7 @@ desktop_tour() {
         "06-tools-disks|/usr/libexec/celenn-tools --tool disks" \
         "06-tools-transfer|/usr/libexec/celenn-tools --tool transfer" \
         "06-tools-web-apps|CELENN_TOOLS_PREVIEW=offline /usr/libexec/celenn-tools --tool web-apps" \
+        "06-tools-web-apps-logos|/usr/libexec/celenn-tools --tool web-apps" \
         "06-quick-menu|/usr/libexec/celenn-tools --quick" \
         "06-shortcuts|/usr/libexec/celenn-tour --shortcuts"; do
         name="${entry%%|*}"
