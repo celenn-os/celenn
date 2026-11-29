@@ -1032,26 +1032,46 @@ web_apps_address_checks() {
         wa_lit "${after}" || desktop_problem "Web apps: Add stays off once an address is $2 in Another site (Add's color: ${before} empty, ${after} then)"
     }
 
-    # The address to paste, copied from Firefox's address bar (Firefox stays
-    # open: the clipboard is the window's that copied)
-    local firefox=0
-    if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
-            setsid -f flatpak run ${FIREFOX} https://www.laposte.fr/ >/dev/null 2>&1 </dev/null"; then
+    # The address to paste, copied from Firefox's address bar. Firefox
+    # starts with a profile of its own that asks nothing at its first start
+    # (else its welcome, terms of use and translation panels take the keys),
+    # and stays open: the clipboard is the window's that copied.
+    local firefox=0 copied profile="/home/${DEMO_USER}/.var/app/${FIREFOX}/data/celenn-test-copy"
+    vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p ${profile} && cat > ${profile}/user.js'" <<'EOF_PREFS' || true
+user_pref("browser.aboutwelcome.enabled", false);
+user_pref("browser.preonboarding.enabled", false);
+user_pref("termsofuse.bypassNotification", true);
+user_pref("termsofuse.acceptedVersion", 999);
+user_pref("termsofuse.acceptedDate", "1764000000000");
+user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
+user_pref("browser.startup.homepage_override.mstone", "ignore");
+user_pref("browser.shell.checkDefaultBrowser", false);
+user_pref("browser.translations.automaticallyPopup", false);
+user_pref("browser.translations.enable", false);
+EOF_PREFS
+    if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f flatpak run ${FIREFOX} \
+            --no-remote --profile ${profile} https://www.laposte.fr/ >/dev/null 2>&1 </dev/null"; then
         firefox=1
         sleep 20
+        monitor "sendkey esc"
+        sleep 1
         monitor "sendkey ctrl-l"
         sleep 1
         monitor "sendkey ctrl-c"
         sleep 1
-        # (Firefox then: its address selected, and its window active)
+        # (Firefox then: its address selected)
         screenshot "${SHOTS}/06-tools-web-apps-firefox"
-        for shot in "${OUT}/${SHOTS}/06-tools-web-apps-firefox.png" "${OUT}/${SHOTS}/06-tools-web-apps-firefox.ppm"; do
-            [[ -s "${shot}" ]] && break
-        done
-        if active_window_corner "${shot}" >/dev/null 2>&1; then
-            echo "Web apps: Firefox's window is active when its address is copied"
+        # What the clipboard holds (wl-paste reads it without taking the
+        # keyboard: COSMIC lets the apps outside a sandbox do so)
+        copied="$(vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} timeout 5 wl-paste --no-newline" 2>&1)" || true
+        if [[ "${copied}" == *laposte.fr* ]]; then
+            echo "Web apps: Firefox copied ${copied}"
         else
-            echo "Web apps: Firefox's window is not active when its address is copied"
+            # (then another app puts the address there, for the checks of the
+            # box below)
+            warn "Web apps: Firefox did not copy its address (the clipboard holds: ${copied:0:200}); wl-copy puts it there instead"
+            vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f wl-copy https://www.laposte.fr/ >/dev/null 2>&1 </dev/null" || true
+            sleep 1
         fi
     else
         warn "could not start Firefox to copy an address"
