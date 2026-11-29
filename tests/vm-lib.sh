@@ -485,8 +485,10 @@ desktop_tour() {
     for backend in default tiny-skia; do
         extra=""
         [[ "${backend}" == default ]] || extra=" ICED_BACKEND=${backend}"
+        # (the app's output goes to a file, not to the ssh session, which
+        # would stay open as long as the app runs)
         vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV}${extra} RUST_LOG=info \
-                setsid -f sh -c 'cosmic-monitor >/tmp/cosmic-monitor-${backend}.log 2>&1' </dev/null" \
+                setsid -f cosmic-monitor >/tmp/cosmic-monitor-${backend}.log 2>&1 </dev/null" \
             || warn "could not start cosmic-monitor (${backend})"
         sleep 20
         screenshot "${SHOTS}/06-monitor-${backend}"
@@ -500,7 +502,7 @@ desktop_tour() {
         sleep 3
     done
     echo "::group::Visible apps whose icon is not in the celenn or Tela themes"
-    vm 'find -L /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff-dark /usr/share/icons/Tela-circle-4f8dff \
+    vm 'timeout 120 find -L /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff-dark /usr/share/icons/Tela-circle-4f8dff \
             -printf "%f\n" 2>/dev/null | sed "s/\.[a-z]*$//" | sort -u > /tmp/theme-icons
         for f in /usr/share/applications/*.desktop /var/lib/flatpak/exports/share/applications/*.desktop; do
             grep -qE "^(NoDisplay|Hidden)=true" "$f" && continue
