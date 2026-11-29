@@ -392,28 +392,6 @@ TOUR_KEYBOARD = tela_app(
               for i in range(4))
     + '<rect x="22" y="37.5" width="20" height="4" rx="1.2" fill="#4f8dff"/>'
 )
-# Your bearings: a compass
-TOUR_BEARINGS = tela_app(
-    '<circle cx="32" cy="32" r="16" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="3.5"/>'
-    '<path d="M32 18.5l5 13.5h-10z" fill="#fff"/>'
-    '<path d="M32 45.5l5-13.5h-10z" fill="#fff" opacity=".45"/>'
-    '<circle cx="32" cy="32" r="2.6" fill="#4f8dff"/>'
-)
-# Try it: a pointer that clicks
-TOUR_TRY = tela_app(
-    '<path d="M19.5 22.5l-3.5-3.5M25 18v-5M19 27h-5" stroke="#fff" stroke-opacity=".45" stroke-width="3" '
-    'stroke-linecap="round"/>'
-    '<path d="M24 22.5L44 31.5l-8.6 2.8 6.3 8.6-4.6 3.4-6.3-8.6-5.2 7.4z" fill="#fff" '
-    'stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>'
-)
-# Good to know: a light bulb
-TOUR_TIPS = tela_app(
-    '<path d="M32 14a12 12 0 0 1 7 21.7c-1.3 1-2 2.3-2 3.8V40h-10v-.5c0-1.5-.7-2.8-2-3.8A12 12 0 0 1 32 14z" '
-    'fill="#fff"/>'
-    '<rect x="27" y="42" width="10" height="3.2" rx="1.6" fill="#fff" opacity=".45"/>'
-    '<rect x="28.5" y="46.5" width="7" height="3.2" rx="1.6" fill="#fff" opacity=".45"/>'
-    '<path d="M28.5 25.5a5 5 0 0 1 4-3.5" fill="none" stroke="#4f8dff" stroke-width="2.4" stroke-linecap="round"/>'
-)
 # Accessibility (the welcome page's row): a person, arms open
 TOUR_ACCESSIBILITY = tela_app(
     '<circle cx="32" cy="18.5" r="4" fill="#fff"/>'
@@ -432,9 +410,6 @@ TOUR_ICONS = {
     "celenn-tour-passwords": TOUR_PASSWORDS,
     "celenn-tour-computer": TOUR_COMPUTER,
     "celenn-tour-keyboard": TOUR_KEYBOARD,
-    "celenn-tour-bearings": TOUR_BEARINGS,
-    "celenn-tour-try": TOUR_TRY,
-    "celenn-tour-tips": TOUR_TIPS,
 }
 
 # Celenn OS Tools' Appearance page: a palette with its paint wells

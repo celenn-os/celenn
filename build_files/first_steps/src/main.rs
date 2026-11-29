@@ -77,11 +77,8 @@ use tour_view::*;
 const SITE: &str = "https://celenn-os.github.io/celenn/";
 const LOGO: &str = "/usr/share/icons/hicolor/scalable/apps/celenn-logo.svg";
 /// Welcome page illustration of the live tour: the default wallpaper in
-/// miniature
+/// miniature (branding/tour/build.py)
 const HERO: &str = "/usr/share/celenn/tour-welcome.svg";
-/// The same sky (600 x 100), behind the icon of the other pages
-/// (both from branding/tour/build.py)
-const BANNER: &str = "/usr/share/celenn/tour-banner.svg";
 const INSTALLERS: [&str; 2] = [
     "/usr/share/applications/liveinst.desktop",
     "/usr/share/applications/anaconda.desktop",
@@ -358,7 +355,6 @@ struct App<T: Tour> {
     toasts: Toasts<Message>,
     /// Welcome illustration, or the logo when it is missing
     welcome: Option<widget::svg::Handle>,
-    banner: Option<widget::svg::Handle>,
     // Look
     dark: bool,
     /// (wallpaper, its small copy)
@@ -632,9 +628,6 @@ impl<T: Tour> Application for App<T> {
                 .into_iter()
                 .find(|path| Path::new(path).exists())
                 .map(widget::svg::Handle::from_path),
-            banner: Path::new(BANNER)
-                .exists()
-                .then(|| widget::svg::Handle::from_path(BANNER)),
             dark: system::is_dark(),
             wallpapers,
             wallpaper: system::current_wallpaper(),
@@ -1081,21 +1074,6 @@ impl<T: Tour> Application for App<T> {
         });
 
         let title = text::title2(tr(page.title)).center().width(Length::Fill);
-        let icon = page.icon.map(|name| -> Element<'_, Message> {
-            let icon = widget::icon::from_name(name).size(64);
-            match &self.banner {
-                Some(banner) => cosmic::iced::widget::stack![
-                    widget::svg(banner.clone()).width(600).height(100),
-                    widget::container(icon).center(Length::Fill),
-                ]
-                .width(600)
-                .height(100)
-                .apply(widget::container)
-                .center_x(Length::Fill)
-                .into(),
-                None => widget::container(icon).center_x(Length::Fill).into(),
-            }
-        });
         // Where we are in the tour: one dot per page, the current one in
         // the accent color
         let dots = self
@@ -1169,18 +1147,9 @@ impl<T: Tour> Application for App<T> {
             .height(Length::Fill);
 
         let page_view = widget::column::with_capacity(11)
-            .push(widget::space::vertical().height(if icon.is_some() { space_s } else { space_xl }))
-            .push_maybe(icon)
-            .push_maybe(
-                page.icon
-                    .map(|_| widget::space::vertical().height(space_xxs)),
-            )
+            .push(widget::space::vertical().height(space_xl))
             .push(title)
-            .push(widget::space::vertical().height(if page.icon.is_some() {
-                space_s
-            } else {
-                space_l
-            }))
+            .push(widget::space::vertical().height(space_l))
             .push(content)
             .push(widget::space::vertical().height(space_s))
             .push(dots)

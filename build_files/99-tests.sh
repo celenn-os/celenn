@@ -586,7 +586,6 @@ systemctl is-enabled celenn-user-defaults.service
 # instead, with its welcome illustration); VM agent
 test -f /etc/skel/.config/cosmic-initial-setup-done
 test -f /usr/share/celenn/tour-welcome.svg
-test -f /usr/share/celenn/tour-banner.svg
 rpm -q spice-vdagent
 
 # Backups (Déjà Dup, build_files/30-packages.sh): the package starts its
@@ -609,8 +608,7 @@ test -f /usr/share/applications/io.github.celenn_os.FirstSteps.desktop
 test -f /usr/share/icons/hicolor/scalable/apps/celenn-welcome.svg
 # Color icons of the tour pages (build_files/first_steps/src/main.rs), found
 # in the Celenn OS icon theme (its layer, Tela) or hicolor
-for icon in celenn-welcome celenn-tour-store celenn-tour-computer \
-    celenn-tour-keyboard celenn-tour-bearings celenn-tour-try celenn-tour-tips \
+for icon in celenn-welcome celenn-tour-store celenn-tour-computer celenn-tour-keyboard \
     celenn-tour-files celenn-tour-accessibility celenn-tour-passwords org.gnome.DejaDup \
     celenn-update celenn-parental-controls celenn-tools com.system76.CosmicStore \
     webapp-manager org.mozilla.firefox steam cs-tiling org.gnome.Terminal; do
