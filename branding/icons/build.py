@@ -6,7 +6,8 @@
 - mimetypes: common file types (a light page whose symbol and folded corner
   take the color of the type)
 - apps: the COSMIC dock buttons (launcher, workspaces, applications) and
-  COSMIC Files, Store and Settings in the Tela circle style, as are the
+  COSMIC Files (an amber folder filling the disk), Store and Settings in
+  the Tela circle style, as are the
   Documentation launcher, the System Update launcher, the live ISO's
   welcome tour and installer, and the installed system's first steps tour.
   The Documentation and System Update icons also replace Tela's help-browser
@@ -516,12 +517,51 @@ TOOLS_TRANSFER = tools_symbolic(
 
 # Icon -> names (the desktop entries of the dock buttons and of the apps
 # they open). The first name gets the file, the others are links to it.
-# COSMIC Files: a folder, its back panel with the tab in translucent white
-FILES = tela_app(
+# Celenn OS's own launchers that deal with files (Bring your things, the
+# phone transfer) and the first steps tour: a white folder on the accent
+# disk, its back panel with the tab in translucent white
+TOUR_FILES = tela_app(
     '<path d="M15 20a2.5 2.5 0 0 1 2.5-2.5h9l3.5 3.5h17.5a2.5 2.5 0 0 1 2.5 2.5v20a2.5 2.5 0 0 1'
     '-2.5 2.5h-30a2.5 2.5 0 0 1-2.5-2.5z" fill="#fff" opacity=".45"/>'
     '<path d="M15 27.5a2.5 2.5 0 0 1 2.5-2.5h30a2.5 2.5 0 0 1 2.5 2.5v16a2.5 2.5 0 0 1'
     '-2.5 2.5h-30a2.5 2.5 0 0 1-2.5-2.5z" fill="#fff"/>'
+)
+
+# COSMIC Files: the folder fills the whole disk, as Tela's terminal and text
+# editor icons do. From the top: a deeper cap above the folder, with the
+# folder's rounded tab on the left; two sheets of paper nearly as wide as the
+# folder; the front panel across the disk, with a light top edge and a soft
+# shadow on the paper. COSMIC Files is not a Celenn OS app, so like the Store
+# it gets a color of its own (amber), and the accent stays for Celenn OS's
+# own apps.
+FILES_CAP = "#c8730f"
+FILES_BACK = ("#f0a535", "#dc8a1c")
+FILES_FRONT = ("#ffd879", "#ffbf45", "#f5a524")
+FILES_EDGE = "#fff1c9"
+FILES_SHEET = "#fff3da"
+FILES = svg(
+    '<g clip-path="url(#disk)">'
+    '<rect width="64" height="64" fill="url(#back)"/>'
+    f'<path d="M-1 -1H65V19.5H34.4a3 3 0 0 1-2.4-1.2l-2.6-3.6a3 3 0 0 0-2.4-1.2H-1z" fill="{FILES_CAP}"/>'
+    '<path d="M-1 13.5H27a3 3 0 0 1 2.4 1.2l2.6 3.6a3 3 0 0 0 2.4 1.2H65" fill="none" '
+    'stroke="#fff" stroke-opacity=".4"/>'
+    f'<rect x="12" y="18.5" width="41" height="24" rx="2" fill="{FILES_SHEET}" transform="rotate(2 32.5 30)"/>'
+    '<rect x="11" y="17" width="42" height="24" rx="2" fill="#fff" transform="rotate(-1.5 32 29)"/>'
+    '<path d="M16 21.4h22M16 24.6h31M16 27.8h26" stroke="#000" stroke-opacity=".12" stroke-width="1.3" '
+    'stroke-linecap="round" transform="rotate(-1.5 32 29)"/>'
+    '<rect y="27.3" width="64" height="2.2" fill="url(#lip)"/>'
+    '<rect y="29.5" width="64" height="40" fill="url(#front)"/>'
+    f'<path d="M0 30.1H64" stroke="{FILES_EDGE}" stroke-width="1.2" opacity=".9"/>'
+    '</g>',
+    '<clipPath id="disk"><circle cx="32" cy="32" r="27"/></clipPath>'
+    '<linearGradient id="back" x1="0" y1="0" x2="0" y2="1">'
+    f'<stop offset="0" stop-color="{FILES_BACK[0]}"/><stop offset="1" stop-color="{FILES_BACK[1]}"/>'
+    '</linearGradient>'
+    '<linearGradient id="front" x1=".2" y1="0" x2=".8" y2="1">'
+    f'<stop offset="0" stop-color="{FILES_FRONT[0]}"/><stop offset=".5" stop-color="{FILES_FRONT[1]}"/>'
+    f'<stop offset="1" stop-color="{FILES_FRONT[2]}"/></linearGradient>'
+    '<linearGradient id="lip" x1="0" y1="0" x2="0" y2="1">'
+    '<stop offset="0" stop-opacity="0"/><stop offset="1" stop-opacity=".16"/></linearGradient>',
 )
 
 # Apps Celenn OS offers (first steps tour, Tools) that Tela has no icon for.
@@ -626,8 +666,8 @@ def main():
     for name, icon in TOOLS_SYMBOLIC.items():
         (HICOLOR_APPS / f"celenn-tools-{name}-symbolic.svg").write_text(icon)
     (HICOLOR_APPS / "celenn-tools-transfer-symbolic.svg").write_text(TOOLS_TRANSFER)
-    # Bring your things: COSMIC Files' folder
-    for name, icon in {**TOUR_ICONS, "celenn-tour-files": FILES}.items():
+    # Bring your things and the phone transfer: a folder in the accent
+    for name, icon in {**TOUR_ICONS, "celenn-tour-files": TOUR_FILES}.items():
         (HICOLOR_APPS / f"{name}.svg").write_text(icon)
     (APPS / "celenn-installer.svg").write_text(INSTALLER)
 
