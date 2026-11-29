@@ -1,4 +1,5 @@
 [
+    "io.github.celenn_os.Tools",
     "org.mozilla.firefox",
     "org.mozilla.thunderbird",
     "com.system76.CosmicFiles",
