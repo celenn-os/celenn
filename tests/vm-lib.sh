@@ -432,7 +432,6 @@ desktop_tour() {
     local entry name cmd program settings
     for entry in "05-files|cosmic-files /home/${DEMO_USER}" "06-settings|cosmic-settings appearance" "06-store|cosmic-store" \
         "06-tools-overview|/usr/libexec/celenn-tools" \
-        "06-updates|/usr/libexec/celenn-updates" \
         "06-tools-space|/usr/libexec/celenn-tools --tool space" \
         "06-tools-inside|/usr/libexec/celenn-tools --tool inside" \
         "06-tools-software|/usr/libexec/celenn-tools --tool apps" \
@@ -501,10 +500,11 @@ desktop_tour() {
 
     # Updates with a new version ready for the next restart, as a computer
     # on the stable channel shows it once the weekly update has downloaded:
-    # the website shows this one. The test system has no such update, so the
-    # page reads a made-up rpm-ostree status (CELENN_UPDATES_STATUS_JSON,
-    # updates_page.rs): this image's version as the update, the stable
-    # versions of one and two weeks before as the current and previous ones
+    # the website shows this one (06-updates-light shows the test system's
+    # own state). The test system has no such update, so the page reads a
+    # made-up rpm-ostree status (CELENN_UPDATES_STATUS_JSON, updates_page.rs):
+    # this image's version as the update, the stable versions of one and two
+    # weeks before as the current and previous ones
     local booted ready=/run/celenn/updates-ready.json
     booted="$(vm 'rpm-ostree status --json' \
         | jq -r '.deployments[] | select(.booted) | .version' 2>/dev/null || true)"
@@ -522,7 +522,7 @@ desktop_tour() {
             && vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_UPDATES_STATUS_JSON=${ready} \
                 setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
             sleep 12
-            screenshot "${SHOTS}/06-updates-ready"
+            screenshot "${SHOTS}/06-updates"
             vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-updates'" || true
             sleep 3
         fi
