@@ -23,7 +23,7 @@ index 13b01fc..cffec1d 100644
 +switch-user = Switch User
 +switch-user-shortcut = Super + Ctrl + Escape
 diff --git a/cosmic-applet-power/i18n/es-419/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/es-419/cosmic_applet_power.ftl
-index 4a05522..d0c6660 100644
+index 4a05522..b982836 100644
 --- a/cosmic-applet-power/i18n/es-419/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/es-419/cosmic_applet_power.ftl
 @@ -34,3 +34,7 @@ confirm-body =
@@ -32,10 +32,10 @@ index 4a05522..d0c6660 100644
  log-out-shortcut = Súper + Mayús + Escape
 +
 +# Celenn OS: "Switch user"
-+switch-user = Cambiar de usuario
++switch-user = Otro usuario
 +switch-user-shortcut = Súper + Ctrl + Escape
 diff --git a/cosmic-applet-power/i18n/es-ES/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/es-ES/cosmic_applet_power.ftl
-index 7f4db46..263ea3d 100644
+index 7f4db46..72dcf6b 100644
 --- a/cosmic-applet-power/i18n/es-ES/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/es-ES/cosmic_applet_power.ftl
 @@ -34,3 +34,7 @@ confirm-body =
@@ -44,19 +44,19 @@ index 7f4db46..263ea3d 100644
      } automáticamente en { $countdown } segundos.
 +
 +# Celenn OS: "Switch user"
-+switch-user = Cambiar de usuario
++switch-user = Otro usuario
 +switch-user-shortcut = Super + Ctrl + Escape
 diff --git a/cosmic-applet-power/i18n/es-MX/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/es-MX/cosmic_applet_power.ftl
-index e69de29..8e24f3e 100644
+index e69de29..371f318 100644
 --- a/cosmic-applet-power/i18n/es-MX/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/es-MX/cosmic_applet_power.ftl
 @@ -0,0 +1,4 @@
 +
 +
 +# Celenn OS: "Switch user"
-+switch-user = Cambiar de usuario
++switch-user = Otro usuario
 diff --git a/cosmic-applet-power/i18n/fr/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/fr/cosmic_applet_power.ftl
-index 54a0a82..60b5a50 100644
+index 54a0a82..1586576 100644
 --- a/cosmic-applet-power/i18n/fr/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/fr/cosmic_applet_power.ftl
 @@ -34,3 +34,7 @@ confirm-body =
@@ -65,7 +65,7 @@ index 54a0a82..60b5a50 100644
  log-out-shortcut = Super + Maj + Échap
 +
 +# Celenn OS: "Switch user"
-+switch-user = Changer d’utilisateur
++switch-user = Autre utilisateur
 +switch-user-shortcut = Super + Ctrl + Échap
 diff --git a/cosmic-applet-power/i18n/it/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/it/cosmic_applet_power.ftl
 index 2a087ea..f45b726 100644
@@ -92,7 +92,7 @@ index 855b78e..1597abc 100644
 +switch-user = Trocar de usuário
 +switch-user-shortcut = Super + Ctrl + Esc
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index 1860fd3..03c5828 100644
+index 1860fd3..34254c8 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -32,6 +32,8 @@ use zbus::Connection;
@@ -163,7 +163,7 @@ index 1860fd3..03c5828 100644
                  menu_button(
                      row![
                          text_icon("system-lock-screen-symbolic", 24),
-@@ -239,6 +256,27 @@ impl cosmic::Application for Power {
+@@ -239,6 +256,26 @@ impl cosmic::Application for Power {
                      .spacing(space_xxs)
                  )
                  .on_press(Message::Action(PowerAction::Lock)),
@@ -174,10 +174,9 @@ index 1860fd3..03c5828 100644
 +                    menu_button(
 +                        row![
 +                            icon::icon(switch_user::ICON.clone()).size(24),
-+                            // The label takes the room the shortcut leaves (no
-+                            // spacer, so one gap less), and the shortcut is never
-+                            // cut in two: in the 312 of a row, French needs 307
-+                            // ("Changer d'utilisateur", "Super + Ctrl + Échap")
++                            // The label takes the room the shortcut leaves, and
++                            // the shortcut is never cut in two (a row has 312 in
++                            // COSMIC's 360 wide popups; German needs 280)
 +                            text::body(fl!("switch-user")).width(Length::Fill),
 +                            text::body(fl!("switch-user-shortcut")),
 +                        ]
@@ -191,7 +190,7 @@ index 1860fd3..03c5828 100644
                  menu_button(
                      row![
                          text_icon("system-log-out-symbolic", 24),
-@@ -247,10 +285,10 @@ impl cosmic::Application for Power {
+@@ -247,10 +284,10 @@ impl cosmic::Application for Power {
                          text::body(fl!("log-out-shortcut")),
                      ]
                      .align_y(Alignment::Center)

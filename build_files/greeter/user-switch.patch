@@ -34,7 +34,7 @@ index 5ee8b9d..cadfd45 100644
  user = Usuario
 +
 +# Celenn OS: "Switch user"
-+switch-user = Cambiar de usuario
++switch-user = Otro usuario
 +session-open = Sesión ya abierta
 +power-sessions-open = Todavía hay una sesión abierta. Retómela para apagar o reiniciar el equipo.
 diff --git a/i18n/fr/cosmic_greeter.ftl b/i18n/fr/cosmic_greeter.ftl
@@ -47,7 +47,7 @@ index decd058..778b02a 100644
  on-screen-keyboard = Clavier virtuel
 +
 +# Celenn OS: "Switch user"
-+switch-user = Changer d’utilisateur
++switch-user = Autre utilisateur
 +session-open = Session déjà ouverte
 +power-sessions-open = Une session est encore ouverte. Reprenez-la pour éteindre ou redémarrer l’ordinateur.
 diff --git a/i18n/it/cosmic_greeter.ftl b/i18n/it/cosmic_greeter.ftl
