@@ -203,8 +203,9 @@ screenshot() {
 #   action and for that long (tests/login-frames.py): its panel must not move
 #   more times than that. The password field went away a moment when another
 #   account was picked or a password checked, so the panel moved, then came
-#   back. Keeps the panel in each place, side by side, in ${SHOTS}/<name>.png.
-#   Warnings only.
+#   back. Keeps the panel in each place and in the last frame, side by side,
+#   in ${SHOTS}/<name>.png; an action that changed nothing (a click that
+#   missed) is said too. Warnings only.
 login_frames() {
     local output moves
     if ! output="$(python3 -I "${TESTS_DIR}/login-frames.py" "${WORK}/qmp.sock" \
@@ -216,6 +217,9 @@ login_frames() {
     moves="$(sed -n 's/^moves //p' <<<"${output}")"
     if (( ${moves:-0} > $3 )); then
         echo "::warning::Login screen ($1): the panel moved ${moves} times, at most $3 expected"
+    fi
+    if [[ "$(sed -n 's/^changed //p' <<<"${output}")" == no ]]; then
+        echo "::warning::Login screen ($1): the action changed nothing on the screen"
     fi
 }
 
