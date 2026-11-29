@@ -699,6 +699,8 @@ impl<T: Tour> Application for App<T> {
                     return self.update(Message::PageOpen(page_i));
                 }
             }
+            // (Not under the dialog of a failed install)
+            Message::Enter if self.install_card.is_some() => {}
             Message::Enter => {
                 if let Some(message) = self.next_message() {
                     return self.update(message);
@@ -955,7 +957,19 @@ impl<T: Tour> Application for App<T> {
         Task::none()
     }
 
+    /// An install that did not work: a dialog over the page, wherever
+    /// the person is (the pages have no room for its card)
+    fn dialog(&self) -> Option<Element<'_, Message>> {
+        self.install_card
+            .as_ref()
+            .map(|card| card.dialog(Message::InstallCard))
+    }
+
+    /// Escape closes the dialog of a failed install, else the window
     fn on_escape(&mut self) -> Task<Message> {
+        if self.install_card.take().is_some() {
+            return Task::none();
+        }
         cosmic::iced::exit()
     }
 
@@ -1031,10 +1045,15 @@ impl<T: Tour> Application for App<T> {
         } else {
             Element::from(widget::button::link(tr(close_label)).on_press(Message::Exit))
         };
+        // Between them, what installs (where the pages started it)
         let mut button_row = widget::row::with_capacity(4)
             .spacing(space_xxs)
+            .align_y(Alignment::Center)
             .push(close_button)
-            .push(widget::space::horizontal());
+            .push(
+                self.footer_progress(&page.body)
+                    .unwrap_or_else(|| widget::space::horizontal().into()),
+            );
         if let Some(page_i) = self.page_i.checked_sub(1) {
             button_row = button_row
                 .push(widget::button::standard(tr("Back")).on_press(Message::PageOpen(page_i)));
