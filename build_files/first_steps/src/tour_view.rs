@@ -114,9 +114,48 @@ pub(super) fn test_sound() -> Option<&'static [&'static str]> {
         .find(|command| in_path(command[0]) && Path::new(command[1]).is_file())
 }
 
+/// The live tour's highlights: cards in two columns, each with its color
+/// icon, title and caption. They only show (no button, no arrow), all the
+/// same height so that the columns line up.
+pub(super) fn highlights_view<'a>(highlights: &'a [Highlight]) -> Element<'a, Message> {
+    let cosmic_theme::Spacing {
+        space_xs, space_s, ..
+    } = theme::spacing();
+    let cards = highlights
+        .iter()
+        .map(|highlight| {
+            widget::row::with_capacity(2)
+                .spacing(space_s)
+                .align_y(Alignment::Center)
+                .push(widget::icon::from_name(highlight.icon).size(32))
+                .push(
+                    widget::column::with_capacity(2)
+                        .spacing(2)
+                        .push(text::heading(tr(highlight.title)))
+                        .push(with_keys(tr(highlight.caption)))
+                        .width(Length::Fill),
+                )
+                .apply(widget::container)
+                .padding([space_xs, space_s])
+                .center_y(Length::Fixed(HIGHLIGHT_HEIGHT))
+                .width(Length::Fill)
+                .class(theme::Container::List)
+                .into()
+        })
+        .collect();
+    apps::grid(cards)
+}
+
+/// A highlight card's height: its title and two lines of caption (or one
+/// line of keys and one of words), in every language
+const HIGHLIGHT_HEIGHT: f32 = 80.0;
+
 pub(super) fn heading<'a>(label: &'static str) -> Element<'a, Message> {
     text::heading(tr(label)).width(Length::Fill).into()
 }
+
+/// Width of the progress bar in the bottom bar of the tour
+const FOOTER_BAR: f32 = 240.0;
 
 impl<T: Tour> App<T> {
     pub(super) fn body<'a>(&'a self, body: &'a Body, space_s: u16) -> Element<'a, Message> {
@@ -149,9 +188,7 @@ impl<T: Tour> App<T> {
                         // The web apps open in Celenn OS Tools
                         let web_apps =
                             in_path(TOOLS).then_some(Message::Run(Action::Launch(WEB_APPS)));
-                        let mut body = vec![apps::grid(apps::with_web_apps(tiles, web_apps))];
-                        body.extend(self.install_status(space_s));
-                        body
+                        vec![apps::grid(apps::with_web_apps(tiles, web_apps))]
                     }
                 };
                 return widget::column::with_children(body).spacing(space_s).into();
@@ -163,9 +200,7 @@ impl<T: Tour> App<T> {
                         let rows: Vec<Element<'a, Message>> =
                             rows.iter().map(|row| row_view(row, space_s)).collect();
                         let tiles = vec![self.tile(apps::PASSWORDS), self.tile(DEVELOPMENT)];
-                        let mut body = vec![section(rows), apps::grid(tiles)];
-                        body.extend(self.install_status(space_s));
-                        body
+                        vec![section(rows), apps::grid(tiles)]
                     }
                 };
                 return widget::column::with_children(body).spacing(space_s).into();
@@ -194,16 +229,7 @@ impl<T: Tour> App<T> {
             Body::Ready => return self.ready_view(space_s),
             Body::Readiness => return self.readiness_view(space_s),
             Body::Install => return self.install_view(space_s),
-            Body::Features(rows) => rows
-                .iter()
-                .map(|(title, subtitle)| {
-                    settings::item_row(vec![two_lines(
-                        text::heading(tr(title)).into(),
-                        tr(subtitle),
-                    )])
-                    .into()
-                })
-                .collect(),
+            Body::Highlights(highlights) => return highlights_view(highlights),
             Body::Rows(rows) => rows.iter().map(|row| self.row(row, space_s)).collect(),
         };
         section(rows)
@@ -288,7 +314,9 @@ impl<T: Tour> App<T> {
             ),
         ])
         .spacing(space_s);
-        let mut column = widget::column::with_capacity(4)
+        // (The progress of the first-boot apps is in the bottom bar: see
+        // App::footer_progress)
+        widget::column::with_capacity(3)
             .spacing(theme::spacing().space_m)
             .push(cards)
             .push_maybe(level)
@@ -296,20 +324,8 @@ impl<T: Tour> App<T> {
                 settings::section()
                     .add(accessibility_row(space_s))
                     .add(scale),
-            );
-        if let Some((done, all)) = self.preinstall_progress() {
-            column = column.push(install_progress(
-                fill(
-                    &fill(tr("Installing your apps: {} of {}"), &done.to_string()),
-                    &all.to_string(),
-                ),
-                tr("They show up in the app library as they arrive."),
-                done,
-                all,
-                space_s,
-            ));
-        }
-        column.into()
+            )
+            .into()
     }
 
     pub(super) fn look_view<'a>(&'a self, space_s: u16) -> Element<'a, Message> {
@@ -408,25 +424,36 @@ impl<T: Tour> App<T> {
         column.into()
     }
 
-    /// The progress of the chosen apps, or the card of an install that
-    /// did not work
-    pub(super) fn install_status<'a>(&'a self, space_s: u16) -> Option<Element<'a, Message>> {
-        if let Some((done, all)) = self.install_count() {
-            Some(install_progress(
-                fill(
-                    &fill(tr("Installing: {} of {}"), &done.to_string()),
-                    &all.to_string(),
-                ),
-                tr("They show up in the app library as they arrive."),
-                done,
-                all,
-                space_s,
-            ))
+    /// What installs, in the bottom bar of the pages that start it: the
+    /// first-boot apps on the first page, the chosen apps on the apps
+    /// page. A line of text over a bar, as high as the buttons beside it,
+    /// so that the page above keeps all its room (a card under the content
+    /// made these pages scroll). The last page lists it with what is done.
+    pub(super) fn footer_progress<'a>(&'a self, body: &Body) -> Option<Element<'a, Message>> {
+        let (label, (done, all)) = match body {
+            Body::Origin => (
+                "Installing your apps: {} of {}",
+                self.preinstall_progress()?,
+            ),
+            Body::Profiles | Body::Essentials(_) => ("Installing: {} of {}", self.install_count()?),
+            _ => return None,
+        };
+        let progress = if all == 0 {
+            0.0
         } else {
-            self.install_card
-                .as_ref()
-                .map(|card| card.view(Message::InstallCard))
-        }
+            done as f32 / all as f32
+        };
+        let title = fill(&fill(tr(label), &done.to_string()), &all.to_string());
+        Some(
+            widget::column::with_capacity(2)
+                .spacing(6)
+                .align_x(Alignment::Center)
+                .push(text::caption(title).wrapping(Wrapping::None))
+                .push(widget::determinate_linear(progress).width(Length::Fixed(FOOTER_BAR)))
+                .apply(widget::container)
+                .center_x(Length::Fill)
+                .into(),
+        )
     }
 
     /// A category's tile: what is chosen or installed in it, and the
@@ -780,11 +807,8 @@ impl<T: Tour> App<T> {
             ])
             .spacing(space_s)
         });
-        let mut column = widget::column::with_capacity(5).spacing(space_s);
-        // An install that did not work, with "Try again"
-        if let Some(card) = &self.install_card {
-            column = column.push(card.view(Message::InstallCard));
-        }
+        // (An install that did not work: a dialog, see App::dialog)
+        let mut column = widget::column::with_capacity(4).spacing(space_s);
         let computer = self.computer_rows(space_s);
         column = column.push(section(done));
         if !computer.is_empty() {
@@ -1014,32 +1038,6 @@ pub(super) fn row_view<'a>(row: &'a Row, space_s: u16) -> Element<'a, Message> {
 pub(super) fn section<'a>(rows: Vec<Element<'a, Message>>) -> Element<'a, Message> {
     rows.into_iter()
         .fold(settings::section(), |section, row| section.add(row))
-        .into()
-}
-
-/// A line of progress: text, caption and bar
-pub(super) fn install_progress<'a>(
-    title: String,
-    caption: &'static str,
-    done: usize,
-    all: usize,
-    space_s: u16,
-) -> Element<'a, Message> {
-    let progress = if all == 0 {
-        0.0
-    } else {
-        done as f32 / all as f32
-    };
-    settings::section()
-        .add(
-            widget::column::with_capacity(3)
-                .spacing(space_s)
-                .push(text::heading(title))
-                .push(widget::determinate_linear(progress).width(Length::Fill))
-                .push(dim_caption(caption).wrapping(Wrapping::Word))
-                .apply(widget::container)
-                .padding([space_s, space_s + 8]),
-        )
         .into()
 }
 

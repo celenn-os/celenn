@@ -11,7 +11,9 @@
 //     controls): the parent sees it in theirs.
 //
 //   - Web apps made by an older version are brought up to date
-//     (webapps::update_older), once.
+//     (webapps::update_older), once, and the popular sites' logos are
+//     fetched into the cache when missing, so the Web apps page shows them
+//     at once.
 //
 // Both are on by default; the Free up space tool turns them off. Off is a
 // file in ~/.config/celenn/ (keep-trash, no-disk-warning), so nothing
@@ -234,6 +236,8 @@ fn notify(free: u64) {
 /// `celenn-tools --housekeeping`: the timer's run
 pub fn run() -> i32 {
     crate::webapps::update_older();
+    // The popular sites' logos, ready when the Web apps page opens
+    crate::webapp_icons::cache_icons();
     if trash_auto() {
         let deleted = purge_trash(TRASH_DAYS);
         if deleted > 0 {

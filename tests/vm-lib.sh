@@ -338,10 +338,18 @@ demo_user() {
         vm "useradd -m -c Celenn ${DEMO_USER} && echo ${DEMO_USER}:${DEMO_PASSWORD} | chpasswd" \
             || { warn "could not create the test user"; return 1; }
     fi
-    # A fixed computer name, shown in the terminal screenshot: without it,
-    # the runner's network can name the VM after its address
-    # (ip-10-0-2-15), which changes from one run to the next
-    vm 'hostnamectl hostname fedora' || warn "could not set the computer name"
+    # The computer's name, shown in the terminal screenshot: Celenn OS's
+    # default, "celenn" (DEFAULT_HOSTNAME in os-release, which
+    # NetworkManager keeps). Images published before it (the update test's
+    # first boot, the ISO install test) can take a name from the runner's
+    # network (ip-10-0-2-15), which changes from one run to the next: they
+    # get "celenn" set.
+    local name
+    name="$(vm 'cat /proc/sys/kernel/hostname' || true)"
+    if [[ "${name}" != celenn ]]; then
+        desktop_problem "the computer is named '${name}', not celenn"
+        vm 'hostnamectl hostname celenn' || warn "could not set the computer name"
+    fi
     vm 'systemctl restart cosmic-greeter.service' \
         || { warn "could not restart the login screen"; return 1; }
     wait_for 120 'pgrep -x cosmic-greeter' || { warn "the login screen did not come back"; return 1; }
@@ -414,6 +422,7 @@ desktop_tour() {
         || desktop_problem "the Déjà Dup backup monitor did not start at login"
 
     screenshot "${SHOTS}/03-desktop"
+    dock_checks
 
     # App Library (Super+A): the application icons
     monitor "sendkey meta_l-a"
@@ -426,7 +435,9 @@ desktop_tour() {
     # (accent, theme), COSMIC Store (our rebuild, which no other step starts:
     # a crash fails vm_check_crashes), Celenn OS Tools (its home, tools, a
     # failure card, the developer tools list, Change computers, Web apps
-    # without its sites' logos: no wait on 14 sites) and Keyboard shortcuts
+    # without its sites' logos for the screenshot comparison, then with the
+    # logos that came in the usual wait, which shows they come quickly) and
+    # Keyboard shortcuts
     # (Celenn OS's own apps; images before them skip them). A command may
     # start with VARIABLE=value settings.
     local entry name cmd program settings
@@ -444,6 +455,7 @@ desktop_tour() {
         "06-tools-disks|/usr/libexec/celenn-tools --tool disks" \
         "06-tools-transfer|/usr/libexec/celenn-tools --tool transfer" \
         "06-tools-web-apps|CELENN_TOOLS_PREVIEW=offline /usr/libexec/celenn-tools --tool web-apps" \
+        "06-tools-web-apps-logos|/usr/libexec/celenn-tools --tool web-apps" \
         "06-quick-menu|/usr/libexec/celenn-tools --quick" \
         "06-shortcuts|/usr/libexec/celenn-tour --shortcuts"; do
         name="${entry%%|*}"
@@ -670,6 +682,38 @@ firefox_shot() {
     sleep 20
     screenshot "${SHOTS}/06-web-browser"
     vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true
+    sleep 3
+}
+
+# The dock reads the launchers only when it starts: a pinned app installed
+# after that (a first-boot flatpak, while the first session opens) would keep
+# a blank icon that opens nothing. celenn-dock-refresh, started at login,
+# ends at once when every pinned app is installed (as here: the first boot
+# installed them before the login), and otherwise starts the dock's app list
+# again when one comes. Shown here with Thunderbird's launcher, put aside
+# while it starts, then back.
+DOCK_REFRESH=/usr/libexec/celenn-dock-refresh
+dock_checks() {
+    local before after log=/tmp/celenn-dock-refresh.log
+    local launcher=/var/lib/flatpak/exports/share/applications/org.mozilla.thunderbird.desktop
+    if vm "pgrep -u ${DEMO_USER} -f ${DOCK_REFRESH}" >/dev/null; then
+        desktop_problem "celenn-dock-refresh still runs, although every app of the dock is installed"
+    fi
+    before="$(vm "pgrep -o -u ${DEMO_USER} -x cosmic-app-list")" \
+        || { desktop_problem "the dock's app list (cosmic-app-list) does not run"; return 0; }
+    vm "mv ${launcher} /var/tmp/" || { warn "could not put Thunderbird's launcher aside"; return 0; }
+    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f ${DOCK_REFRESH} >${log} 2>&1 </dev/null" \
+        || desktop_problem "could not start celenn-dock-refresh"
+    sleep 5
+    vm "mv /var/tmp/${launcher##*/} ${launcher%/*}/" \
+        || { desktop_problem "could not put Thunderbird's launcher back"; return 0; }
+    wait_for 60 "! pgrep -u ${DEMO_USER} -f ${DOCK_REFRESH}" \
+        || desktop_problem "celenn-dock-refresh still waits for Thunderbird, installed again"
+    after="$(vm "pgrep -o -u ${DEMO_USER} -x cosmic-app-list")" || after=""
+    if [[ -z "${after}" || "${after}" == "${before}" ]]; then
+        desktop_problem "the dock's app list did not start again for Thunderbird ($(vm "cat ${log}" 2>&1 | tr '\n' ' '))"
+    fi
+    vm "pkill -u ${DEMO_USER} -f ${DOCK_REFRESH}" || true
     sleep 3
 }
 

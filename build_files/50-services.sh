@@ -107,6 +107,16 @@ done
 systemctl disable flatpak-add-fedora-repos.service || true
 rm -f /usr/lib/systemd/system/flatpak-add-fedora-repos.service
 
+# The app catalog of these remotes (appstream data), which COSMIC Store lists:
+# downloaded at the first boot before the first-boot apps, then refreshed 2
+# minutes after each boot (projectbluefin/common's timer, skipped on metered
+# connections). Common only enables that timer through a preset, and the boot
+# test's COSMIC Store still had no catalog after the first boot: enabled here,
+# like the other services above.
+systemctl enable \
+    celenn-flatpak-catalog.service \
+    flatpak-appstream-refresh.timer
+
 # Hide a few useless menu entries (like Bluefin)
 for app in fish htop nvtop; do
     if [[ -f "/usr/share/applications/${app}.desktop" ]]; then

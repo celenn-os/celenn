@@ -51,38 +51,45 @@ All 5120x2880, in `system_files/usr/share/backgrounds/celenn/`:
   wallpaper to fill (4:3, 5:4 and 21:9 screens cut part of it), with no stars
   next to it (`wallpaper/shaders/echoes.frag`, `wallpaper/logo_mark.py`), the
   default COSMIC wallpaper and the greeter background
+- `celenn-comet.jpg`: a comet high on the right, its straight blue ion tail
+  and its wider, curved dust tail streaming towards the lower left, offered
+  in Settings
+- `celenn-crescent.jpg`: a large night-blue planet lit from behind, only a
+  thin crescent showing on its left, opening to the right like the "c" of
+  the logo, with a small moon in the opening, offered in Settings
 - `celenn-deep-spiral.jpg`: a flat illustration, a calm night-blue field
   with a large tone-on-tone spiral and small round stars, offered in Settings
 - `celenn-eclipse.jpg`: a deep blue planet in front of its star, ringed with
   blue light and soft rays, offered in Settings
 - `celenn-galaxy.jpg`: a tilted spiral galaxy, offered in Settings
-- `celenn-galactic-river.jpg`: a diagonal river of stars and gas, offered in
-  Settings
 - `celenn-gas-veils.jpg`: veils of blue gas around a star cluster, offered
   in Settings
 - `celenn-line-orbits.jpg`: line art, bundles of orbit lines from two
   corners, offered in Settings
+- `celenn-milky-way.jpg`: the Milky Way rising above the curve of a deep
+  blue planet along the bottom, its thin atmosphere glowing where its star
+  is about to rise, offered in Settings
 - `celenn-ringed-planet.jpg`: a giant ringed planet towards the lower
   right, its thin rings sweeping across the frame, offered in Settings
 - `celenn-orbits.jpg`: a planetary system seen from above its plane (a
   bright star, shaded planets, a ringed giant, an asteroid belt) over the
   Milky Way, the previous default, offered in Settings
-- `celenn.jpg`: the logo as a scene, offered in Settings
 - `celenn-waves.jpg`: layered ribbons of light, offered in Settings
-- `celenn-milky-way.jpg`: the Milky Way above the Earth, a photo taken
-  on the International Space Station (NASA, ISS064-E-55946, public domain),
-  graded with the Celenn OS palette, offered in Settings
 
 COSMIC Settings lists the wallpapers in the order of the folders on disk
 (alphabetical in the deployed image), so the file names put the default
-(arcs) and the deep spiral first, then the others in alphabetical order. The build moves
+(arcs) first, then the others in alphabetical order. The build moves
 COSMIC's own wallpapers to `/usr/share/backgrounds/cosmic-desktop` so that they
 come after ours (`build_files/20-cosmic.sh`).
 
 Keep the main elements inside the centre so they survive cropping to 16:10,
-4:3 and 21:9. `wallpaper/build.sh` renders them all (the NASA original is
-downloaded); the output is deterministic (fixed seeds). Keep the file names:
-accounts that picked a wallpaper in Settings point to its path.
+4:3 and 21:9. `wallpaper/build.sh` renders them all; the output is
+deterministic (fixed seeds). Keep the file names: accounts that picked a
+wallpaper in Settings point to its path, and cosmic-bg shows no wallpaper at
+all when that file is gone. To take a wallpaper out, add it with the one
+that replaces it to `REPLACED_WALLPAPERS` in
+`system_files/usr/libexec/celenn-migrate-defaults`, which moves those
+accounts to the replacement at boot.
 
 The first steps tour shows the wallpapers as small thumbnails (224x126 JPEGs
 in `system_files/usr/share/celenn/wallpapers/`, same file names): run
@@ -93,7 +100,7 @@ There are no light versions: the same wallpaper serves both themes. Later
 COSMIC releases read a wallpaper per theme (`com.system76.CosmicBackground.Dark`
 / `.Light`); both point to the default.
 
-The eight shader wallpapers are GLSL fragment shaders in `wallpaper/shaders/`
+The ten shader wallpapers are GLSL fragment shaders in `wallpaper/shaders/`
 (`common.glsl` holds the palette, noise, stars and the film-like finish),
 rendered tile by tile with WebGL 2 in Playwright's headless Chromium by
 `wallpaper/shaders/render.js NAME OUT.png [WIDTH HEIGHT]`. They keep the
@@ -103,9 +110,11 @@ them.
 `wallpaper/orbits.py` draws the planetary system with numpy over
 the sky of `wallpaper/sky.py`. The waves are drawn as SVG by
 `wallpaper/concept.py`, rendered by `wallpaper/render.js` and finished by
-`wallpaper/compose.py concept` (a fine grain against banding). `wallpaper/milky_way.py` crops and grades the photo.
+`wallpaper/compose.py concept` (a fine grain against banding).
 
-The logo scene is built from two layers:
+`wallpaper/celenn-logo-scene.jpg`, the logo as a scene, is the website's
+header image. It was offered in Settings until 2026-11 and is kept out of the
+image for now (it may come back). It is built from two layers:
 
 - `wallpaper/sky.py`: sky gradient, procedural Milky Way and stars (numpy),
   also the background of the orbits
@@ -201,14 +210,13 @@ compress them losslessly with
 
 ## Licenses
 
-The project's own artwork (logo, wallpapers except the photo, icons drawn by
+The project's own artwork (logo, wallpapers, icons drawn by
 `icons/build.py`, the avatars, the prompt font, the Plymouth images) is under the
 repository's Apache-2.0 license. Third-party parts shipped in the image:
 
 | Part | Source | License |
 |------|--------|---------|
 | Wordmark letters (outlines in `logo/glyphs.json`) | Montserrat Light | SIL Open Font License 1.1 |
-| Milky Way photo (`celenn-milky-way.jpg`) | NASA, ISS064-E-55946 | Public domain |
 | Land outlines of the Earth avatar (`avatars/earth-land.txt`) | [Natural Earth](https://www.naturalearthdata.com), 1:110m land | Public domain |
 | Icon theme base | [Tela circle](https://github.com/vinceliuice/Tela-circle-icon-theme), recolored | No license file in the upstream repository (the author's other themes are GPL-3.0) |
 | Cursor theme | [Bibata](https://github.com/ful1e5/Bibata_Cursor), recolored | GPL-3.0 (its LICENSE ships with the theme) |
