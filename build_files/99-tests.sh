@@ -245,6 +245,13 @@ jq -e '.policies.DisableTelemetry and .policies.DisableAppUpdate
     and .policies.HttpsOnlyMode == "enabled"
     and .policies.ExtensionSettings."uBlock0@raymondhill.net".installation_mode == "normal_installed"' \
     "${FIREFOX_POLICIES}" >/dev/null
+# The Celenn theme, installed from the systemconfig extension (/app/etc/firefox
+# in the flatpak); Lint checks that it is signed and matches its source
+jq -e '.policies.ExtensionSettings."theme@celenn-os.github.io"
+    | .installation_mode == "normal_installed"
+      and .install_url == "file:///app/etc/firefox/celenn-theme.xpi"' \
+    "${FIREFOX_POLICIES}" >/dev/null
+test -s /usr/share/celenn/firefox/celenn-theme.xpi
 SYSTEMCONFIG=/var/lib/flatpak/extension/org.mozilla.firefox.systemconfig/x86_64/stable
 # (Fedora 45's systemd-tmpfiles refuses a --root that does not exist yet)
 mkdir -p /tmp/tmpfiles-root

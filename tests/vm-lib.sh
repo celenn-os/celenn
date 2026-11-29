@@ -765,6 +765,17 @@ firefox_shot() {
     fi
     sleep 20
     screenshot "${SHOTS}/06-web-browser"
+    # The policies installed the Celenn theme and turned it on (Firefox keeps
+    # its add-ons in the profile's extensions.json)
+    local addons
+    addons="$(vm "find /home/${DEMO_USER}/.var/app/${FIREFOX} -name extensions.json \
+        -exec cat {} +" 2>/dev/null)" || addons=""
+    if [[ -z "${addons}" ]]; then
+        warn "Firefox wrote no extensions.json, the Celenn theme was not checked"
+    elif ! jq -se 'any(.[].addons[]; .id == "theme@celenn-os.github.io" and .active)' \
+            <<<"${addons}" >/dev/null 2>&1; then
+        desktop_problem "Firefox did not turn on the Celenn theme"
+    fi
     vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true
     sleep 3
 }
