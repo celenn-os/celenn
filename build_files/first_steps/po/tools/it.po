@@ -378,11 +378,11 @@ msgstr "Installati. Riavvia le app aperte per vederli."
 msgid "Light text on dark backgrounds. Off: the light theme."
 msgstr "Testo chiaro su sfondo scuro. Disattivato: il tema chiaro."
 
-msgid "Dock always visible"
-msgstr "Dock sempre visibile"
+msgid "Panel and dock always visible"
+msgstr "Pannello e dock sempre visibili"
 
-msgid "Off: it hides when a window covers it."
-msgstr "Disattivato: si nasconde quando una finestra lo copre."
+msgid "Off: they hide when a window covers them."
+msgstr "Disattivato: si nascondono quando una finestra li copre."
 
 msgid "This did not work."
 msgstr "Non ha funzionato."
@@ -390,11 +390,11 @@ msgstr "Non ha funzionato."
 msgid "Layout"
 msgstr "Disposizione"
 
-msgid "Top bar and dock: like the Mac. One bar at the bottom: like Windows."
-msgstr "Barra in alto e dock: come su Mac. Una barra in basso: come su Windows."
+msgid "Panel and dock: like the Mac. One bar at the bottom: like Windows."
+msgstr "Pannello e dock: come su Mac. Una barra in basso: come su Windows."
 
-msgid "Top bar and dock"
-msgstr "Barra in alto e dock"
+msgid "Panel and dock"
+msgstr "Pannello e dock"
 
 msgid "Bar at the bottom"
 msgstr "Barra in basso"
@@ -597,8 +597,8 @@ msgstr "Tema chiaro"
 msgid "Undo"
 msgstr "Annulla"
 
-msgid "The dock hides when a window covers it."
-msgstr "Il dock si nasconde quando una finestra lo copre."
+msgid "The panel and dock hide when a window covers them."
+msgstr "Il pannello e il dock si nascondono quando una finestra li copre."
 
 msgid "Back to the list"
 msgstr "Torna all’elenco"

@@ -376,10 +376,10 @@ msgstr ""
 msgid "Light text on dark backgrounds. Off: the light theme."
 msgstr ""
 
-msgid "Dock always visible"
+msgid "Panel and dock always visible"
 msgstr ""
 
-msgid "Off: it hides when a window covers it."
+msgid "Off: they hide when a window covers them."
 msgstr ""
 
 msgid "This did not work."
@@ -388,10 +388,10 @@ msgstr ""
 msgid "Layout"
 msgstr ""
 
-msgid "Top bar and dock: like the Mac. One bar at the bottom: like Windows."
+msgid "Panel and dock: like the Mac. One bar at the bottom: like Windows."
 msgstr ""
 
-msgid "Top bar and dock"
+msgid "Panel and dock"
 msgstr ""
 
 msgid "Bar at the bottom"
@@ -595,7 +595,7 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
-msgid "The dock hides when a window covers it."
+msgid "The panel and dock hide when a window covers them."
 msgstr ""
 
 msgid "Back to the list"

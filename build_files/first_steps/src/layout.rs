@@ -1,8 +1,8 @@
 // The desktop's layout, shared by the tour (main.rs) and Celenn OS Tools
-// (more.rs, with the dock's setting), like the layout page of COSMIC's own
-// first-run assistant:
+// (more.rs, with whether the panel and dock stay visible), like the layout
+// page of COSMIC's own first-run assistant:
 //
-//   - Top bar and dock: Celenn OS's default (the system defaults in
+//   - Panel and dock: Celenn OS's default (the system defaults in
 //     /usr/share/cosmic), close to the Mac.
 //   - One bar at the bottom: the bar holds the app library and launcher on
 //     the left, the open windows, then the status icons and the clock on the
@@ -49,6 +49,7 @@ const BOTTOM: &[(&str, &str, &str)] = &[
     (PANEL, "anchor", "Bottom"),
     (PANEL, "expand_to_edges", "true"),
     (PANEL, "autohide", "Never"),
+    (PANEL, "exclusive_zone", "true"),
     (PANEL, "plugins_center", "Some([])"),
     (PANEL, "plugins_wings", BOTTOM_WINGS),
 ];
@@ -61,35 +62,47 @@ fn setting(id: &str, key: &str) -> PathBuf {
         .join(key)
 }
 
-/// Dock always visible, or hidden when a window covers it (Celenn OS's
-/// default, as COSMIC Settings' "Automatically hide dock"). Tools only.
-#[allow(dead_code)]
-pub fn dock_always_visible() -> bool {
-    std::fs::read_to_string(setting(DOCK, "autohide")).is_ok_and(|value| value.trim() == "Never")
+/// Writes one setting of the person's (a temporary file renamed over it,
+/// so the panel never reads half of it)
+fn write(id: &str, key: &str, value: &str) -> bool {
+    let path = setting(id, key);
+    let tmp = path.with_file_name(format!(".{key}.tmp"));
+    let result = path
+        .parent()
+        .map_or(Ok(()), std::fs::create_dir_all)
+        .and_then(|()| std::fs::write(&tmp, value))
+        .and_then(|()| std::fs::rename(&tmp, &path));
+    if let Err(error) = &result {
+        eprintln!("{}: {error}", path.display());
+    }
+    result.is_ok()
 }
 
-/// Writes both keys COSMIC Settings' toggle writes: a dock that keeps its
-/// exclusive zone keeps windows off it, so it never hides.
+fn always_visible(id: &str) -> bool {
+    std::fs::read_to_string(setting(id, "autohide")).is_ok_and(|value| value.trim() == "Never")
+}
+
+/// The top bar and the dock both always visible, or hidden when a window
+/// covers them (Celenn OS's default, as COSMIC Settings' "Automatically
+/// hide" of each). Tools only.
 #[allow(dead_code)]
-pub fn set_dock_always_visible(visible: bool) -> bool {
-    let values = if visible {
-        [("autohide", "Never"), ("exclusive_zone", "true")]
+pub fn bars_always_visible() -> bool {
+    always_visible(PANEL) && always_visible(DOCK)
+}
+
+/// Both bars at once, with both keys COSMIC Settings' toggles write: a bar
+/// that keeps its exclusive zone keeps windows off it, so it never hides.
+#[allow(dead_code)]
+pub fn set_bars_always_visible(visible: bool) -> bool {
+    let (autohide, exclusive) = if visible {
+        ("Never", "true")
     } else {
-        [("autohide", "OnOverlap"), ("exclusive_zone", "false")]
+        ("OnOverlap", "false")
     };
     let mut ok = true;
-    for (key, value) in values {
-        let path = setting(DOCK, key);
-        let tmp = path.with_file_name(format!(".{key}.tmp"));
-        let result = path
-            .parent()
-            .map_or(Ok(()), std::fs::create_dir_all)
-            .and_then(|()| std::fs::write(&tmp, value))
-            .and_then(|()| std::fs::rename(&tmp, &path));
-        if let Err(error) = &result {
-            eprintln!("{}: {error}", path.display());
-            ok = false;
-        }
+    for id in [PANEL, DOCK] {
+        ok &= write(id, "autohide", autohide);
+        ok &= write(id, "exclusive_zone", exclusive);
     }
     ok
 }
@@ -111,22 +124,23 @@ pub fn set_bottom_bar(bottom: bool) -> bool {
     let mut ok = true;
     for (id, key, value) in BOTTOM {
         let path = setting(id, key);
-        let result = if bottom {
-            let tmp = path.with_file_name(format!(".{key}.tmp"));
-            path.parent()
-                .map_or(Ok(()), std::fs::create_dir_all)
-                .and_then(|()| std::fs::write(&tmp, value))
-                .and_then(|()| std::fs::rename(&tmp, &path))
+        if bottom {
+            ok &= write(id, key, value);
         } else {
             match std::fs::remove_file(&path) {
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-                other => other,
+                Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                    eprintln!("{}: {error}", path.display());
+                    ok = false;
+                }
+                _ => {}
             }
-        };
-        if let Err(error) = result {
-            eprintln!("{}: {error}", path.display());
-            ok = false;
         }
+    }
+    // Back to the top bar: it stays visible with the dock, as the person
+    // chose them (Tools' "Panel and dock always visible")
+    if !bottom && always_visible(DOCK) {
+        ok &= write(PANEL, "autohide", "Never");
+        ok &= write(PANEL, "exclusive_zone", "true");
     }
     let _ = std::process::Command::new("pkill")
         .args(["-x", "cosmic-panel"])
