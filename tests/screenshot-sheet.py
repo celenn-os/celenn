@@ -28,6 +28,7 @@ CAPTIONS = {
     "first-steps-9": "First steps tour: ready",
     "desktop": "Desktop, panel and dock",
     "app-library": "App Library",
+    "workspaces": "Workspaces overview, from the panel's button",
     "files": "Files",
     "settings": "Settings: Appearance",
     "store": "COSMIC Store",

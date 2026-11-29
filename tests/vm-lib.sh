@@ -513,6 +513,7 @@ desktop_tour() {
     screenshot "${SHOTS}/04-app-library"
     monitor "sendkey esc"
     sleep 3
+    workspaces_shot
 
     # Files (the folder icons: the test user's home, in grid view), Settings
     # (accent, theme), COSMIC Store (our rebuild, which no other step starts:
@@ -661,6 +662,48 @@ desktop_tour() {
     else
         warn "could not lock the session"
     fi
+}
+
+# The workspaces overview, opened from the panel's Workspaces button (its
+# third on the left) as a person would, then closed (Escape). The overview
+# is drawn by the cosmic-workspaces that the session starts (cosmic-session,
+# with the compositor's privileged protocols): the button runs the program
+# again, which only asks the running one to show it. Says which copies run
+# before and after the click, who owns its D-Bus name and what it logged.
+# Warnings only.
+workspaces_shot() {
+    local running before after x shot
+    running="ps -o pid=,ppid=,etimes=,args= -u ${DEMO_USER} | grep '[c]osmic-workspaces' || true"
+    before="$(vm "${running}" || true)"
+    log "Workspaces overview, before the click: ${before:-no cosmic-workspaces running}"
+    log "Workspaces overview, D-Bus name: $(vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
+        busctl --user status com.system76.CosmicWorkspaces 2>&1 | grep -E '^(PID|Comm|CommandLine|Failed)' | tr '\n' ' '" || true)"
+    pointer 960 0
+    sleep 1
+    screenshot panel
+    for shot in "${OUT}/panel.png" "${OUT}/panel.ppm"; do
+        [[ -s "${shot}" ]] && break
+    done
+    # The panel is centered: it starts where its end mirrors. Its left
+    # buttons are 48 pixels apart, the first one 24 pixels in.
+    if x="$(power_button_x "${shot}")"; then
+        x=$(( 1920 - (x + 22) + 24 + 2 * 48 ))
+    else
+        x=768
+        warn "the panel's end was not found, Workspaces button taken at ${x}"
+    fi
+    rm -f "${OUT}/panel.png" "${OUT}/panel.ppm"
+    pointer "${x}" 24 click
+    sleep 4
+    screenshot "${SHOTS}/04-workspaces"
+    after="$(vm "${running}" || true)"
+    log "Workspaces overview, after the click at x ${x}: ${after:-no cosmic-workspaces running}"
+    log "Workspaces overview, its log: $(vm "journalctl -b _UID=\$(id -u ${DEMO_USER}) --no-pager -o cat \
+        | grep -iE 'workspaces|panel-button' | tail -n 20 | tr '\n' ' '" || true)"
+    [[ -n "${before}" ]] || desktop_problem "cosmic-workspaces was not running in the session"
+    monitor "sendkey esc"
+    sleep 2
+    pointer 0 0
 }
 
 # Usage: vm_check_crashes <label>
