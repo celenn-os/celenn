@@ -61,6 +61,19 @@ pub struct Failure {
 /// the password wrong three times: pkexec's 126 and 127), or a failure
 pub type Outcome = Option<Result<(), Failure>>;
 
+/// True when pkexec's exit code and error output say that the password
+/// prompt was dismissed or the password refused. The same codes also come
+/// from a shell that did not find a command (127) or could not run it
+/// (126), or from pkexec without a password prompt to show: those are
+/// failures, with their message. An error output left empty is a script
+/// that hid pkexec's own message: cancelled.
+pub fn cancelled(code: Option<i32>, error: &str) -> bool {
+    matches!(code, Some(126 | 127))
+        && (error.trim().is_empty()
+            || error.contains("Request dismissed")
+            || error.contains("Not authorized"))
+}
+
 /// Runs a command in the background and keeps what it said on failure.
 /// `input` goes to its standard input when given.
 pub async fn run(program: &str, args: Vec<String>, input: Option<String>) -> Outcome {
@@ -88,7 +101,14 @@ pub async fn run(program: &str, args: Vec<String>, input: Option<String>) -> Out
     match child.wait_with_output().await {
         Ok(output) if output.status.success() => Some(Ok(())),
         // pkexec, or a script that ran it and passed its exit code on
-        Ok(output) if matches!(output.status.code(), Some(126 | 127)) => None,
+        Ok(output)
+            if cancelled(
+                output.status.code(),
+                &String::from_utf8_lossy(&output.stderr),
+            ) =>
+        {
+            None
+        }
         Ok(output) => {
             let error = String::from_utf8_lossy(&output.stderr);
             eprintln!("{program} {args:?}: {}\n{error}", output.status);
@@ -464,6 +484,26 @@ mod tests {
             cause("exit status: 1", Some(true), Some(50_000_000_000)),
             Cause::Other
         );
+    }
+
+    #[test]
+    fn cancelled_only_by_the_password_prompt() {
+        let dismissed = "Error executing command as another user: Request dismissed\n";
+        assert!(cancelled(Some(126), dismissed));
+        let refused = "Error executing command as another user: Not authorized\n\nThis incident has been reported.\n";
+        assert!(cancelled(Some(127), refused));
+        assert!(cancelled(Some(126), ""));
+        // The helper failed: its message is shown
+        assert!(!cancelled(
+            Some(127),
+            "/usr/libexec/celenn-updates-helper: line 40: jq: command not found\n"
+        ));
+        assert!(!cancelled(
+            Some(127),
+            "Error executing command as another user: No authentication agent found.\n"
+        ));
+        assert!(!cancelled(Some(1), refused));
+        assert!(!cancelled(None, ""));
     }
 
     #[test]
