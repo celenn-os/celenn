@@ -10,7 +10,7 @@
 use crate::common::{Summary, dim_caption, fill, label, row_title, spawn, state_icon, tool_icon};
 use crate::i18n::tr;
 use crate::maintenance::{self, Disk};
-use crate::updates_page::{self, Summary as System};
+use crate::updates_page::Summary as System;
 use crate::{GROUPS, Tool};
 use cosmic::app::Task;
 use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
@@ -18,7 +18,7 @@ use cosmic::iced::{Alignment, Length};
 use cosmic::widget::{self, settings, text};
 use cosmic::{Apply, Element, cosmic_theme, theme};
 use std::process::{Command, Stdio};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 pub const TEXTS: &[&str] = &[
     "All is well: Celenn OS looks after itself.",
@@ -46,6 +46,11 @@ pub const TEXTS: &[&str] = &[
 
 /// A backup older than this many days asks for attention
 const BACKUP_DAYS: u64 = 14;
+
+/// fwupd's list is asked for again when the toolbox is shown once the last
+/// answer is older than this: fwupd takes a moment, and its list changes
+/// on its own timer, not from one minute to the next
+const FIRMWARE_STALE: Duration = Duration::from_secs(10 * 60);
 
 /// Every setting inside the tools that the search finds, besides the
 /// tools themselves: its title, words that also find it (its caption), its
@@ -116,21 +121,41 @@ const SETTINGS: &[(&str, &str, Tool)] = &[
 /// At most this many results, so that the page does not scroll
 const RESULTS: usize = 8;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Backup {
     Never,
     /// Days since the last one
     Last(u64),
 }
 
+/// What the toolbox reads each time it is shown (the system version comes
+/// from the Update tool, updates_page.rs)
 #[derive(Clone, Debug, Default)]
 pub struct Facts {
-    system: Option<Result<System, String>>,
     /// None: Déjà Dup is not installed
     backup: Option<Backup>,
     disk: Option<Disk>,
     /// Devices with a firmware update; None: fwupd did not answer
     firmware: Option<usize>,
+}
+
+/// The same facts for the tiles: the free space as they show it (it
+/// changes by a few bytes all the time)
+impl PartialEq for Facts {
+    fn eq(&self, other: &Self) -> bool {
+        let disk = |facts: &Facts| {
+            facts
+                .disk
+                .as_ref()
+                .map(|disk| (crate::units::size(disk.free), almost_full(disk)))
+        };
+        self.backup == other.backup && self.firmware == other.firmware && disk(self) == disk(other)
+    }
+}
+
+/// The disk is almost full: its tile warns
+fn almost_full(disk: &Disk) -> bool {
+    disk.total > 0 && disk.used as f32 / disk.total as f32 >= 0.9
 }
 
 #[derive(Clone, Debug)]
@@ -148,6 +173,8 @@ pub enum Message {
 
 pub struct Page {
     facts: Option<Facts>,
+    /// When fwupd was last asked
+    firmware_at: Option<Instant>,
     query: String,
 }
 
@@ -217,25 +244,14 @@ fn firmware() -> Option<usize> {
     )
 }
 
-fn read_facts() -> Facts {
+/// The facts, fwupd's answer only when asked for (None: the one known
+/// stays)
+fn read_facts(firmware_known: Option<Option<usize>>) -> Facts {
     Facts {
-        system: Some(updates_page::summary()),
         backup: backup(),
         disk: maintenance::disk(),
-        firmware: firmware(),
+        firmware: firmware_known.unwrap_or_else(firmware),
     }
-}
-
-/// Reads the facts again (each time the page is shown)
-pub fn refresh() -> Task<Message> {
-    Task::perform(
-        async {
-            tokio::task::spawn_blocking(read_facts)
-                .await
-                .unwrap_or_default()
-        },
-        |facts| cosmic::Action::App(Message::Facts(Box::new(facts))),
-    )
 }
 
 /// Lower case, without accents, so that "theme" finds "Thème"
@@ -302,9 +318,43 @@ impl Page {
         (
             Page {
                 facts: None,
+                firmware_at: Some(Instant::now()),
                 query: String::new(),
             },
-            refresh(),
+            Task::perform(
+                async {
+                    tokio::task::spawn_blocking(|| read_facts(None))
+                        .await
+                        .unwrap_or_default()
+                },
+                |facts| cosmic::Action::App(Message::Facts(Box::new(facts))),
+            ),
+        )
+    }
+
+    /// The toolbox is shown (tools.rs): its facts are read again in the
+    /// background, the page showing the last ones meanwhile. fwupd is asked
+    /// again when its answer is old, or back from Update, whose firmware
+    /// row opens the app that updates the devices.
+    pub fn shown(&mut self, from_update: bool) -> Task<Message> {
+        let Some(known) = self.facts.clone() else {
+            // (still read since the window opened)
+            return Task::none();
+        };
+        let firmware_known = if from_update
+            || self
+                .firmware_at
+                .is_none_or(|at| at.elapsed() > FIRMWARE_STALE)
+        {
+            self.firmware_at = Some(Instant::now());
+            None
+        } else {
+            Some(known.firmware)
+        };
+        crate::common::read_if_changed(
+            known,
+            move || read_facts(firmware_known),
+            |facts| Message::Facts(Box::new(facts)),
         )
     }
 
@@ -321,29 +371,36 @@ impl Page {
         Task::none()
     }
 
-    /// What the tiles of Update, Protect your files and Free up space say
+    /// What Update's tile says: the system (from the Update tool,
+    /// updates_page.rs; None while it is read), and the devices with a
+    /// firmware update
+    pub fn update_summary(&self, system: Option<Result<System, String>>) -> Summary {
+        let firmware = self.facts.as_ref().and_then(|facts| facts.firmware);
+        match system {
+            Some(Ok(System { paused: true, .. })) => {
+                Summary::Warns(tr("Updates are paused").to_owned())
+            }
+            Some(Ok(System {
+                staged: Some(_), ..
+            })) => Summary::Says(tr("Ready at the next restart.").to_owned()),
+            Some(Ok(system)) => match firmware {
+                Some(1) => Summary::Warns(tr("One device has an update.").to_owned()),
+                Some(devices) if devices > 1 => {
+                    Summary::Warns(fill(tr("{} devices have an update."), &devices.to_string()))
+                }
+                _ => Summary::Says(fill(tr("Up to date, version {}"), &system.version)),
+            },
+            Some(Err(_)) => Summary::Warns(tr("Could not read the version.").to_owned()),
+            None => Summary::Unknown,
+        }
+    }
+
+    /// What the tiles of Protect your files and Free up space say
     pub fn summary(&self, tool: Tool) -> Summary {
         let Some(facts) = &self.facts else {
             return Summary::Unknown;
         };
         match tool {
-            Tool::Update => match &facts.system {
-                Some(Ok(System { paused: true, .. })) => {
-                    Summary::Warns(tr("Updates are paused").to_owned())
-                }
-                Some(Ok(System {
-                    staged: Some(_), ..
-                })) => Summary::Says(tr("Ready at the next restart.").to_owned()),
-                Some(Ok(system)) => match facts.firmware {
-                    Some(1) => Summary::Warns(tr("One device has an update.").to_owned()),
-                    Some(devices) if devices > 1 => {
-                        Summary::Warns(fill(tr("{} devices have an update."), &devices.to_string()))
-                    }
-                    _ => Summary::Says(fill(tr("Up to date, version {}"), &system.version)),
-                },
-                Some(Err(_)) => Summary::Warns(tr("Could not read the version.").to_owned()),
-                None => Summary::Unknown,
-            },
             Tool::Backup => match facts.backup {
                 None => Summary::Hidden,
                 Some(Backup::Never) => Summary::Warns(tr("Not set up yet.").to_owned()),
@@ -358,12 +415,10 @@ impl Page {
                 }
             },
             Tool::Space => match &facts.disk {
-                Some(disk) if disk.total > 0 && disk.used as f32 / disk.total as f32 >= 0.9 => {
-                    Summary::Warns(fill(
-                        tr("Almost full: {} free."),
-                        &crate::units::size(disk.free),
-                    ))
-                }
+                Some(disk) if almost_full(disk) => Summary::Warns(fill(
+                    tr("Almost full: {} free."),
+                    &crate::units::size(disk.free),
+                )),
                 Some(disk) => Summary::Says(fill(tr("{} free"), &crate::units::size(disk.free))),
                 None => Summary::Unknown,
             },
@@ -439,9 +494,7 @@ impl Page {
                     .spacing(space_xxs)
                     .align_y(Alignment::Center)
                     .push(warning(
-                        widget::icon::from_name("dialog-warning-symbolic")
-                            .size(16)
-                            .into(),
+                        crate::common::symbol("dialog-warning-symbolic", 16).into(),
                     ))
                     .push(text::body(line))
                     .into()
@@ -511,7 +564,7 @@ impl Page {
             .push(widget::space::horizontal().width(Length::Fill))
             .push(widget::button::standard(tr("First steps again")).on_press(Message::Tour))
             .push(widget::tooltip(
-                widget::button::icon(widget::icon::from_name("help-browser-symbolic"))
+                widget::button::icon(crate::common::symbol_handle("help-browser-symbolic", 0))
                     .name(tr("Help on this tool"))
                     .on_press(Message::Docs),
                 text::body(tr("Help on this tool")),
@@ -824,6 +877,27 @@ mod tests {
             "tile captions cut:\n{}",
             too_long.join("\n")
         );
+    }
+
+    /// The toolbox is drawn again after reading its facts only when a tile
+    /// would say something else: not for the few bytes the disk gains or
+    /// loses all the time
+    #[test]
+    fn facts_compare_as_the_tiles_show_them() {
+        let facts = |free: u64, backup: u64| Facts {
+            backup: Some(Backup::Last(backup)),
+            disk: Some(Disk {
+                total: 500_000_000_000,
+                used: 500_000_000_000 - free,
+                free,
+            }),
+            firmware: Some(0),
+        };
+        assert_eq!(facts(120_000_000_000, 1), facts(120_000_004_096, 1));
+        assert_ne!(facts(120_000_000_000, 1), facts(110_000_000_000, 1));
+        assert_ne!(facts(120_000_000_000, 1), facts(120_000_000_000, 2));
+        // Almost full: the tile warns
+        assert_ne!(facts(51_000_000_000, 1), facts(49_000_000_000, 1));
     }
 
     #[test]

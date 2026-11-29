@@ -512,6 +512,9 @@ fn dark() -> bool {
 }
 
 pub fn read_state() -> State {
+    // What the computer is made of, read once (lspci...): here, in the
+    // background, before the toolbox's tile and What's inside need it
+    crate::hardware::hardware();
     // `ujust toggle-battery-limit status` says whether the limit is on, or
     // why there is none
     let battery = output("ujust", &["toggle-battery-limit", "status"]);

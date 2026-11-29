@@ -106,8 +106,14 @@ pub enum Message {
     /// Ask before removing (its id)
     AskRemove(String),
     Remove(String),
+    /// Removed in the background (its name)
+    Removed(Option<String>),
     Launch(String),
     Toast(ToastAsk<Message>),
+    /// The web apps read again when the tool was opened, and whether some
+    /// popular sites' icons are still to fetch (sent only when one or the
+    /// other is news)
+    Read(Vec<WebApp>, bool),
     /// A popular site's icon is in the cache (its place in SITES)
     IconCached(usize),
 }
@@ -137,13 +143,26 @@ impl Page {
     }
 
     /// The tool was opened: its web apps read again, and the popular sites'
-    /// icons fetched from the sites themselves when not in the cache yet
+    /// icons fetched from the sites themselves when not in the cache yet.
+    /// All in the background: the page shows at once, with what it knew.
     pub fn opened(&mut self) -> Task<Message> {
-        update_older();
-        self.apps = installed();
         // (the image's screenshot test asks for no fetching: the tiles then
         // show the web symbol, whatever the sites answer)
-        if self.caching > 0 || crate::common::preview("offline") {
+        let fetch = self.caching == 0 && !crate::common::preview("offline");
+        crate::common::read_if_changed(
+            (self.apps.clone(), false),
+            move || {
+                update_older();
+                let missing = fetch && SITES.iter().any(|(_, url, _)| icon_missing(url));
+                (installed(), missing)
+            },
+            |(apps, missing)| Message::Read(apps, missing),
+        )
+    }
+
+    /// Fetches the popular sites' icons that are not in the cache
+    fn cache(&mut self) -> Task<Message> {
+        if self.caching > 0 {
             return Task::none();
         }
         // Each site on its own: its tile shows its logo as soon as it came
@@ -272,18 +291,36 @@ impl Page {
                     Message::Toast,
                 )
             }
+            // (its Firefox profile can hold thousands of files: removed in
+            // the background)
             Message::Remove(id) => {
                 let name = self
                     .apps
                     .iter()
                     .find(|app| app.id == id)
                     .map(|app| app.name.clone());
-                remove(&id);
+                self.apps.retain(|app| app.id != id);
+                Task::perform(
+                    async move {
+                        let _ = tokio::task::spawn_blocking(move || remove(&id)).await;
+                        name
+                    },
+                    |name| cosmic::Action::App(Message::Removed(name)),
+                )
+            }
+            Message::Removed(name) => {
                 self.apps = installed();
                 match name {
                     Some(name) => toast(fill(tr("{} was removed."), &name), None, Message::Toast),
                     None => Task::none(),
                 }
+            }
+            Message::Read(apps, missing) => {
+                self.apps = apps;
+                if missing {
+                    return self.cache();
+                }
+                Task::none()
             }
             Message::Launch(id) => {
                 let file = launcher(&id);
@@ -434,12 +471,14 @@ fn tile<'a>(
         Some(file) => widget::icon(widget::icon::from_path(file)).size(32).into(),
         None => tool_icon("web-browser-symbolic", 32),
     };
-    let mark = widget::icon::from_name(if added {
-        "object-select-symbolic"
-    } else {
-        "list-add-symbolic"
-    })
-    .size(16);
+    let mark = crate::common::symbol(
+        if added {
+            "object-select-symbolic"
+        } else {
+            "list-add-symbolic"
+        },
+        16,
+    );
     widget::row::with_capacity(3)
         .spacing(space_s)
         .align_y(Alignment::Center)

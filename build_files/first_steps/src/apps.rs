@@ -431,9 +431,9 @@ fn any_tile<'a, M: Clone + 'static>(
     widget::row::with_capacity(3)
         .spacing(space_s)
         .align_y(Alignment::Center)
-        .push(widget::icon::from_name(icon).size(24))
+        .push(crate::style::symbol(icon, 24))
         .push(lines)
-        .push(widget::icon::from_name("go-next-symbolic").size(16))
+        .push(crate::style::symbol("go-next-symbolic", 16))
         // Aligned with the icons and buttons of the settings rows
         .padding([0, space_m])
         .height(Length::Fill)
