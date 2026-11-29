@@ -475,6 +475,26 @@ desktop_tour() {
         sleep 3
     done
 
+    # Updates while a new version downloads: its progress bar, from a
+    # progress file like the one bootc's download writes (update_progress.rs).
+    # The website shows this one, so it is taken before the light theme step:
+    # with COSMIC 1.12, the Updates windows opened after it were not the
+    # active window (no accent border)
+    local progress=/run/celenn/update-progress.jsonl
+    if vm "test -x /usr/libexec/celenn-updates" \
+        && vm "mkdir -p /run/celenn && printf '%s\\n' \
+            '{\"type\":\"ProgressBytes\",\"task\":\"pulling\",\"bytes\":1288490188,\"bytesTotal\":2147483648}' \
+            > ${progress}"; then
+        if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
+                setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
+            sleep 12
+            screenshot "${SHOTS}/06-updates-progress"
+            vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-updates'" || true
+            sleep 3
+        fi
+        vm "rm -f ${progress}" || true
+    fi
+
     # Updates once more with the light theme: its symbols and accent must
     # read on both (COSMIC apps follow the setting as it changes)
     local mode_dir="~${DEMO_USER}/.config/cosmic/com.system76.CosmicTheme.Mode/v1"
@@ -491,23 +511,6 @@ desktop_tour() {
         vm "runuser -u ${DEMO_USER} -- sh -c 'printf true > ${mode_dir}/is_dark'" \
             || warn "could not switch back to the dark theme"
         sleep 5
-    fi
-
-    # Updates while a new version downloads: its progress bar, from a
-    # progress file like the one bootc's download writes (update_progress.rs)
-    local progress=/run/celenn/update-progress.jsonl
-    if vm "test -x /usr/libexec/celenn-updates" \
-        && vm "mkdir -p /run/celenn && printf '%s\\n' \
-            '{\"type\":\"ProgressBytes\",\"task\":\"pulling\",\"bytes\":1288490188,\"bytesTotal\":2147483648}' \
-            > ${progress}"; then
-        if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
-                setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
-            sleep 12
-            screenshot "${SHOTS}/06-updates-progress"
-            vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-updates'" || true
-            sleep 3
-        fi
-        vm "rm -f ${progress}" || true
     fi
 
     # Firefox, a first-boot flatpak in the dock, with the Celenn OS
