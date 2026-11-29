@@ -8,9 +8,10 @@
 //     the left, the open windows, then the status icons and the clock on the
 //     right; no dock. Close to Windows.
 //
-// Only the panel's place, its applets and whether the dock exists are
-// written to the person's settings (~/.config/cosmic); going back to the
-// default removes them, so the rest of their panel settings stay.
+// Only the panel's place, its width, whether it hides, its applets and
+// whether the dock exists are written to the person's settings
+// (~/.config/cosmic); going back to the default removes them, so the rest of
+// their panel settings stay.
 
 use std::path::PathBuf;
 
@@ -40,10 +41,14 @@ const BOTTOM_WINGS: &str = r#"Some(([
     "com.system76.CosmicAppletPower",
 ]))"#;
 
-/// The settings the bottom bar changes: (config, key, value)
+/// The settings the bottom bar changes: (config, key, value). Unlike the
+/// top bar, it spans the whole width of the screen and always stays
+/// visible, as in COSMIC's layout.
 const BOTTOM: &[(&str, &str, &str)] = &[
     (PANELS, "entries", "[\n    \"Panel\",\n]"),
     (PANEL, "anchor", "Bottom"),
+    (PANEL, "expand_to_edges", "true"),
+    (PANEL, "autohide", "Never"),
     (PANEL, "plugins_center", "Some([])"),
     (PANEL, "plugins_wings", BOTTOM_WINGS),
 ];
@@ -63,19 +68,30 @@ pub fn dock_always_visible() -> bool {
     std::fs::read_to_string(setting(DOCK, "autohide")).is_ok_and(|value| value.trim() == "Never")
 }
 
+/// Writes both keys COSMIC Settings' toggle writes: a dock that keeps its
+/// exclusive zone keeps windows off it, so it never hides.
 #[allow(dead_code)]
 pub fn set_dock_always_visible(visible: bool) -> bool {
-    let path = setting(DOCK, "autohide");
-    let tmp = path.with_file_name(".autohide.tmp");
-    let result = path
-        .parent()
-        .map_or(Ok(()), std::fs::create_dir_all)
-        .and_then(|()| std::fs::write(&tmp, if visible { "Never" } else { "OnOverlap" }))
-        .and_then(|()| std::fs::rename(&tmp, &path));
-    if let Err(error) = &result {
-        eprintln!("{}: {error}", path.display());
+    let values = if visible {
+        [("autohide", "Never"), ("exclusive_zone", "true")]
+    } else {
+        [("autohide", "OnOverlap"), ("exclusive_zone", "false")]
+    };
+    let mut ok = true;
+    for (key, value) in values {
+        let path = setting(DOCK, key);
+        let tmp = path.with_file_name(format!(".{key}.tmp"));
+        let result = path
+            .parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| std::fs::write(&tmp, value))
+            .and_then(|()| std::fs::rename(&tmp, &path));
+        if let Err(error) = &result {
+            eprintln!("{}: {error}", path.display());
+            ok = false;
+        }
     }
-    result.is_ok()
+    ok
 }
 
 /// Whether the desktop has one bar at the bottom (no dock)

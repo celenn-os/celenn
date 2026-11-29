@@ -128,7 +128,8 @@ pub fn tile_style(selected: bool) -> theme::Button {
 
 /// How round the corners of a person's picture are, as a share of its side:
 /// the same shape at every size (9 px at 43 px, like the wallpapers'
-/// thumbnails in the tour)
+/// thumbnails in the tour). The login and lock screens use the same share
+/// (PICTURE_CORNER in build_files/greeter/user-switch.patch)
 const CORNER: f32 = 0.21;
 
 /// The corner radius of a person's picture `size` pixels wide
@@ -138,8 +139,9 @@ fn corner(size: f32) -> f32 {
 
 /// A person's picture (a PNG or JPEG file) as a square with rounded corners
 /// and a smooth edge, at `size` pixels a side: the image widget's own
-/// rounding has a jagged edge. COSMIC shows these pictures round; the login
-/// screen keeps them round too. None when the file cannot be read.
+/// rounding has a jagged edge. COSMIC Settings shows these pictures round;
+/// the login and lock screens show them in this same shape. None when the
+/// file cannot be read.
 pub fn rounded_picture(path: &std::path::Path, size: u32) -> Option<widget::image::Handle> {
     let picture = image::open(path).ok()?;
     let mut picture = picture

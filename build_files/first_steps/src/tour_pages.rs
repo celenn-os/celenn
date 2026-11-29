@@ -255,9 +255,6 @@ pub(super) enum Body {
 }
 
 pub(super) struct Page {
-    /// Icon of the icon theme shown above the title on the BANNER sky, in
-    /// color like the app icons (Celenn OS's Tela circle theme)
-    pub(super) icon: Option<&'static str>,
     pub(super) title: &'static str,
     pub(super) description: Option<&'static str>,
     pub(super) body: Body,
@@ -270,7 +267,6 @@ pub(super) struct Page {
 impl Page {
     pub(super) fn new(title: &'static str, description: Option<&'static str>, body: Body) -> Self {
         Self {
-            icon: None,
             title,
             description,
             body,
@@ -430,7 +426,6 @@ pub(super) fn bearings(origin: Origin) -> Page {
             ),
         ],
     };
-    // No banner, like the Look page: six rows and a note need the room
     Page {
         note: Some(SHORTCUTS_NOTE),
         ..Page::new(
@@ -455,7 +450,6 @@ pub(super) const SHORTCUTS_NOTE: &str = "Every shortcut: Super + F1.";
 /// then the developer tools and the password managers (Body::Essentials
 /// adds them)
 pub(super) fn essentials() -> Page {
-    // No banner: the rows need the room
     Page {
         // (the apps: the COSMIC Store row)
         note: Some("Automatic tiling: Super + Y. Every shortcut: Super + F1."),
@@ -533,10 +527,9 @@ pub(super) fn pages(mode: &Mode, origin: Option<Origin>, experienced: bool) -> V
             if experienced && origin == Some(Origin::Linux) {
                 return vec![welcome, essentials(), ready];
             }
-            // No banner nor description: the wallpapers and pictures need
+            // No description: the wallpapers and pictures need
             // the room (each choice applies at once, which says it all)
             let look = Page::new("Make it yours", None, Body::Look);
-            // No banner: the six rows need the room
             let apps = Page {
                 note: Some("Thousands of other apps are in COSMIC Store."),
                 ..Page::new(
@@ -551,7 +544,6 @@ pub(super) fn pages(mode: &Mode, origin: Option<Origin>, experienced: bool) -> V
             let bearings = match origin {
                 Some(origin) => bearings(origin),
                 None => Page {
-                    icon: Some("celenn-tour-try"),
                     note: Some(SHORTCUTS_NOTE),
                     ..Page::new(
                         "Try it, it is safe",

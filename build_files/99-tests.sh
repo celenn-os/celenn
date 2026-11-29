@@ -147,14 +147,16 @@ for id in com.system76.CosmicTheme.Mode com.system76.CosmicBackground \
     fi
 done
 test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'"
-# Dock: Firefox and Thunderbird are flatpaks (COSMIC's default lists the
-# Firefox RPM id "firefox"). Every pinned app is either a first-boot flatpak
-# (its icon in the theme's style: check_app_icons.py below) or in the image,
-# with an icon in the Celenn OS icon theme (its layer, Tela and their
-# aliases). A first-boot flatpak is often installed after the first login:
-# celenn-dock-refresh then shows its icon in the dock, which reads the
-# launchers only when it starts.
+# Dock: Celenn OS Tools first, right after the launcher. Firefox and
+# Thunderbird are flatpaks (COSMIC's default lists the Firefox RPM id
+# "firefox"). Every pinned app is either a first-boot flatpak (its icon in
+# the theme's style: check_app_icons.py below) or in the image, with an icon
+# in the Celenn OS icon theme (its layer, Tela and their aliases) or one of
+# our own (hicolor, as Tools' celenn-tools). A first-boot flatpak is often
+# installed after the first login: celenn-dock-refresh then shows its icon in
+# the dock, which reads the launchers only when it starts.
 APP_LIST=/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites
+test "$(grep -o '"[^"]*"' "${APP_LIST}" | head -n 1)" = '"io.github.celenn_os.Tools"'
 for app in org.mozilla.firefox org.mozilla.thunderbird; do
     grep -q "\"${app}\"" "${APP_LIST}"
 done
@@ -166,7 +168,7 @@ for app in ${dock_apps}; do
     [[ -e "${launcher}" ]] || { echo "Dock: ${app} is not installed, nor a first-boot app" >&2; exit 1; }
     icon="$(sed -n 's/^Icon=//p' "${launcher}" | head -n 1)"
     [[ -n "${icon}" && -n "$(find /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff-dark \
-        /usr/share/icons/Tela-circle-4f8dff -name "${icon}.svg" -print -quit)" ]] \
+        /usr/share/icons/Tela-circle-4f8dff /usr/share/icons/hicolor -name "${icon}.svg" -print -quit)" ]] \
         || { echo "Dock: no icon '${icon}' for ${app} in the Celenn OS icon theme" >&2; exit 1; }
 done
 test -x /usr/libexec/celenn-dock-refresh
@@ -202,22 +204,40 @@ for program in $(grep -o 'Spawn("[^" ]*' "${SHORTCUTS}/custom" | cut -d'"' -f2);
     command -v "${program}"
 done
 # Floating top panel (gap from the screen edge, as COSMIC Settings' "Gap"
-# toggle sets it)
+# toggle sets it), not extended to the screen edges, second step of the
+# "Size" slider (S; COSMIC's default is XS, the first step), hidden when a
+# window overlaps it, as the "Automatically hide panel" toggle sets it: both
+# keys, since a panel that keeps its exclusive zone (COSMIC's default) keeps
+# windows off it and so never hides
 PANEL=/usr/share/cosmic/com.system76.CosmicPanel.Panel/v1
 grep -qx true "${PANEL}/anchor_gap"
 grep -qx 4 "${PANEL}/margin"
+grep -qx false "${PANEL}/expand_to_edges"
+grep -qx S "${PANEL}/size"
+grep -qx OnOverlap "${PANEL}/autohide"
+grep -qx false "${PANEL}/exclusive_zone"
 # Dock hidden when a window overlaps it, as COSMIC Settings' "Automatically
-# hide dock" toggle sets it
+# hide dock" toggle sets it (both keys, as for the top panel)
 grep -qx OnOverlap /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/autohide
+grep -qx false /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/exclusive_zone
+# Dock applets: the launcher, the apps and the minimized windows; the
+# workspaces and app library buttons stay in the top panel only (COSMIC's
+# dock has them too)
+DOCK_APPLETS=/usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/plugins_center
+grep -q '"com.system76.CosmicPanelLauncherButton"' "${DOCK_APPLETS}"
+grep -q '"com.system76.CosmicAppList"' "${DOCK_APPLETS}"
+if grep -qE 'CosmicPanelWorkspacesButton|CosmicPanelAppButton' "${DOCK_APPLETS}"; then
+    echo "the workspaces and app library buttons belong to the top panel, not the dock" >&2
+    exit 1
+fi
+grep -q '"com.system76.CosmicPanelWorkspacesButton"' "${PANEL}/plugins_wings"
+grep -q '"com.system76.CosmicPanelAppButton"' "${PANEL}/plugins_wings"
 # Larger dock: the step below the largest of COSMIC Settings' dock "Size"
 # slider (L, 48 px app icons; COSMIC's default is M, the middle step)
 grep -qx L /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size
-# Workspaces overview on the left, COSMIC's default "Vertical" orientation:
-# no default of the image turns it into a strip at the top (Fedora's
-# cosmic-config-fedora does, build_files/20-cosmic.sh changes it back)
-if grep -rqs 'workspace_layout: *Horizontal' /usr/share/cosmic/com.system76.CosmicComp/; then
-    echo "A default puts the workspaces overview at the top"; exit 1
-fi
+# Workspaces overview as a strip at the top: the "Horizontal" orientation
+# (COSMIC's default is Vertical, a column on the left)
+grep -q 'workspace_layout: Horizontal' /usr/share/cosmic/com.system76.CosmicComp/v1/workspaces
 # Firefox defaults (policies), linked into the flatpak's systemconfig
 # extension at boot; Bluefin's prefs and copy hook are gone
 FIREFOX_POLICIES=/usr/share/celenn/firefox/policies/policies.json
@@ -566,7 +586,6 @@ systemctl is-enabled celenn-user-defaults.service
 # instead, with its welcome illustration)
 test -f /etc/skel/.config/cosmic-initial-setup-done
 test -f /usr/share/celenn/tour-welcome.svg
-test -f /usr/share/celenn/tour-banner.svg
 
 # Virtual machines: guest agents, and the screen follows the window size
 # (tests/vm-boot-test.sh resizes the test virtual machine)
@@ -595,8 +614,7 @@ test -f /usr/share/applications/io.github.celenn_os.FirstSteps.desktop
 test -f /usr/share/icons/hicolor/scalable/apps/celenn-welcome.svg
 # Color icons of the tour pages (build_files/first_steps/src/main.rs), found
 # in the Celenn OS icon theme (its layer, Tela) or hicolor
-for icon in celenn-welcome celenn-tour-store celenn-tour-computer \
-    celenn-tour-keyboard celenn-tour-bearings celenn-tour-try celenn-tour-tips \
+for icon in celenn-welcome celenn-tour-store celenn-tour-computer celenn-tour-keyboard \
     celenn-tour-files celenn-tour-accessibility celenn-tour-passwords org.gnome.DejaDup \
     celenn-update celenn-parental-controls celenn-tools com.system76.CosmicStore \
     webapp-manager org.mozilla.firefox steam cs-tiling org.gnome.Terminal; do
