@@ -142,14 +142,16 @@ for id in com.system76.CosmicTheme.Mode com.system76.CosmicBackground \
     fi
 done
 test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'"
-# Dock: Firefox and Thunderbird are flatpaks (COSMIC's default lists the
-# Firefox RPM id "firefox"); the other favorites are installed apps
+# Dock: Celenn OS Tools first, right after the launcher; Firefox and
+# Thunderbird are flatpaks (COSMIC's default lists the Firefox RPM id
+# "firefox"); the other favorites are installed apps
 APP_LIST=/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites
+test "$(grep -o '"[^"]*"' "${APP_LIST}" | head -n 1)" = '"io.github.celenn_os.Tools"'
 for app in org.mozilla.firefox org.mozilla.thunderbird; do
     grep -q "\"${app}\"" "${APP_LIST}"
     grep -q "^\[Flatpak Preinstall ${app}\]" /usr/share/flatpak/preinstall.d/celenn.preinstall
 done
-for app in $(grep -o '"com\.system76\.[A-Za-z]*"' "${APP_LIST}" | tr -d '"'); do
+for app in $(grep -oE '"(com\.system76|io\.github\.celenn_os)\.[A-Za-z]*"' "${APP_LIST}" | tr -d '"'); do
     test -e "/usr/share/applications/${app}.desktop"
 done
 # App Library: our own apps in a "Celenn OS" group (and not in COSMIC's
