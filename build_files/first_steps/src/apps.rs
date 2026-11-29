@@ -81,7 +81,7 @@ pub const CATEGORIES: &[Category] = &[
     },
     Category {
         title: "Email, chat and video calls",
-        caption: "Thunderbird, Signal, Telegram, Zoom…",
+        caption: "Thunderbird, Signal, Telegram…",
         icon: "user-available-symbolic",
         groups: &[
             (

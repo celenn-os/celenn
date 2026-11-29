@@ -7,7 +7,7 @@ use super::*;
 /// keyboard keys when they are part of a combination such as "Super + A"
 pub(super) const KEY_NAMES: &[&str] = &[
     "Super", "Alt", "Ctrl", "Strg", "Shift", "Maj", "Umschalt", "Mayús", "Maiusc", "Tab", "Esc",
-    "Escape", "Échap", "Enter", "Print", "←", "↑", "↓", "→",
+    "Escape", "Échap", "Enter", "Print", "F1", "←", "↑", "↓", "→",
 ];
 
 pub(super) fn is_key(word: &str) -> bool {

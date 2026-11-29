@@ -1274,8 +1274,8 @@ msgstr "Chrome, Edge, Brave, Vivaldi…"
 msgid "Email, chat and video calls"
 msgstr "Email, chat e videochiamate"
 
-msgid "Thunderbird, Signal, Telegram, Zoom…"
-msgstr "Thunderbird, Signal, Telegram, Zoom…"
+msgid "Thunderbird, Signal, Telegram…"
+msgstr "Thunderbird, Signal, Telegram…"
 
 msgid "Evolution: for an Outlook or Exchange account from work, calendar included."
 msgstr "Evolution: per un account Outlook o Exchange di lavoro, calendario compreso."

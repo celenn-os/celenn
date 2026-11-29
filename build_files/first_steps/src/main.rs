@@ -1269,6 +1269,15 @@ mod tests {
             vec![Keys(vec!["Super", "Ctrl"]), Word("+"), Word("flèches")]
         );
         assert_eq!(
+            pieces("Every shortcut: Super + F1."),
+            vec![
+                Word("Every"),
+                Word("shortcut:"),
+                Keys(vec!["Super", "F1"]),
+                Word(".")
+            ]
+        );
+        assert_eq!(
             pieces("Press Super, type"),
             vec![Word("Press"), Word("Super,"), Word("type")]
         );

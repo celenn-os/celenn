@@ -914,8 +914,8 @@ msgstr "Schnellmenü"
 msgid "Email, chat and video calls"
 msgstr "E-Mail, Chat und Videoanrufe"
 
-msgid "Thunderbird, Signal, Telegram, Zoom…"
-msgstr "Thunderbird, Signal, Telegram, Zoom…"
+msgid "Thunderbird, Signal, Telegram…"
+msgstr "Thunderbird, Signal, Telegram…"
 
 msgid "Evolution: for an Outlook or Exchange account from work, calendar included."
 msgstr "Evolution: für ein Outlook- oder Exchange-Konto der Arbeit, mit Kalender."
