@@ -41,8 +41,7 @@ pub enum Summary {
 /// A tool's symbol in a round accent-colored button shape, as the dock's
 /// icons of Celenn OS: on the toolbox's tiles and at the top of a tool
 pub fn tool_icon<'a, M: 'static>(name: &'static str, size: u16) -> Element<'a, M> {
-    widget::icon::from_name(name)
-        .size(size / 2)
+    symbol(name, size / 2)
         .apply(widget::container)
         .center(Length::Fixed(f32::from(size)))
         .class(theme::Container::custom(move |theme| {
@@ -64,9 +63,7 @@ pub use crate::i18n::fill;
 
 /// The symbol in front of a row: in the accent color when it stands out
 pub fn state_icon<'a, M: 'static>(name: &'static str, accent: bool) -> Element<'a, M> {
-    let icon = widget::icon::from_name(name)
-        .size(24)
-        .apply(widget::container);
+    let icon = symbol(name, 24).apply(widget::container);
     if accent {
         icon.class(theme::Container::custom(|theme| {
             cosmic::iced::widget::container::Style {
@@ -80,7 +77,7 @@ pub fn state_icon<'a, M: 'static>(name: &'static str, accent: bool) -> Element<'
     }
 }
 
-pub use crate::style::{dim_caption, row_title};
+pub use crate::style::{dim_caption, row_title, symbol, symbol_handle};
 
 /// A row's text: a first line (usually its title, `row_title`), and a
 /// dimmed caption under it
@@ -120,3 +117,23 @@ pub fn site_url(path: &str) -> String {
 }
 
 pub use crate::process::spawn;
+
+/// Reads something again in the background, for a page that already shows
+/// what it knew (`known`): the page hears back only when it changed. Each
+/// message draws the whole window again, which takes a moment in a virtual
+/// machine without 3D acceleration, so nothing is sent for nothing.
+pub fn read_if_changed<T, M>(
+    known: T,
+    read: impl FnOnce() -> T + Send + 'static,
+    message: fn(T) -> M,
+) -> cosmic::app::Task<M>
+where
+    T: PartialEq + Send + 'static,
+    M: Send + 'static,
+{
+    cosmic::iced::Task::future(async move {
+        let now = tokio::task::spawn_blocking(read).await.ok()?;
+        (now != known).then(|| cosmic::Action::App(message(now)))
+    })
+    .and_then(cosmic::iced::Task::done)
+}

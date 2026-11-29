@@ -244,8 +244,7 @@ impl<J: Clone> Card<J> {
         // As short as it can be, so that the pages still fit without
         // scrolling: the icon, then the title with the technical details
         // and Close at its end, the reason and the buttons
-        let icon = widget::icon::from_name("dialog-warning-symbolic")
-            .size(24)
+        let icon = crate::style::symbol("dialog-warning-symbolic", 24)
             .apply(widget::container)
             .class(theme::Container::custom(|theme| {
                 cosmic::iced::widget::container::Style {
@@ -281,16 +280,19 @@ impl<J: Clone> Card<J> {
         if !self.failure.details.is_empty() {
             title = title.push(
                 widget::button::text(tr("Technical details"))
-                    .trailing_icon(widget::icon::from_name(if self.details {
-                        "go-up-symbolic"
-                    } else {
-                        "go-down-symbolic"
-                    }))
+                    .trailing_icon(crate::style::symbol_handle(
+                        if self.details {
+                            "go-up-symbolic"
+                        } else {
+                            "go-down-symbolic"
+                        },
+                        0,
+                    ))
                     .on_press(map(CardMessage::Details)),
             );
         }
         title = title.push(
-            widget::button::icon(widget::icon::from_name("window-close-symbolic"))
+            widget::button::icon(crate::style::symbol_handle("window-close-symbolic", 0))
                 .tooltip(tr("Close"))
                 .on_press(map(CardMessage::Close)),
         );

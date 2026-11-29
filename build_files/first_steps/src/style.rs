@@ -1,6 +1,7 @@
 // The text styles of Celenn OS's apps (the tours, Tools, Parental
 // controls), so that their rows look alike: a row's title in semibold and
-// its caption dimmed, as in COSMIC Settings.
+// its caption dimmed, as in COSMIC Settings. Also their symbols, looked up
+// in the icon theme once.
 
 // (Each program uses its part)
 #![allow(dead_code)]
@@ -8,6 +9,32 @@
 use cosmic::theme;
 use cosmic::widget::{self, text};
 use std::borrow::Cow;
+use std::collections::BTreeMap;
+use std::sync::Mutex;
+
+/// A symbol of the icon theme, looked up once per name and size (0: the
+/// theme's usual size). COSMIC looks a name up again each time a page is
+/// built otherwise, and a name the theme lacks (found under a shorter one,
+/// or not at all) is searched for again through every folder of every
+/// theme each time, after five seconds: tens of milliseconds for a page.
+/// The handle finds the symbol again if the icon theme changes.
+pub fn symbol_handle(name: &'static str, size: u16) -> widget::icon::Handle {
+    static HANDLES: Mutex<BTreeMap<(&str, u16), widget::icon::Handle>> =
+        Mutex::new(BTreeMap::new());
+    let look_up = || {
+        let named = widget::icon::from_name(name);
+        if size == 0 { named } else { named.size(size) }.handle()
+    };
+    match HANDLES.lock() {
+        Ok(mut handles) => handles.entry((name, size)).or_insert_with(look_up).clone(),
+        Err(_) => look_up(),
+    }
+}
+
+/// A symbol of the icon theme at a size (symbol_handle)
+pub fn symbol(name: &'static str, size: u16) -> widget::icon::Icon {
+    widget::icon(symbol_handle(name, size)).size(size)
+}
 
 /// A row's title
 pub fn row_title<'a>(title: impl Into<Cow<'a, str>> + 'a) -> widget::Text<'a, cosmic::Theme> {

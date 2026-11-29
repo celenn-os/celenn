@@ -48,7 +48,7 @@ image = { version = "0.25", default-features = false, features = ["ico", "jpeg",
 ron = "0.12"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["io-util", "process", "rt"] }
+tokio = { version = "1", features = ["io-util", "process", "rt", "time"] }
 
 [dependencies.libcosmic]
 git = "https://github.com/pop-os/libcosmic.git"

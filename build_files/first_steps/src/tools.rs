@@ -557,10 +557,22 @@ struct App {
 }
 
 impl App {
-    /// A tool or the toolbox was opened: what it shows is read again
-    fn shown(&mut self) -> Task<Message> {
+    /// A tool or the toolbox was opened (coming from `from`): what it
+    /// shows is read again, in the background, so that it shows at once
+    /// with what was known, then what changed
+    fn shown(&mut self, from: Option<Tool>) -> Task<Message> {
+        let updates = |page: &mut updates_page::Page| {
+            page.opened().map(|action| action.map(Message::Updates))
+        };
         let opened = match self.tool {
-            None => overview::refresh().map(|action| action.map(Message::Overview)),
+            None => Task::batch([
+                self.overview
+                    .shown(from == Some(Tool::Update))
+                    .map(|action| action.map(Message::Overview)),
+                // (Update's tile)
+                updates(&mut self.updates),
+            ]),
+            Some(Tool::Update | Tool::Rollback | Tool::Advanced) => updates(&mut self.updates),
             Some(Tool::Disks) => self
                 .more
                 .opened(more::Part::Disks)
@@ -607,7 +619,8 @@ impl App {
     /// What a tool's tile says: the parts of the pages that know
     fn summary(&self, tool: Tool) -> Summary {
         match tool {
-            Tool::Update | Tool::Backup | Tool::Space => self.overview.summary(tool),
+            Tool::Update => self.overview.update_summary(self.updates.system()),
+            Tool::Backup | Tool::Space => self.overview.summary(tool),
             Tool::Rollback => match self.updates.previous() {
                 Some(version) => Summary::Says(fill(tr("Version {}"), version)),
                 None => Summary::Unknown,
@@ -720,7 +733,7 @@ impl App {
             )
         };
         let help = widget::tooltip(
-            widget::button::icon(widget::icon::from_name("help-browser-symbolic"))
+            widget::button::icon(common::symbol_handle("help-browser-symbolic", 0))
                 .name(tr("Help on this tool"))
                 .on_press(Message::Docs(Some(tool))),
             text::body(tr("Help on this tool")),
@@ -748,7 +761,7 @@ impl App {
             .align_y(Alignment::Center)
             .push(
                 widget::button::standard(tr("Toolbox"))
-                    .leading_icon(widget::icon::from_name("go-previous-symbolic"))
+                    .leading_icon(common::symbol_handle("go-previous-symbolic", 0))
                     .on_press(Message::Open(None)),
             )
             .push(widget::space::horizontal().width(Length::Fill));
@@ -757,7 +770,7 @@ impl App {
                 .push(dim_caption(tr("In a terminal:")))
                 .push(text::monotext(command).size(13))
                 .push(
-                    widget::button::icon(widget::icon::from_name("edit-copy-symbolic"))
+                    widget::button::icon(common::symbol_handle("edit-copy-symbolic", 0))
                         .tooltip(tr("Copy"))
                         .on_press(Message::CopyCommand(command)),
                 );
@@ -885,8 +898,8 @@ impl Application for App {
                 Task::none()
             }
             Message::Open(tool) => {
-                self.tool = tool;
-                self.shown()
+                let from = std::mem::replace(&mut self.tool, tool);
+                self.shown(from)
             }
             Message::Overview(overview::Message::Go(tool)) => {
                 self.update(Message::Open(Some(tool)))
@@ -954,7 +967,9 @@ impl Application for App {
     }
 
     fn subscription(&self) -> cosmic::iced::Subscription<Message> {
-        self.updates.subscription().map(Message::Updates)
+        self.updates
+            .subscription(self.tool == Some(Tool::Update))
+            .map(Message::Updates)
     }
 
     fn view(&self) -> Element<'_, Message> {

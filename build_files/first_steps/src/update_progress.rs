@@ -9,6 +9,8 @@
 
 use crate::i18n::tr;
 use crate::units::size;
+use cosmic::iced::futures::{SinkExt, Stream};
+use std::io::{Read, Seek, SeekFrom};
 use std::time::{Duration, SystemTime};
 
 pub const PROGRESS: &str = "/run/celenn/update-progress.jsonl";
@@ -52,18 +54,52 @@ impl Progress {
 }
 
 /// The last event of a download still running (the file changed less than a
-/// minute ago), or None
+/// minute ago), or None. Only the end of the file is read: it grows by a
+/// line every few seconds while the download runs.
 pub fn read() -> Option<Progress> {
-    let file = std::fs::File::open(PROGRESS).ok()?;
-    let modified = file.metadata().ok()?.modified().ok()?;
+    let mut file = std::fs::File::open(PROGRESS).ok()?;
+    let meta = file.metadata().ok()?;
     if SystemTime::now()
-        .duration_since(modified)
+        .duration_since(meta.modified().ok()?)
         .unwrap_or_default()
         > FRESH
     {
         return None;
     }
-    parse_last(&std::fs::read_to_string(PROGRESS).ok()?)
+    file.seek(SeekFrom::Start(meta.len().saturating_sub(TAIL)))
+        .ok()?;
+    let mut end = Vec::new();
+    file.read_to_end(&mut end).ok()?;
+    parse_last(&String::from_utf8_lossy(&end))
+}
+
+/// Enough of the end of the file for its last complete line (a line is
+/// about 150 bytes)
+const TAIL: u64 = 4096;
+
+/// Watches the download in the background, every second: the progress when
+/// it changes, None when the download ends. Nothing while nothing changes,
+/// so that the window is not drawn again for nothing. With `detailed`
+/// false, only when a download starts or ends (the page that shows the bar
+/// is not open). Starts with the progress, when a download runs.
+pub fn watch(detailed: &bool) -> impl Stream<Item = Option<Progress>> + use<> {
+    let detailed = *detailed;
+    cosmic::iced::stream::channel(1, async move |mut output| {
+        let mut last = None;
+        loop {
+            let now = tokio::task::spawn_blocking(read).await.unwrap_or_default();
+            let changed = if detailed {
+                now != last
+            } else {
+                now.is_some() != last.is_some()
+            };
+            last.clone_from(&now);
+            if changed && output.send(now).await.is_err() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_secs(1)).await;
+        }
+    })
 }
 
 /// The last event of the file that says where the download is

@@ -41,6 +41,7 @@ use cosmic::app::Task;
 use cosmic::iced::{Alignment, Length, Subscription};
 use cosmic::widget::{self, settings, text};
 use cosmic::{Apply, Element, cosmic_theme, theme};
+use std::time::{Duration, Instant};
 
 const HELPER: &str = "/usr/libexec/celenn-updates-helper";
 /// The version left behind by the last rollback: "<digest> <version>"
@@ -166,7 +167,7 @@ impl Deployment {
     }
 }
 
-#[derive(Clone, Debug, Default)]
+#[derive(Clone, Debug, Default, PartialEq)]
 pub struct Status {
     booted: Deployment,
     /// Downloaded update, which starts at the next restart
@@ -207,7 +208,7 @@ impl Status {
     }
 }
 
-/// What the Overview page tells about the system (overview.rs)
+/// What the toolbox's Update tile tells about the system (overview.rs)
 #[derive(Clone, Debug)]
 pub struct Summary {
     pub version: String,
@@ -217,14 +218,10 @@ pub struct Summary {
     pub paused: bool,
 }
 
-pub fn summary() -> Result<Summary, String> {
-    let status = read_status()?;
-    Ok(Summary {
-        paused: status.channel() == Some(Channel::Pinned),
-        staged: status.staged.map(|d| d.version),
-        version: status.booted.version,
-    })
-}
+/// The status read again when a tool that shows it is opened, once it is
+/// older than this: rpm-ostree takes a moment, and a change made from Tools
+/// reads it again at once
+const STALE: Duration = Duration::from_secs(60);
 
 /// The deployments from `rpm-ostree status --json` (readable without root),
 /// or from the file named by CELENN_UPDATES_STATUS_JSON (previews)
@@ -347,12 +344,17 @@ pub enum Message {
     OpenReleases,
     /// A toast for the window to show (tools.rs)
     Toast(ToastAsk<Message>),
-    /// Time to read the download progress again
-    Tick,
+    /// The download progress changed (None: no download, or it ended)
+    Progress(Option<Progress>),
+    /// After Check now: the status read again, and the update that was
+    /// waiting for a restart before it
+    Checked(Result<Status, String>, Option<Deployment>),
 }
 
 pub struct Page {
     status: Option<Result<Status, String>>,
+    /// When the status was last asked for
+    read_at: Instant,
     busy: Option<Busy>,
     /// Tags of the older stable versions, once listed (None: list closed)
     older: Option<Vec<String>>,
@@ -452,6 +454,7 @@ impl Page {
     pub fn new() -> (Self, Task<Message>) {
         let page = Page {
             status: None,
+            read_at: Instant::now(),
             busy: None,
             older: None,
             progress: update_progress::read(),
@@ -507,19 +510,32 @@ impl Page {
                         self.card = Some(Card::new(job.title(), failure, job.clone()));
                         Task::none()
                     }
+                    // Nothing new staged by the check: said once the status
+                    // is read again (Checked)
                     (Job::Check, Some(Ok(()))) => {
-                        // Nothing new staged by the check: say so (a new
-                        // version shows as its own row)
-                        match read_status() {
-                            Ok(status) if status.staged == staged_before => {
-                                self.toast("You are up to date.")
-                            }
-                            _ => Task::none(),
-                        }
+                        self.read_at = Instant::now();
+                        return Task::perform(
+                            async {
+                                tokio::task::spawn_blocking(read_status)
+                                    .await
+                                    .unwrap_or_else(|e| Err(e.to_string()))
+                            },
+                            move |status| {
+                                cosmic::Action::App(Message::Checked(status, staged_before.clone()))
+                            },
+                        );
                     }
                     (_, Some(Ok(()))) => Task::none(),
                 };
-                return Task::batch([toast, refresh()]);
+                return Task::batch([toast, self.refresh()]);
+            }
+            Message::Checked(status, staged_before) => {
+                let same = matches!(&status, Ok(status) if status.staged == staged_before);
+                self.status = Some(status);
+                // (a new version shows as its own row)
+                if same {
+                    return self.toast("You are up to date.");
+                }
             }
             Message::Card(message) => {
                 let Some(card) = &mut self.card else {
@@ -546,22 +562,57 @@ impl Page {
             }
             // The window shows it (tools.rs)
             Message::Toast(_) => {}
-            Message::Tick => {
+            Message::Progress(progress) => {
                 let was_downloading = self.progress.is_some();
-                self.progress = update_progress::read();
+                self.progress = progress;
                 // A download just ended: show the version it staged
                 if was_downloading && self.progress.is_none() {
-                    return refresh();
+                    return self.refresh();
                 }
             }
         }
         Task::none()
     }
 
-    /// Reads the download progress every second (a file of a few lines, or
-    /// none at all most of the time)
-    pub fn subscription(&self) -> Subscription<Message> {
-        cosmic::iced::time::every(std::time::Duration::from_secs(1)).map(|_| Message::Tick)
+    /// Reads the status again, in the background
+    fn refresh(&mut self) -> Task<Message> {
+        self.read_at = Instant::now();
+        refresh()
+    }
+
+    /// A tool that shows the status was opened (tools.rs): it is read again
+    /// when it is old, as the automatic updates may have changed it; the
+    /// page hears back only if it did
+    pub fn opened(&mut self) -> Task<Message> {
+        // (None: still read since the window opened)
+        let Some(known) = self.status.clone() else {
+            return Task::none();
+        };
+        if self.read_at.elapsed() < STALE {
+            return Task::none();
+        }
+        self.read_at = Instant::now();
+        crate::common::read_if_changed(known, read_status, Message::Status)
+    }
+
+    /// Watches the download progress (update_progress.rs), in the
+    /// background: the window hears of it only when it changes, every step
+    /// while Update is shown (`shown`), else only when a download starts or
+    /// ends
+    pub fn subscription(&self, shown: bool) -> Subscription<Message> {
+        Subscription::run_with(shown, update_progress::watch).map(Message::Progress)
+    }
+
+    /// What the toolbox's Update tile says (None: not read yet)
+    pub fn system(&self) -> Option<Result<Summary, String>> {
+        Some(match self.status.as_ref()? {
+            Ok(status) => Ok(Summary {
+                paused: status.channel() == Some(Channel::Pinned),
+                staged: status.staged.as_ref().map(|d| d.version.clone()),
+                version: status.booted.version.clone(),
+            }),
+            Err(error) => Err(error.clone()),
+        })
     }
 
     /// One part of the page (tools.rs gives it its title and frame)
