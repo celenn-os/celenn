@@ -478,40 +478,6 @@ desktop_tour() {
         sleep 3
     done
 
-    # TEMPORARY diagnostic (removed before merging): COSMIC Monitor's graphs
-    # with the default renderer and with tiny-skia, the libraries each run
-    # loads, and the visible apps whose icon is not in our theme or Tela
-    local backend extra
-    for backend in default tiny-skia; do
-        extra=""
-        [[ "${backend}" == default ]] || extra=" ICED_BACKEND=${backend}"
-        # (the app's output goes to a file, not to the ssh session, which
-        # would stay open as long as the app runs)
-        vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV}${extra} RUST_LOG=info \
-                setsid -f cosmic-monitor >/tmp/cosmic-monitor-${backend}.log 2>&1 </dev/null" \
-            || warn "could not start cosmic-monitor (${backend})"
-        sleep 20
-        screenshot "${SHOTS}/06-monitor-${backend}"
-        echo "::group::COSMIC Monitor (${backend})"
-        vm "grep -oE '/[^ ]*(vulkan|lvp|EGL|GLX|libGL|swrast|llvmpipe|virtio|dri|gbm)[^ ]*' \
-            /proc/\$(pgrep -u ${DEMO_USER} -x cosmic-monitor | head -n 1)/maps | sort -u" || true
-        vm "grep -iE 'adapter|backend|wgpu|tiny|vulkan|egl|gl |renderer|error|warn' \
-            /tmp/cosmic-monitor-${backend}.log | head -n 60" || true
-        echo "::endgroup::"
-        vm "pkill -u ${DEMO_USER} -x cosmic-monitor" || true
-        sleep 3
-    done
-    echo "::group::Visible apps whose icon is not in the celenn or Tela themes"
-    vm 'timeout 120 find -L /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff-dark /usr/share/icons/Tela-circle-4f8dff \
-            -printf "%f\n" 2>/dev/null | sed "s/\.[a-z]*$//" | sort -u > /tmp/theme-icons
-        for f in /usr/share/applications/*.desktop /var/lib/flatpak/exports/share/applications/*.desktop; do
-            grep -qE "^(NoDisplay|Hidden)=true" "$f" && continue
-            icon="$(sed -n "s/^Icon=//p" "$f" | head -n 1)"
-            [ -n "${icon}" ] || { echo "$(basename "$f"): no icon"; continue; }
-            grep -qxF "${icon}" /tmp/theme-icons || echo "$(basename "$f"): ${icon}"
-        done' || true
-    echo "::endgroup::"
-
     # Updates while a new version downloads: its progress bar, from a
     # progress file like the one bootc's download writes (update_progress.rs).
     # This one and the next are taken before the light theme step: with
