@@ -34,6 +34,7 @@ CAPTIONS = {
     "updates": "Updates",
     "updates-light": "Updates, light theme",
     "updates-progress": "Updates: a new version downloading",
+    "updates-ready": "Updates: a new version ready for the next restart",
     "shortcuts": "Keyboard shortcuts",
     "web-browser": "Firefox",
     "terminal": "Terminal: welcome message and system information",

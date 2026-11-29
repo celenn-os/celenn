@@ -38,12 +38,12 @@ fi
 # there (blocks between <!-- shot:NAME --> and <!-- /shot -->).
 shots_dir="${SCREENSHOTS_DIR:-}"
 shots=""
-zoom_shots="parental-controls-child parental-more-time first-steps-2 first-steps-3 tools-overview tools-software updates-progress"
+zoom_shots="parental-controls-child parental-more-time first-steps-2 first-steps-3 tools-overview tools-software updates-ready"
 # The home page shows these app windows alone, at their real size: cut out
 # along the window's border (light blue when the window is active, light
 # gray when it is not: with COSMIC 1.12, a window the boot test opens is not
 # always the active one)
-win_shots="first-steps-2 updates-progress parental-controls-child parental-more-time tools-software"
+win_shots="first-steps-2 updates-ready parental-controls-child parental-more-time tools-software"
 # Prints the window's box (WxH+X+Y) in the screenshot: the pixels of either
 # border color, kept only where they form lines at least 200 px long (the top
 # bar, 40 px, is left out)
