@@ -209,7 +209,8 @@ def files():
         },
     }
     return {
-        "manifest.json": (json.dumps(manifest, indent=2) + "\n").encode(),
+        # Without a final newline: the signed file has none
+        "manifest.json": json.dumps(manifest, indent=2).encode(),
         "orbit-dark.svg": orbit(DARK_ACCENT, 0.6, 0.28),
         "orbit-light.svg": orbit(LIGHT_ACCENT, 0.5, 0.22),
         "stars.svg": stars(),
