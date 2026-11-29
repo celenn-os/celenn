@@ -9,7 +9,10 @@
 #                     (see /usr/libexec/celenn-bootc)
 #   channel <name>    follow the stable (weekly) or testing (daily) image of
 #                     the same Celenn OS image, signature checked; the new
-#                     image starts at the next restart
+#                     image starts at the next restart. Asked again for the
+#                     image this system runs before that restart (the switch
+#                     turned back), the version waiting for the restart is
+#                     dropped instead: nothing to download, nothing changes
 #   pin stable-YYYYMMDD
 #                     stay on the stable image of a past week (its dated tag,
 #                     which never moves: no updates until `channel stable`)
@@ -66,7 +69,16 @@ case "$1" in
             echo "This system does not follow a Celenn OS image (${image:-none})." >&2
             exit 1
         fi
-        /usr/libexec/celenn-bootc switch --enforce-container-sigpolicy "${repo}:${tag}"
+        booted="$(jq -r '.status.booted.image.image.image // empty' <<<"${status}")"
+        staged="$(jq -r '.status.staged.image.image.image // empty' <<<"${status}")"
+        if [[ "${booted}" == "${repo}:${tag}" && -n "${staged}" && "${staged}" != "${booted}" ]]; then
+            # Back to the image this system runs, before the restart that
+            # would have left it
+            rpm-ostree cleanup --pending
+            echo "Back to ${booted}: the version waiting for the next restart is dropped."
+        else
+            /usr/libexec/celenn-bootc switch --enforce-container-sigpolicy "${repo}:${tag}"
+        fi
         # Another image to follow: nothing set aside any more
         rm -f "${HOLD}"
         ;;

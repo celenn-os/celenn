@@ -629,6 +629,85 @@ vm_check_crashes() {
     return "${errors}"
 }
 
+# How long the login screen waits for the password field after an account is
+# picked: it asks greetd to start that account's login, and greetd answers
+# with the first question of the login's PAM modules. Timed here on greetd's
+# socket, as the login screen does it, for an account picked after a pause
+# (a service that PAM wakes up may have stopped again: fprintd stops 30 s
+# after its last use) and for one picked right after. Only reported (a
+# warning above 2 s): timings in a busy virtual machine vary. The login screen
+# is restarted after, as its own login request was replaced.
+# Usage: greeter_switch_timing <account> <another account> <a third one>
+greeter_switch_timing() {
+    local timings user took rest
+    vm "authselect current 2>&1 | head -n 4; grep -hE '^-?auth' /etc/pam.d/cosmic-greeter /etc/pam.d/system-auth" || true
+    sleep 35
+    # Third account: with fprintd masked, when the login uses it (to see what
+    # waking it up costs)
+    local masked=""
+    if vm "grep -qE '^auth.*pam_fprintd' /etc/pam.d/system-auth"; then
+        masked="$3"
+    fi
+    timings="$(vm "python3 - $1 $2${masked:+ mask:${masked}}" <<'PY'
+import json
+import socket
+import struct
+import subprocess
+import sys
+import time
+
+pid = subprocess.run(["pgrep", "-x", "cosmic-greeter"], capture_output=True,
+                     text=True, check=True).stdout.split()[0]
+with open(f"/proc/{pid}/environ", "rb") as environ:
+    path = next(item.split(b"=", 1)[1].decode() for item in environ.read().split(b"\0")
+                if item.startswith(b"GREETD_SOCK="))
+
+
+def read(sock, size):
+    data = b""
+    while len(data) < size:
+        chunk = sock.recv(size - len(data))
+        if not chunk:
+            sys.exit("greetd closed the connection")
+        data += chunk
+    return data
+
+
+def request(sock, message):
+    data = json.dumps(message).encode()
+    sock.sendall(struct.pack("=I", len(data)) + data)
+    return json.loads(read(sock, struct.unpack("=I", read(sock, 4))[0]))
+
+
+for user in sys.argv[1:]:
+    if user.startswith("mask:"):
+        user = user[5:]
+        subprocess.run(["systemctl", "mask", "--runtime", "--now", "fprintd.service"],
+                       check=True, capture_output=True)
+        time.sleep(1)
+    with socket.socket(socket.AF_UNIX) as sock:
+        sock.connect(path)
+        request(sock, {"type": "cancel_session"})
+        start = time.monotonic()
+        answer = request(sock, {"type": "create_session", "username": user})
+        took = time.monotonic() - start
+        request(sock, {"type": "cancel_session"})
+    print(f"{user} {took:.2f} {answer.get('auth_message_type', answer.get('type'))}:"
+          f" {answer.get('auth_message', answer.get('description', ''))}")
+PY
+)" || echo "::warning::Login screen: could not time the password prompt: ${timings}"
+    while read -r user took rest; do
+        [[ -n "${user}" ]] || continue
+        echo "::notice::Login screen: the password prompt for ${user} came after ${took} s (${rest})"
+        if awk -v t="${took}" 'BEGIN { exit !(t > 2) }'; then
+            echo "::warning::Login screen: ${took} s before the password prompt for ${user}"
+        fi
+    done <<<"${timings}"
+    vm 'journalctl -b --no-pager -u fprintd.service | tail -n 6; systemctl unmask --runtime fprintd.service' || true
+    vm 'systemctl restart cosmic-greeter.service' || true
+    wait_for 120 'pgrep -x cosmic-greeter' || echo "::warning::Login screen: it did not come back"
+}
+
 # Celenn OS's first steps tour, which opens at the first login of a new
 # account: one screenshot per page (Alt+Right turns the page), then closed.
 # Nobody picks where they come from, so the pages are those of the general path.
@@ -1197,6 +1276,7 @@ except OSError as error:
     fi
     vm "journalctl -b --no-pager -u celenn-parental-controls.service" | tail -n 20 || true
     vm "journalctl -b --no-pager -g pam_celenn_parental" | tail -n 5 || true
+    greeter_switch_timing ana ben chloe
     vm "rm -f /etc/celenn/parental-controls/${DEMO_USER}.json"
     for extra in "${extra_users[@]}"; do
         vm "userdel -r ${extra}" || true

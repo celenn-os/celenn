@@ -1139,6 +1139,12 @@ msgstr "Le pilote libre de Linux."
 msgid "This computer has only ever run this version."
 msgstr "Cet ordinateur n’a encore connu que cette version."
 
+msgid "Takes effect at the next restart"
+msgstr "Prend effet au prochain redémarrage"
+
+msgid "Version {} is downloaded and checked. You can restart now or later."
+msgstr "La version {} est téléchargée et vérifiée. Vous pouvez redémarrer maintenant ou plus tard."
+
 msgid "Add"
 msgstr "Ajouter"
 

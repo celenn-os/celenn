@@ -187,11 +187,13 @@ for case in "My Disk|1234|My-Disk" "../../etc|1234|etc" "|12345678ABCD|Disk-1234
 done
 
 # --- celenn-updates-helper --------------------------------------------------
-status_json() { # image [rollback digest] [queued]
-    jq -n --arg image "$1" --arg rollback "${2:-}" --argjson queued "${3:-false}" '{
+status_json() { # image [rollback digest] [queued] [booted image, when another is staged]
+    jq -n --arg image "$1" --arg rollback "${2:-}" --argjson queued "${3:-false}" \
+        --arg booted "${4:-$1}" '{
         spec: {image: {image: $image}},
         status: {
-            booted: {image: {imageDigest: "sha256:booted", version: "45.20261127"}},
+            booted: {image: {image: {image: $booted}, imageDigest: "sha256:booted", version: "45.20261127"}},
+            staged: (if $booted == $image then null else {image: {image: {image: $image}}} end),
             rollback: (if $rollback == "" then null else {image: {imageDigest: $rollback}} end),
             rollbackQueued: $queued
         }}'
@@ -200,6 +202,17 @@ mkdir -p "${T}/hold" && touch "${T}/hold/update-hold"
 BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:stable)" run celenn-updates-helper channel testing
 { [[ "${status}" == 0 ]] && logged "celenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/celenn:testing" \
     && [[ ! -e "${T}/hold/update-hold" ]]; } && ok || fail "channel testing: ${output}"
+# Turned back before the restart: the testing version waiting for it is
+# dropped, stable is not downloaded again
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:testing "" false ghcr.io/celenn-os/celenn:stable)" \
+    run celenn-updates-helper channel stable
+{ [[ "${status}" == 0 ]] && logged "rpm-ostree cleanup --pending" && ! grep -q celenn-bootc "${LOG}"; } \
+    && ok || fail "channel turned back before the restart: ${output}"
+# Running testing, nothing waiting: switching to stable downloads it
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:testing "" false ghcr.io/celenn-os/celenn:testing)" \
+    run celenn-updates-helper channel stable
+{ logged "celenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/celenn:stable" \
+    && ! grep -q "rpm-ostree" "${LOG}"; } && ok || fail "channel stable from testing: ${output}"
 BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn-nvidia:testing)" run celenn-updates-helper pin stable-20261124
 logged "celenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/celenn-nvidia:stable-20261124" \
     && ok || fail "pin: ${output}"

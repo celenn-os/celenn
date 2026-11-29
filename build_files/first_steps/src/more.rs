@@ -201,6 +201,50 @@ pub struct State {
     brew: bool,
 }
 
+/// The tools whose tile depends on the computer, known before the first
+/// frame from quick reads, so that the toolbox shows the right tiles from
+/// the start: a tile that goes (or comes) once the state is read moves the
+/// tiles after it, and the size of them all. The state, once read, has the
+/// last word.
+#[derive(Clone, Copy, Debug, Default)]
+struct Present {
+    /// A laptop battery whose charge can be limited
+    battery: bool,
+    /// Other disks (lsblk: a few milliseconds)
+    disks: bool,
+    nvidia: bool,
+}
+
+impl Present {
+    fn read() -> Self {
+        Present {
+            battery: battery_limit_possible(Path::new("/sys/class/power_supply")),
+            disks: !crate::disks::read().is_empty(),
+            nvidia: crate::edition::nvidia().is_some(),
+        }
+    }
+}
+
+/// What `ujust toggle-battery-limit` finds through UPower, read from sysfs
+/// at once: a battery of the computer itself (a mouse's or a headset's has
+/// the "Device" scope) whose driver can stop the charge
+fn battery_limit_possible(power_supply: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(power_supply) else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        let dir = entry.path();
+        let read = |name: &str| {
+            std::fs::read_to_string(dir.join(name))
+                .map(|value| value.trim().to_owned())
+                .unwrap_or_default()
+        };
+        read("type") == "Battery"
+            && read("scope") != "Device"
+            && dir.join("charge_control_end_threshold").exists()
+    })
+}
+
 /// A printer added to CUPS: its name for people, and whether it is the
 /// default one
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -404,6 +448,8 @@ pub enum Retry {
 
 pub struct Page {
     state: Option<State>,
+    /// The tiles to show until the state is read
+    present: Present,
     busy: Option<Job>,
     asking: Option<Job>,
     /// The category whose list is shown in place of the tiles, the apps
@@ -590,6 +636,7 @@ impl Page {
     pub fn new() -> (Self, Task<Message>) {
         let page = Page {
             state: None,
+            present: Present::read(),
             busy: None,
             asking: None,
             open: None,
@@ -932,7 +979,17 @@ impl Page {
     /// What the toolbox's tile says about a tool (tools.rs)
     pub fn summary(&self, part: Part) -> Summary {
         let Some(state) = &self.state else {
-            return Summary::Unknown;
+            let present = match part {
+                Part::Battery => self.present.battery,
+                Part::Disks => self.present.disks,
+                Part::Nvidia => self.present.nvidia,
+                _ => true,
+            };
+            return if present {
+                Summary::Unknown
+            } else {
+                Summary::Hidden
+            };
         };
         match part {
             Part::Print => match state.printers.iter().find(|printer| printer.default) {
@@ -1003,6 +1060,11 @@ impl Page {
             Part::Transfer => Summary::Says(tr("Settings, apps and files").to_owned()),
             Part::Repair | Part::Advanced => Summary::Unknown,
         }
+    }
+
+    /// Whether the state was read (the toolbox's line waits for it)
+    pub fn is_read(&self) -> bool {
+        self.state.is_some()
     }
 
     /// The tool opened (tools.rs): lists show what is installed now
@@ -1076,6 +1138,33 @@ pub(crate) async fn apply_list(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The battery tile from sysfs: the computer's battery with a charge
+    /// threshold, not a mouse's, not one without
+    #[test]
+    fn battery_limit_from_sysfs() {
+        let root = std::env::temp_dir().join(format!("celenn-power-{}", std::process::id()));
+        let supply = |name: &str, files: &[(&str, &str)]| {
+            let dir = root.join(name);
+            std::fs::create_dir_all(&dir).unwrap();
+            for (file, value) in files {
+                std::fs::write(dir.join(file), format!("{value}\n")).unwrap();
+            }
+        };
+        supply("AC", &[("type", "Mains")]);
+        supply(
+            "hidpp_battery_0",
+            &[("type", "Battery"), ("scope", "Device")],
+        );
+        supply("BAT0", &[("type", "Battery")]);
+        assert!(!battery_limit_possible(&root));
+        supply("hidpp_battery_0", &[("charge_control_end_threshold", "80")]);
+        assert!(!battery_limit_possible(&root));
+        supply("BAT0", &[("charge_control_end_threshold", "100")]);
+        assert!(battery_limit_possible(&root));
+        assert!(!battery_limit_possible(&root.join("missing")));
+        std::fs::remove_dir_all(&root).unwrap();
+    }
 
     #[test]
     fn printers() {

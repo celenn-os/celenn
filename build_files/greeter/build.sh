@@ -20,9 +20,12 @@
 # On both screens, every account picture is a square with rounded corners (21 %
 # of its side, as in the tour and parental controls) and a smooth edge, and an
 # account without one gets COSMIC's default picture (pop-robot.png, our
-# planet). It also adds "Switch user" (src/switch_user.rs): a button on the
-# lock screen, the lock screen's logind LockedHint, and on the login screen a
-# mark on the accounts whose session is open, which their password unlocks and
+# planet). Picking another account shows the wallpapers already decoded
+# (they were decoded again at each switch) and does not apply again display
+# settings the screens already have (applied twice at each switch before).
+# It also adds "Switch user" (src/switch_user.rs): a button on the lock
+# screen, the lock screen's logind LockedHint, and on the login screen a mark
+# on the accounts whose session is open, which their password unlocks and
 # shows instead of starting a second session (see
 # /usr/libexec/celenn-switch-user). It is applied with no fuzz: when a new
 # cosmic-greeter no longer takes it, this build fails and the COSMIC update

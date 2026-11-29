@@ -650,6 +650,20 @@ impl App {
         }
     }
 
+    /// Whether what a tool's page shows above its last part was read (a
+    /// page opened as the window starts): until then the page shows its
+    /// header only, so that its rows come together rather than a part read
+    /// later pushing down the ones under it. (Parts that come at the end,
+    /// such as Update's firmware row, move nothing.)
+    fn ready(&self, tool: Tool) -> bool {
+        match tool {
+            Tool::Update | Tool::Rollback => self.updates.system().is_some(),
+            Tool::Advanced => self.updates.system().is_some() && self.more.is_read(),
+            Tool::Repair => self.maintenance.is_read() && self.more.is_read(),
+            _ => true,
+        }
+    }
+
     /// A tool's rows: the parts of the pages it shows
     fn tool_view(&self, tool: Tool) -> Element<'_, Message> {
         let space_s = theme::spacing().space_s;
@@ -751,10 +765,16 @@ impl App {
                     .width(Length::Fill),
             )
             .push(help);
+        // (until what it shows is read: its header only)
+        let rows = if self.ready(tool) {
+            self.tool_view(tool)
+        } else {
+            widget::space::vertical().height(Length::Shrink).into()
+        };
         let body = widget::column::with_capacity(3)
             .push(header)
             .push(widget::space::vertical().height(space_m))
-            .push(self.tool_view(tool))
+            .push(rows)
             .push(widget::space::vertical().height(space_m));
         let mut footer = widget::row::with_capacity(5)
             .spacing(space_xxs)
@@ -967,9 +987,12 @@ impl Application for App {
     }
 
     fn subscription(&self) -> cosmic::iced::Subscription<Message> {
-        self.updates
-            .subscription(self.tool == Some(Tool::Update))
-            .map(Message::Updates)
+        let shown = match self.tool {
+            Some(Tool::Update) => Some(updates_page::Part::Main),
+            Some(Tool::Advanced) => Some(updates_page::Part::Advanced),
+            _ => None,
+        };
+        self.updates.subscription(shown).map(Message::Updates)
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -981,7 +1004,12 @@ impl Application for App {
                     .flat_map(|(_, tools)| tools.iter())
                     .map(|&tool| (tool, self.summary(tool)))
                     .collect();
-                let (body, footer) = self.overview.view(&tiles);
+                // (the pages whose tiles can ask for attention)
+                let settled = self.overview.is_read()
+                    && self.updates.system().is_some()
+                    && self.maintenance.is_read()
+                    && self.more.is_read();
+                let (body, footer) = self.overview.view(&tiles, settled);
                 frame(
                     body.map(Message::Overview),
                     footer.map(Message::Overview),

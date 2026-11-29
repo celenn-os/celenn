@@ -69,7 +69,7 @@ use i18n::{fill, language, tr};
 use process::spawn;
 use shortcuts::{KEY_LABELS, SHORTCUTS, close_open_sheet};
 use style::dim_caption;
-use system::{Computer, Package};
+use system::{Computer, Package, in_path};
 use tour_keys::*;
 use tour_pages::*;
 use tour_view::*;
@@ -1179,15 +1179,6 @@ fn action_button<'a>(label: &'static str, action: &Action) -> Element<'a, Messag
         button
     }
     .into()
-}
-
-/// A program the system has: an absolute path, or a name in PATH
-fn in_path(program: &str) -> bool {
-    if program.starts_with('/') {
-        return Path::new(program).is_file();
-    }
-    std::env::var_os("PATH")
-        .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(program).is_file()))
 }
 
 fn installer() -> Option<&'static str> {
