@@ -236,7 +236,7 @@ cp "${root}/branding/logo/celenn-logo-horizontal-dark.svg" \
 
 # Header image: WebP (about a quarter of the JPEG size), JPEG kept for old
 # browsers and for link previews (og:image)
-wallpaper="${root}/system_files/usr/share/backgrounds/celenn/celenn.jpg"
+wallpaper="${root}/branding/wallpaper/celenn-logo-scene.jpg"
 for width in 1280 2560; do
   convert "${wallpaper}" -resize "${width}x" -strip -interlace Plane \
     -sampling-factor 4:2:0 -quality 82 "${out}/img/wallpaper-${width}.jpg"

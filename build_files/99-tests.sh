@@ -22,7 +22,7 @@ done
 # Celenn OS wallpapers: arcs (the logo and name) is the COSMIC default, the others are
 # extras. No light duplicates.
 bg=/usr/share/backgrounds/celenn
-for name in arcs comet deep-spiral eclipse galaxy gas-veils line-orbits \
+for name in arcs comet crescent deep-spiral eclipse galaxy gas-veils line-orbits \
         milky-way ringed-planet orbits waves; do
     test -s "${bg}/celenn-${name}.jpg"
 done
@@ -32,7 +32,6 @@ while read -r old new; do
     test ! -e "${old}"
     test -s "${new}"
 done < <(/usr/libexec/celenn-migrate-defaults --replaced-wallpapers)
-test -s "${bg}/celenn.jpg"
 test ! -e "${bg}/celenn-light.jpg"
 test ! -e "${bg}/celenn-orbits-light.jpg"
 test ! -e "${bg}/celenn-constellation.jpg"

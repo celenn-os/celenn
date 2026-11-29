@@ -5,11 +5,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 out=../../system_files/usr/share/backgrounds/celenn
 
-# The logo scene
+# The logo scene: the website's header image, not in the image (kept for later)
 python3 sky.py
 python3 foreground.py
 node render.js
-python3 compose.py dark "${out}/celenn.jpg"
+python3 compose.py dark celenn-logo-scene.jpg
 
 # A planetary system, over the same sky (the default until 2026-11)
 python3 orbits.py "${out}/celenn-orbits.jpg"
@@ -19,11 +19,11 @@ python3 concept.py waves concept.svg
 node render.js concept.svg concept.png
 python3 compose.py concept "${out}/celenn-waves.jpg" concept.png
 
-# Shader wallpapers (GLSL, rendered with headless Chromium): a comet, the Milky
-# Way above a planet, a spiral, a galaxy, a nebula, orbit lines, a ringed
-# planet and an eclipse (shader name:file name; the file names set the order
-# in COSMIC Settings)
-for pair in comet:comet milky-way:milky-way spiral:deep-spiral galaxy:galaxy \
+# Shader wallpapers (GLSL, rendered with headless Chromium): a comet, a
+# crescent planet and its moon, the Milky Way above a planet, a spiral, a
+# galaxy, a nebula, orbit lines, a ringed planet and an eclipse (shader
+# name:file name; the file names set the order in COSMIC Settings)
+for pair in comet:comet crescent:crescent milky-way:milky-way spiral:deep-spiral galaxy:galaxy \
         nebula:gas-veils orbit-lines:line-orbits ringed-planet:ringed-planet \
         eclipse:eclipse; do
     name="${pair%%:*}"

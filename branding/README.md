@@ -54,6 +54,9 @@ All 5120x2880, in `system_files/usr/share/backgrounds/celenn/`:
 - `celenn-comet.jpg`: a comet high on the right, its straight blue ion tail
   and its wider, curved dust tail streaming towards the lower left, offered
   in Settings
+- `celenn-crescent.jpg`: a large night-blue planet lit from behind, only a
+  thin crescent showing on its left, opening to the right like the "c" of
+  the logo, with a small moon in the opening, offered in Settings
 - `celenn-deep-spiral.jpg`: a flat illustration, a calm night-blue field
   with a large tone-on-tone spiral and small round stars, offered in Settings
 - `celenn-eclipse.jpg`: a deep blue planet in front of its star, ringed with
@@ -71,7 +74,6 @@ All 5120x2880, in `system_files/usr/share/backgrounds/celenn/`:
 - `celenn-orbits.jpg`: a planetary system seen from above its plane (a
   bright star, shaded planets, a ringed giant, an asteroid belt) over the
   Milky Way, the previous default, offered in Settings
-- `celenn.jpg`: the logo as a scene, offered in Settings
 - `celenn-waves.jpg`: layered ribbons of light, offered in Settings
 
 COSMIC Settings lists the wallpapers in the order of the folders on disk
@@ -98,7 +100,7 @@ There are no light versions: the same wallpaper serves both themes. Later
 COSMIC releases read a wallpaper per theme (`com.system76.CosmicBackground.Dark`
 / `.Light`); both point to the default.
 
-The nine shader wallpapers are GLSL fragment shaders in `wallpaper/shaders/`
+The ten shader wallpapers are GLSL fragment shaders in `wallpaper/shaders/`
 (`common.glsl` holds the palette, noise, stars and the film-like finish),
 rendered tile by tile with WebGL 2 in Playwright's headless Chromium by
 `wallpaper/shaders/render.js NAME OUT.png [WIDTH HEIGHT]`. They keep the
@@ -110,7 +112,9 @@ the sky of `wallpaper/sky.py`. The waves are drawn as SVG by
 `wallpaper/concept.py`, rendered by `wallpaper/render.js` and finished by
 `wallpaper/compose.py concept` (a fine grain against banding).
 
-The logo scene is built from two layers:
+`wallpaper/celenn-logo-scene.jpg`, the logo as a scene, is the website's
+header image. It was offered in Settings until 2026-11 and is kept out of the
+image for now (it may come back). It is built from two layers:
 
 - `wallpaper/sky.py`: sky gradient, procedural Milky Way and stars (numpy),
   also the background of the orbits

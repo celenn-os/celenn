@@ -57,6 +57,7 @@ GSETTINGS_KEYS=(
 # is missing, so an account that had picked one moves to its replacement.
 REPLACED_WALLPAPERS=(
     "/usr/share/backgrounds/celenn/celenn-galactic-river.jpg /usr/share/backgrounds/celenn/celenn-comet.jpg"
+    "/usr/share/backgrounds/celenn/celenn.jpg /usr/share/backgrounds/celenn/celenn-crescent.jpg"
 )
 
 # Hash of a setting's value. Comment lines, white space and trailing commas
