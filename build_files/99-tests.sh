@@ -800,6 +800,11 @@ for program in celenn-switch-user celenn-login-screen celenn-other-login-screen;
     bash -n "/usr/libexec/${program}"
 done
 grep -q '/usr/libexec/celenn-switch-user' /usr/bin/cosmic-greeter
+# Its keyboard shortcut, Super + Ctrl + Escape, beside Super + Escape (lock)
+# and Super + Shift + Escape (log out); COSMIC's own binding there is a
+# debug view that Fedora's build leaves out
+grep -qF '(modifiers: [Super, Ctrl], key: "Escape", description: Some("Switch user")): Spawn("/usr/libexec/celenn-switch-user"),' \
+    /usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom
 grep -qx 'ExecStart=/usr/libexec/celenn-login-screen' /usr/lib/systemd/system/celenn-switch-user.service
 grep -qx 'ExecStart=/usr/bin/greetd --config /usr/share/celenn/greetd/switch-user.toml --vt %i' \
     /usr/lib/systemd/system/celenn-login-screen@.service

@@ -966,10 +966,10 @@ disks_checks() {
 # screen, then the program behind them, run as from the panel. The session
 # stays locked and a login screen shows on console 7, where the test user
 # gets its own session back with its password (no second session). Again
-# from the unlocked session: the same login screen comes back. It stays on
-# console 7, in the background, while the parental checks use the boot
-# console's (two login screens at once). Returns 1 when something is wrong;
-# a missing screenshot is a warning.
+# from the unlocked session, with the keyboard shortcut: the same login
+# screen comes back. It stays on console 7, in the background, while the
+# parental checks use the boot console's (two login screens at once).
+# Returns 1 when something is wrong; a missing screenshot is a warning.
 SWITCH_USER=sam
 SWITCH_PASSWORD=celennsam  # letters only, as DEMO_PASSWORD
 switch_user_checks() {
@@ -1065,9 +1065,10 @@ switch_user_steps() {
     vm 'systemctl -q is-active celenn-login-screen@7.service' \
         || problem "the login screen of console 7 ended when the session was resumed"
 
-    # From the unlocked session: locked first, then the same login screen
-    switch_user || return 1
-    locked_hint yes || problem "celenn-switch-user did not lock the session"
+    # From the unlocked session, with its keyboard shortcut (Super + Ctrl +
+    # Escape): locked first, then the same login screen
+    monitor "sendkey meta_l-ctrl-esc"
+    locked_hint yes || problem "Super + Ctrl + Escape did not lock the session"
     on_screen 7 || problem "the login screen of console 7 did not come back"
     [[ "$(vm 'systemctl list-units --no-legend "celenn-login-screen@*.service" | wc -l')" == 1 ]] \
         || problem "a second login screen was started instead of showing the first one again"

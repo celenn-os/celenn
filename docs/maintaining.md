@@ -96,8 +96,10 @@ changes to COSMIC no longer fitting the new code:
   ours: remove `switch_user.rs` and the "Switch user" parts from both patches
   (the applets rebuild goes too if nothing else is left in it), the
   `celenn-switch-user`, `celenn-login-screen` and `celenn-other-login-screen`
-  programs, their services and polkit rule, and their checks in
-  `build_files/99-tests.sh` and `tests/`. Keep the rule that a child account
+  programs, their services and polkit rule, the Super + Ctrl + Escape
+  shortcut (custom shortcuts and the shortcuts sheet, unless COSMIC's own
+  version uses it), and their checks in `build_files/99-tests.sh` and
+  `tests/`. Keep the rule that a child account
   needs a parent's password to shut down while another session is open
   (`10-celenn-parental.rules`).
 - **COSMIC Store and Files** (`build_files/store/patch.py`,

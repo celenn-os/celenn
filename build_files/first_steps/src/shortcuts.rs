@@ -15,6 +15,7 @@ pub const SHORTCUTS: &[(&str, &[(&str, &str)])] = &[
             ("Super + W", "See your windows and workspaces"),
             ("Super + Shift + S", "Take a screenshot"),
             ("Super + Escape", "Lock the screen"),
+            ("Super + Ctrl + Escape", "Switch user"),
             ("Super + F1", "These keyboard shortcuts"),
             ("Super + Alt + Space", "Quick menu"),
         ],

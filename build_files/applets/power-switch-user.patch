@@ -1,47 +1,51 @@
 diff --git a/cosmic-applet-power/i18n/de/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/de/cosmic_applet_power.ftl
-index f630d8e..aee1c29 100644
+index f630d8e..46c9663 100644
 --- a/cosmic-applet-power/i18n/de/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/de/cosmic_applet_power.ftl
-@@ -34,3 +34,6 @@ confirm-body =
+@@ -34,3 +34,7 @@ confirm-body =
          [log-out] abgemeldet
         *[other] die ausgewählte Aktion anwenden
      }.
 +
 +# Celenn OS: "Switch user"
 +switch-user = Benutzer wechseln
++switch-user-shortcut = Super + Strg + Esc
 diff --git a/cosmic-applet-power/i18n/en/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/en/cosmic_applet_power.ftl
-index 13b01fc..fc84335 100644
+index 13b01fc..cffec1d 100644
 --- a/cosmic-applet-power/i18n/en/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/en/cosmic_applet_power.ftl
-@@ -35,3 +35,6 @@ confirm-body =
+@@ -35,3 +35,7 @@ confirm-body =
          *[other] apply the selected action
      } automatically in { $countdown } seconds.
  
 +
 +# Celenn OS: "Switch user"
 +switch-user = Switch User
++switch-user-shortcut = Super + Ctrl + Escape
 diff --git a/cosmic-applet-power/i18n/es-419/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/es-419/cosmic_applet_power.ftl
-index 4a05522..1543043 100644
+index 4a05522..d0c6660 100644
 --- a/cosmic-applet-power/i18n/es-419/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/es-419/cosmic_applet_power.ftl
-@@ -34,3 +34,6 @@ confirm-body =
+@@ -34,3 +34,7 @@ confirm-body =
         *[other] realizará la acción seleccionada
      } automáticamente en { $countdown } segundos.
  log-out-shortcut = Súper + Mayús + Escape
 +
 +# Celenn OS: "Switch user"
 +switch-user = Cambiar de usuario
++switch-user-shortcut = Súper + Ctrl + Escape
 diff --git a/cosmic-applet-power/i18n/es-ES/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/es-ES/cosmic_applet_power.ftl
-index 7f4db46..38c3dc1 100644
+index 7f4db46..263ea3d 100644
 --- a/cosmic-applet-power/i18n/es-ES/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/es-ES/cosmic_applet_power.ftl
-@@ -34,3 +34,6 @@ confirm-body =
+@@ -34,3 +34,7 @@ confirm-body =
          [log-out] La sesión se cerrará
         *[other] La acción seleccionada se realizará
      } automáticamente en { $countdown } segundos.
 +
 +# Celenn OS: "Switch user"
 +switch-user = Cambiar de usuario
++switch-user-shortcut = Super + Ctrl + Escape
 diff --git a/cosmic-applet-power/i18n/es-MX/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/es-MX/cosmic_applet_power.ftl
 index e69de29..8e24f3e 100644
 --- a/cosmic-applet-power/i18n/es-MX/cosmic_applet_power.ftl
@@ -52,40 +56,43 @@ index e69de29..8e24f3e 100644
 +# Celenn OS: "Switch user"
 +switch-user = Cambiar de usuario
 diff --git a/cosmic-applet-power/i18n/fr/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/fr/cosmic_applet_power.ftl
-index 54a0a82..381110e 100644
+index 54a0a82..60b5a50 100644
 --- a/cosmic-applet-power/i18n/fr/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/fr/cosmic_applet_power.ftl
-@@ -34,3 +34,6 @@ confirm-body =
+@@ -34,3 +34,7 @@ confirm-body =
         *[other] appliquera l'option choisie
      } automatiquement dans { $countdown } secondes.
  log-out-shortcut = Super + Maj + Échap
 +
 +# Celenn OS: "Switch user"
 +switch-user = Changer d’utilisateur
++switch-user-shortcut = Super + Ctrl + Échap
 diff --git a/cosmic-applet-power/i18n/it/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/it/cosmic_applet_power.ftl
-index 2a087ea..ad5cc7c 100644
+index 2a087ea..f45b726 100644
 --- a/cosmic-applet-power/i18n/it/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/it/cosmic_applet_power.ftl
-@@ -34,3 +34,6 @@ confirm-body =
+@@ -34,3 +34,7 @@ confirm-body =
          [log-out] Termina sessione
         *[other] L'azione selezionata verrà applicata
      } automaticamente tra { $countdown } secondi.
 +
 +# Celenn OS: "Switch user"
 +switch-user = Cambia utente
++switch-user-shortcut = Super + Ctrl + ESC
 diff --git a/cosmic-applet-power/i18n/pt-BR/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/pt-BR/cosmic_applet_power.ftl
-index 855b78e..1c8b9ce 100644
+index 855b78e..1597abc 100644
 --- a/cosmic-applet-power/i18n/pt-BR/cosmic_applet_power.ftl
 +++ b/cosmic-applet-power/i18n/pt-BR/cosmic_applet_power.ftl
-@@ -34,3 +34,6 @@ confirm-body =
+@@ -34,3 +34,7 @@ confirm-body =
          [log-out] encerrar sessão
         *[other] aplicar a ação selecionada
      } automaticamente em { $countdown } segundos.
 +
 +# Celenn OS: "Switch user"
 +switch-user = Trocar de usuário
++switch-user-shortcut = Super + Ctrl + Esc
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index 1860fd3..8370f02 100644
+index 1860fd3..66a9c39 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -32,6 +32,8 @@ use zbus::Connection;
@@ -156,7 +163,7 @@ index 1860fd3..8370f02 100644
                  menu_button(
                      row![
                          text_icon("system-lock-screen-symbolic", 24),
-@@ -239,6 +256,23 @@ impl cosmic::Application for Power {
+@@ -239,6 +256,24 @@ impl cosmic::Application for Power {
                      .spacing(space_xxs)
                  )
                  .on_press(Message::Action(PowerAction::Lock)),
@@ -169,6 +176,7 @@ index 1860fd3..8370f02 100644
 +                            icon::icon(switch_user::ICON.clone()).size(24),
 +                            text::body(fl!("switch-user")),
 +                            space::horizontal().width(Length::Fill),
++                            text::body(fl!("switch-user-shortcut")),
 +                        ]
 +                        .align_y(Alignment::Center)
 +                        .spacing(space_xxs),
@@ -180,7 +188,7 @@ index 1860fd3..8370f02 100644
                  menu_button(
                      row![
                          text_icon("system-log-out-symbolic", 24),
-@@ -247,10 +281,10 @@ impl cosmic::Application for Power {
+@@ -247,10 +282,10 @@ impl cosmic::Application for Power {
                          text::body(fl!("log-out-shortcut")),
                      ]
                      .align_y(Alignment::Center)
