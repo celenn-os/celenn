@@ -146,7 +146,10 @@ impl<T: Tour> App<T> {
                     Some(n) => self.category_list(n, space_s),
                     None => {
                         let tiles = (0..CATEGORIES.len()).map(|n| self.tile(n)).collect();
-                        let mut body = vec![apps::grid(tiles)];
+                        // The web apps open in Celenn OS Tools
+                        let web_apps =
+                            in_path(TOOLS).then_some(Message::Run(Action::Launch(WEB_APPS)));
+                        let mut body = vec![apps::grid(apps::with_web_apps(tiles, web_apps))];
                         body.extend(self.install_status(space_s));
                         body
                     }
@@ -201,9 +204,22 @@ impl<T: Tour> App<T> {
                     .into()
                 })
                 .collect(),
-            Body::Rows(rows) => rows.iter().map(|row| row_view(row, space_s)).collect(),
+            Body::Rows(rows) => rows.iter().map(|row| self.row(row, space_s)).collect(),
         };
         section(rows)
+    }
+
+    /// A row; the tiling one says whether tiling is on
+    fn row<'a>(&'a self, row: &'a Row, space_s: u16) -> Element<'a, Message> {
+        match &row.button {
+            Some((_, action @ Action::Try(Try::Tiling))) => settings::item_row(vec![
+                two_lines(title_line(tr(row.title)), tr(row.caption)),
+                action_button(if self.tiling { "Turn off" } else { "Turn on" }, action),
+            ])
+            .spacing(space_s)
+            .into(),
+            _ => row_view(row, space_s),
+        }
     }
 
     pub(super) fn origin_view<'a>(&'a self, space_s: u16) -> Element<'a, Message> {
@@ -751,18 +767,19 @@ impl<T: Tour> App<T> {
             action_button("Show me how", &Action::Launch(&[TOUR, "--belongings"])),
         ])
         .spacing(space_s);
-        let help = settings::item_row(vec![
-            row_icon("help-browser"),
-            two_lines(
-                text::heading(tr("Documentation")).into(),
-                tr("Updates, software, commands and tips"),
-            ),
-            widget::button::standard(tr("Open"))
-                .trailing_icon(widget::button::link::icon())
-                .on_press(Message::Run(Action::OpenUri(docs_url())))
-                .into(),
-        ])
-        .spacing(space_s);
+        // For the parents (administrators): the children's accounts and
+        // their limits
+        let parental = (system::is_admin() && Path::new(PARENTAL).is_file()).then(|| {
+            settings::item_row(vec![
+                row_icon("celenn-parental-controls"),
+                two_lines(
+                    text::heading(tr("Children use this computer?")).into(),
+                    tr("Parental controls: screen time, bedtime, filtered websites and the apps you allow."),
+                ),
+                action_button("Configure", &Action::Launch(&[PARENTAL])),
+            ])
+            .spacing(space_s)
+        });
         let mut column = widget::column::with_capacity(5).spacing(space_s);
         // An install that did not work, with "Try again"
         if let Some(card) = &self.install_card {
@@ -773,16 +790,28 @@ impl<T: Tour> App<T> {
         if !computer.is_empty() {
             column = column.push(section(computer));
         }
-        column
-            .push(settings::section().add(backups).add(belongings).add(help))
+        let mut things = settings::section().add(backups).add(belongings);
+        if let Some(parental) = parental {
+            things = things.add(parental);
+        }
+        // The documentation, as a link on the last line
+        let last_line = widget::row::with_capacity(2)
+            .spacing(space_s)
+            .align_y(Alignment::Center)
             .push(
                 text::caption(tr(
                     "This tour and the Keyboard shortcuts app stay in the app library.",
                 ))
-                .align_x(Alignment::Center)
-                .width(Length::Fill),
+                .wrapping(Wrapping::Word),
             )
-            .into()
+            .push(
+                widget::button::link(tr("Documentation"))
+                    .trailing_icon(true)
+                    .on_press(Message::Run(Action::OpenUri(docs_url()))),
+            )
+            .apply(widget::container)
+            .center_x(Length::Fill);
+        column.push(things).push(last_line).into()
     }
 
     /// The window a downloaded .exe, .msi, .deb or .rpm file opens

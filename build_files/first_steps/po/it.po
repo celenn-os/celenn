@@ -53,9 +53,6 @@ msgstr "Attiva o disattiva l’affiancamento"
 msgid "Documentation"
 msgstr "Documentazione"
 
-msgid "Updates, software, commands and tips"
-msgstr "Aggiornamenti, software, comandi e consigli"
-
 msgid "Open"
 msgstr "Apri"
 
@@ -554,12 +551,6 @@ msgstr "Esplora file → File"
 msgid "Super + E opens it, as on Windows"
 msgstr "Super + E lo apre, come su Windows"
 
-msgid "Office → LibreOffice"
-msgstr "Office → LibreOffice"
-
-msgid "It opens and saves Word, Excel and PowerPoint files"
-msgstr "Apre e salva file Word, Excel e PowerPoint"
-
 msgid "Same as on Windows"
 msgstr "Come su Windows"
 
@@ -592,12 +583,6 @@ msgstr "Mission Control → Super + W"
 
 msgid "Your windows and workspaces at a glance"
 msgstr "Finestre e spazi di lavoro a colpo d’occhio"
-
-msgid "System Settings → Settings"
-msgstr "Impostazioni di Sistema → Impostazioni"
-
-msgid "Everything in one place, Settings → Desktop for the look"
-msgstr "Tutto in un unico posto, Impostazioni → Desktop per l’aspetto"
 
 msgid "Chosen: {}"
 msgstr "Scelti: {}"
@@ -731,9 +716,6 @@ msgstr "Mostrami come"
 msgid "Your apps"
 msgstr "Le tue app"
 
-msgid "Every shortcut, tiling included: Super + F1."
-msgstr "Tutte le scorciatoie, compresa la disposizione a mosaico: Super + F1."
-
 msgid "What is done, and what is left for when you want."
 msgstr "Cosa è fatto, e cosa resta per quando vuoi."
 
@@ -748,9 +730,6 @@ msgstr "L’essenziale"
 
 msgid "What is different here, and your tools."
 msgstr "Cosa cambia qui, e i tuoi strumenti."
-
-msgid "Office, games, graphics and more: COSMIC Store, or Celenn OS Tools → Install apps."
-msgstr "Ufficio, giochi, grafica e altro: COSMIC Store, o Strumenti di Celenn OS → Installare app."
 
 msgid "From another Celenn OS computer"
 msgstr "Da un altro computer Celenn OS"
@@ -781,12 +760,6 @@ msgstr "Suite per l’ufficio"
 
 msgid "PDF files"
 msgstr "File PDF"
-
-msgid "Messaging and video calls"
-msgstr "Messaggi e videochiamate"
-
-msgid "Signal, Telegram, Element, Zoom…"
-msgstr "Signal, Telegram, Element, Zoom…"
 
 msgid "Your messaging apps are ready."
 msgstr "Le tue app di messaggistica sono pronte."
@@ -937,3 +910,63 @@ msgstr "TB"
 
 msgid "Quick menu"
 msgstr "Menu rapido"
+
+msgid "Email, chat and video calls"
+msgstr "Email, chat e videochiamate"
+
+msgid "Thunderbird, Signal, Telegram…"
+msgstr "Thunderbird, Signal, Telegram…"
+
+msgid "Evolution: for an Outlook or Exchange account from work, calendar included."
+msgstr "Evolution: per un account Outlook o Exchange di lavoro, calendario compreso."
+
+msgid "Browsers"
+msgstr "Browser"
+
+msgid "Chrome, Edge, Brave, Vivaldi…"
+msgstr "Chrome, Edge, Brave, Vivaldi…"
+
+msgid "Your browsers are ready."
+msgstr "I tuoi browser sono pronti."
+
+msgid "Links open in Firefox. To change that: Settings → Applications → Default applications."
+msgstr "I link si aprono in Firefox. Per cambiarlo: Impostazioni → Applicazioni → Applicazioni predefinite."
+
+msgid "Best known"
+msgstr "I più noti"
+
+msgid "Web apps"
+msgstr "App web"
+
+msgid "WhatsApp, Netflix, Gmail…"
+msgstr "WhatsApp, Netflix, Gmail…"
+
+msgid "Children use this computer?"
+msgstr "Dei bambini usano questo computer?"
+
+msgid "Parental controls: screen time, bedtime, filtered websites and the apps you allow."
+msgstr "Controllo parentale: tempo davanti allo schermo, ora di andare a letto, siti filtrati e le app che consenti."
+
+msgid "Configure"
+msgstr "Configura"
+
+msgid "Every shortcut: Super + F1."
+msgstr "Tutte le scorciatoie: Super + F1."
+
+msgid "Snap → tiling"
+msgstr "Ancoraggio finestre → mosaico"
+
+msgid "Split View → tiling"
+msgstr "Split View → mosaico"
+
+msgid "Super + Y puts your windows side by side, without overlap. Off to start with."
+msgstr "Super + Y affianca le finestre, senza sovrapposizioni. Disattivato all’inizio."
+
+msgid "Automatic tiling"
+msgstr "Mosaico automatico"
+
+msgid "Like i3 or Hyprland, with nothing to install: Super + Y. Off to start with."
+msgstr "Come i3 o Hyprland, senza installare nulla: Super + Y. Disattivato all’inizio."
+
+msgid "Automatic tiling: Super + Y. Every shortcut: Super + F1."
+msgstr "Mosaico automatico: Super + Y. Tutte le scorciatoie: Super + F1."

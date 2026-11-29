@@ -646,9 +646,6 @@ msgstr ""
 msgid "Messaging"
 msgstr ""
 
-msgid "Messaging and video calls"
-msgstr ""
-
 msgid "OBS Studio, Kdenlive, Audacity…"
 msgstr ""
 
@@ -674,9 +671,6 @@ msgid "School and science"
 msgstr ""
 
 msgid "Science"
-msgstr ""
-
-msgid "Signal, Telegram, Element, Zoom…"
 msgstr ""
 
 msgid "Sound"
@@ -1264,4 +1258,40 @@ msgid "Shift"
 msgstr ""
 
 msgid "Escape"
+msgstr ""
+
+msgid "Best known"
+msgstr ""
+
+msgid "Browsers"
+msgstr ""
+
+msgid "Chrome, Edge, Brave, Vivaldi…"
+msgstr ""
+
+msgid "Email, chat and video calls"
+msgstr ""
+
+msgid "Thunderbird, Signal, Telegram…"
+msgstr ""
+
+msgid "Evolution: for an Outlook or Exchange account from work, calendar included."
+msgstr ""
+
+msgid "Links open in Firefox. To change that: Settings → Applications → Default applications."
+msgstr ""
+
+msgid "Parental controls"
+msgstr ""
+
+msgid "Screen time, bedtime, websites and apps, for each child."
+msgstr ""
+
+msgid "Screen time, bedtime, websites"
+msgstr ""
+
+msgid "Ticked and grey: comes with Celenn OS."
+msgstr ""
+
+msgid "Your browsers are ready."
 msgstr ""

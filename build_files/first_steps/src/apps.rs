@@ -8,8 +8,9 @@
 // Flathub, for everyone, except the developer tools (Homebrew, devtools.rs).
 //
 // The order goes from everyday use to the more specialised: office,
-// messaging, passwords, then creating (graphics, videos), then games and
-// school, then development.
+// messaging, then the web apps tile (not a category: it opens the Web apps
+// tool of Celenn OS Tools) and the browsers, passwords, then creating
+// (graphics, videos), then games and school, then development.
 
 // (Each program uses its part)
 #![allow(dead_code)]
@@ -79,10 +80,18 @@ pub const CATEGORIES: &[Category] = &[
         done: "Your office apps are ready.",
     },
     Category {
-        title: "Messaging and video calls",
-        caption: "Signal, Telegram, Element, Zoom…",
+        title: "Email, chat and video calls",
+        caption: "Thunderbird, Signal, Telegram…",
         icon: "user-available-symbolic",
         groups: &[
+            (
+                "Email",
+                &[
+                    flatpak("Thunderbird", THUNDERBIRD_APP),
+                    flatpak("Evolution", "org.gnome.Evolution"),
+                    flatpak("Geary", "org.gnome.Geary"),
+                ],
+            ),
             (
                 "Messaging",
                 &[
@@ -93,9 +102,37 @@ pub const CATEGORIES: &[Category] = &[
             ),
             ("Video calls", &[flatpak("Zoom", "us.zoom.Zoom")]),
         ],
+        // (Thunderbird comes with Celenn OS: ticked and grey, KEPT)
         recommended: &["Signal"],
-        note: "",
+        note: "Evolution: for an Outlook or Exchange account from work, calendar included.",
         done: "Your messaging apps are ready.",
+    },
+    Category {
+        title: "Browsers",
+        caption: "Chrome, Edge, Brave, Vivaldi…",
+        icon: "applications-internet-symbolic",
+        groups: &[
+            (
+                "Best known",
+                &[
+                    flatpak("Firefox", FIREFOX_APP),
+                    flatpak("Chrome", "com.google.Chrome"),
+                    flatpak("Edge", "com.microsoft.Edge"),
+                ],
+            ),
+            (
+                "And also",
+                &[
+                    flatpak("Brave", "com.brave.Browser"),
+                    flatpak("Vivaldi", "com.vivaldi.Vivaldi"),
+                    flatpak("Chromium", "org.chromium.Chromium"),
+                ],
+            ),
+        ],
+        // Firefox comes with Celenn OS: ticked and grey (KEPT)
+        recommended: &["Firefox"],
+        note: "Links open in Firefox. To change that: Settings → Applications → Default applications.",
+        done: "Your browsers are ready.",
     },
     Category {
         title: "Passwords",
@@ -240,9 +277,48 @@ pub const CATEGORIES: &[Category] = &[
 
 /// The category of the developer tools: its apps are numbered as
 /// devtools::dev_tools()
-pub const DEVELOPMENT: usize = 7;
+pub const DEVELOPMENT: usize = 8;
 /// The password managers: Bitwarden's Firefox extension follows Bitwarden
-pub const PASSWORDS: usize = 2;
+pub const PASSWORDS: usize = 3;
+/// The browsers: Firefox first, already there
+pub const BROWSERS: usize = 2;
+
+/// Firefox's and Thunderbird's Flatpaks
+pub const FIREFOX_APP: &str = "org.mozilla.firefox";
+pub const THUNDERBIRD_APP: &str = "org.mozilla.thunderbird";
+
+/// Apps that come with Celenn OS (first-boot apps) and stay: once
+/// installed, their box stays ticked and grey in the lists of Tools too
+/// (the web apps run in Firefox), and they do not count as apps the person
+/// chose (the recommended ones are still ticked first, the tile still
+/// shows its usual caption)
+pub const KEPT: &[&str] = &[FIREFOX_APP, THUNDERBIRD_APP];
+
+/// Said under a list of Tools that has one of them (in more.rs's texts)
+pub const KEPT_NOTE: &str = "Ticked and grey: comes with Celenn OS.";
+
+/// Whether an app stays once installed (KEPT)
+pub fn kept(tool: &DevTool) -> bool {
+    matches!(tool.kind, ToolKind::Flatpak(app) if KEPT.contains(&app))
+}
+
+/// Some apps of a category (numbers of tools()) without the KEPT ones
+pub fn without_kept(category: &Category, apps: &BTreeSet<usize>) -> BTreeSet<usize> {
+    category
+        .tools()
+        .enumerate()
+        .filter(|(i, tool)| apps.contains(i) && !kept(tool))
+        .map(|(i, _)| i)
+        .collect()
+}
+
+/// The web apps tile: among the tiles of the categories, after the
+/// messaging apps (WhatsApp has no Linux app: its web app is the way), it
+/// opens the Web apps tool of Celenn OS Tools
+pub const WEB_APPS_AT: usize = 2;
+pub const WEB_APPS_TITLE: &str = "Web apps";
+pub const WEB_APPS_CAPTION: &str = "WhatsApp, Netflix, Gmail…";
+pub const WEB_APPS_ICON: &str = "web-browser-symbolic";
 
 /// Said under the developer tools while Homebrew is not there
 pub const NO_BREW: &str =
@@ -277,7 +353,13 @@ impl Category {
 
 /// Every text of the categories, for the translation checks
 pub fn texts() -> Vec<&'static str> {
-    let mut texts = vec!["Chosen: {}", "Installed: {}", NO_BREW];
+    let mut texts = vec![
+        "Chosen: {}",
+        "Installed: {}",
+        NO_BREW,
+        WEB_APPS_TITLE,
+        WEB_APPS_CAPTION,
+    ];
     for category in CATEGORIES {
         texts.extend([category.title, category.caption, category.done]);
         texts.extend(Some(category.note).filter(|note| !note.is_empty()));
@@ -289,17 +371,19 @@ pub fn texts() -> Vec<&'static str> {
 }
 
 /// What a tile says under its title: the apps chosen, else the apps
-/// installed, else a few of its apps
+/// installed (not counting those that come with Celenn OS), else a few of
+/// its apps
 pub fn tile_caption(
     category: &Category,
     chosen: &BTreeSet<usize>,
     installed: &BTreeSet<usize>,
 ) -> String {
     let new: BTreeSet<usize> = chosen.difference(installed).copied().collect();
+    let installed = without_kept(category, installed);
     if !new.is_empty() {
         fill(tr("Chosen: {}"), &category.names(&new))
     } else if !installed.is_empty() {
-        fill(tr("Installed: {}"), &category.names(installed))
+        fill(tr("Installed: {}"), &category.names(&installed))
     } else {
         tr(category.caption).to_owned()
     }
@@ -312,18 +396,42 @@ pub fn tile<'a, M: Clone + 'static>(
     caption: String,
     on_press: Option<M>,
 ) -> Element<'a, M> {
+    any_tile(category.icon, category.title, caption, on_press)
+}
+
+/// The web apps tile, in the place WEB_APPS_AT among the categories' tiles
+pub fn with_web_apps<'a, M: Clone + 'static>(
+    mut tiles: Vec<Element<'a, M>>,
+    on_press: Option<M>,
+) -> Vec<Element<'a, M>> {
+    let tile = any_tile(
+        WEB_APPS_ICON,
+        WEB_APPS_TITLE,
+        tr(WEB_APPS_CAPTION).to_owned(),
+        on_press,
+    );
+    tiles.insert(WEB_APPS_AT.min(tiles.len()), tile);
+    tiles
+}
+
+fn any_tile<'a, M: Clone + 'static>(
+    icon: &'static str,
+    title: &'static str,
+    caption: String,
+    on_press: Option<M>,
+) -> Element<'a, M> {
     let cosmic::cosmic_theme::Spacing {
         space_s, space_m, ..
     } = theme::spacing();
     let lines = widget::column::with_capacity(2)
         .spacing(2)
-        .push(text::heading(tr(category.title)))
+        .push(text::heading(tr(title)))
         .push(dim_caption(caption).wrapping(Wrapping::Word))
         .width(Length::Fill);
     widget::row::with_capacity(3)
         .spacing(space_s)
         .align_y(Alignment::Center)
-        .push(widget::icon::from_name(category.icon).size(24))
+        .push(widget::icon::from_name(icon).size(24))
         .push(lines)
         .push(widget::icon::from_name("go-next-symbolic").size(16))
         // Aligned with the icons and buttons of the settings rows
@@ -445,6 +553,12 @@ mod tests {
                 .tools()
                 .any(|tool| tool.kind == ToolKind::Flatpak(BITWARDEN))
         );
+        // The browsers' list starts with Firefox, which stays
+        let firefox = CATEGORIES[BROWSERS].tools().next().unwrap();
+        assert!(kept(firefox));
+        assert_eq!(CATEGORIES[BROWSERS].recommended, &["Firefox"]);
+        // Thunderbird too, with the messaging apps
+        assert!(CATEGORIES[1].tools().any(kept));
         let mut apps = BTreeSet::new();
         for category in CATEGORIES {
             // Every recommended app is in its list

@@ -121,6 +121,16 @@ pub(super) struct Row {
     pub(super) button: Option<(&'static str, Action)>,
 }
 
+/// A row whose button turns tiling on or off (Try::Tiling; the view says
+/// "Turn off" once it is on)
+pub(super) fn tiling_row(title: &'static str, caption: &'static str) -> Row {
+    row_button(title, caption, "Turn on", Action::Try(Try::Tiling))
+}
+
+/// What tiling does, under the "→ tiling" rows of the bearings
+const TILING: &str =
+    "Super + Y puts your windows side by side, without overlap. Off to start with.";
+
 pub(super) const fn row(title: &'static str, caption: &'static str) -> Row {
     Row {
         title,
@@ -228,6 +238,10 @@ pub(super) fn install_url(step: &str) -> String {
 pub(super) const DISTROSHELF: &[&str] = &["flatpak", "run", "com.ranfdev.DistroShelf"];
 pub(super) const FLATSEAL: &[&str] = &["flatpak", "run", "com.github.tchx84.Flatseal"];
 pub(super) const FIREFOX: &[&str] = &["flatpak", "run", "org.mozilla.firefox"];
+/// The web apps tile of the apps page: Celenn OS Tools on Web apps
+pub(super) const WEB_APPS: &[&str] = &[TOOLS, "--tool", "web-apps"];
+/// The parents' row of the last page
+pub(super) const PARENTAL: &str = "/usr/libexec/celenn-parental-controls";
 pub(super) const THUNDERBIRD: &[&str] = &["flatpak", "run", "org.mozilla.thunderbird"];
 pub(super) const FIRMWARE: &[&str] = &["flatpak", "run", "org.gnome.Firmware"];
 
@@ -267,7 +281,17 @@ pub(super) fn linux_rows() -> Vec<Row> {
 /// nobody said where they come from)
 pub(super) fn bearings(origin: Origin) -> Page {
     let rows = match origin {
-        Origin::Linux => linux_rows(),
+        Origin::Linux => {
+            let mut rows = linux_rows();
+            rows.insert(
+                1,
+                tiling_row(
+                    "Automatic tiling",
+                    "Like i3 or Hyprland, with nothing to install: Super + Y. Off to start with.",
+                ),
+            );
+            rows
+        }
         Origin::Mac => vec![
             row(
                 "Command key → Ctrl, most of the time",
@@ -297,10 +321,7 @@ pub(super) fn bearings(origin: Origin) -> Page {
                 "Try",
                 Action::Try(Try::Workspaces),
             ),
-            row(
-                "System Settings → Settings",
-                "Everything in one place, Settings → Desktop for the look",
-            ),
+            tiling_row("Split View → tiling", TILING),
         ],
         Origin::Windows => vec![
             row_button(
@@ -327,10 +348,8 @@ pub(super) fn bearings(origin: Origin) -> Page {
                 "Try",
                 Action::Launch(&["cosmic-files"]),
             ),
-            row(
-                "Office → LibreOffice",
-                "It opens and saves Word, Excel and PowerPoint files",
-            ),
+            // (LibreOffice: on the apps page, with Word and Excel files)
+            tiling_row("Snap → tiling", TILING),
             row_button(
                 "Same as on Windows",
                 "Alt + Tab, Ctrl + C and Ctrl + V, Super + Shift + S for a screenshot, Ctrl + Shift + Esc for the task manager",
@@ -358,7 +377,7 @@ pub(super) fn bearings(origin: Origin) -> Page {
 }
 
 /// Under the bearings: where the other shortcuts are
-pub(super) const SHORTCUTS_NOTE: &str = "Every shortcut, tiling included: Super + F1.";
+pub(super) const SHORTCUTS_NOTE: &str = "Every shortcut: Super + F1.";
 
 /// The page of the experienced Linux user's tour: what is different here,
 /// then the developer tools and the password managers (Body::Essentials
@@ -366,9 +385,8 @@ pub(super) const SHORTCUTS_NOTE: &str = "Every shortcut, tiling included: Super 
 pub(super) fn essentials() -> Page {
     // No banner: the rows need the room
     Page {
-        note: Some(
-            "Office, games, graphics and more: COSMIC Store, or Celenn OS Tools → Install apps.",
-        ),
+        // (the apps: the COSMIC Store row)
+        note: Some("Automatic tiling: Super + Y. Every shortcut: Super + F1."),
         ..Page::new(
             "The essentials",
             Some("What is different here, and your tools."),
@@ -595,8 +613,10 @@ pub(super) const TEXTS: &[&str] = &[
     "Protect your files",
     "Plug in a USB drive and turn on automatic backups: Déjà Dup keeps a copy of your home folder.",
     "Set up backups",
+    "Children use this computer?",
+    "Parental controls: screen time, bedtime, filtered websites and the apps you allow.",
+    "Configure",
     "Documentation",
-    "Updates, software, commands and tips",
     "This tour and the Keyboard shortcuts app stay in the app library.",
     // Files that do not install here
     "“{}” does not install here",

@@ -53,9 +53,6 @@ msgstr "Kacheln ein- oder ausschalten"
 msgid "Documentation"
 msgstr "Dokumentation"
 
-msgid "Updates, software, commands and tips"
-msgstr "Updates, Software, Befehle und Tipps"
-
 msgid "Open"
 msgstr "Öffnen"
 
@@ -554,12 +551,6 @@ msgstr "Datei-Explorer → Dateien"
 msgid "Super + E opens it, as on Windows"
 msgstr "Super + E öffnet ihn, wie unter Windows"
 
-msgid "Office → LibreOffice"
-msgstr "Office → LibreOffice"
-
-msgid "It opens and saves Word, Excel and PowerPoint files"
-msgstr "Es öffnet und speichert Word-, Excel- und PowerPoint-Dateien"
-
 msgid "Same as on Windows"
 msgstr "Wie unter Windows"
 
@@ -592,12 +583,6 @@ msgstr "Mission Control → Super + W"
 
 msgid "Your windows and workspaces at a glance"
 msgstr "Ihre Fenster und Arbeitsflächen auf einen Blick"
-
-msgid "System Settings → Settings"
-msgstr "Systemeinstellungen → Einstellungen"
-
-msgid "Everything in one place, Settings → Desktop for the look"
-msgstr "Alles an einem Ort, Einstellungen → Arbeitsfläche für das Aussehen"
 
 msgid "Chosen: {}"
 msgstr "Ausgewählt: {}"
@@ -731,9 +716,6 @@ msgstr "Zeig mir, wie"
 msgid "Your apps"
 msgstr "Ihre Apps"
 
-msgid "Every shortcut, tiling included: Super + F1."
-msgstr "Alle Tastenkürzel, auch für die Kachelung: Super + F1."
-
 msgid "What is done, and what is left for when you want."
 msgstr "Was erledigt ist, und was bleibt, wann immer Sie möchten."
 
@@ -748,9 +730,6 @@ msgstr "Das Wichtigste"
 
 msgid "What is different here, and your tools."
 msgstr "Was hier anders ist, und Ihre Werkzeuge."
-
-msgid "Office, games, graphics and more: COSMIC Store, or Celenn OS Tools → Install apps."
-msgstr "Büro, Spiele, Grafik und mehr: COSMIC Store oder Celenn OS Werkzeuge → Apps installieren."
 
 msgid "From another Celenn OS computer"
 msgstr "Von einem anderen Celenn-OS-Computer"
@@ -781,12 +760,6 @@ msgstr "Office-Pakete"
 
 msgid "PDF files"
 msgstr "PDF-Dateien"
-
-msgid "Messaging and video calls"
-msgstr "Nachrichten und Videoanrufe"
-
-msgid "Signal, Telegram, Element, Zoom…"
-msgstr "Signal, Telegram, Element, Zoom…"
 
 msgid "Your messaging apps are ready."
 msgstr "Ihre Nachrichten-Apps sind bereit."
@@ -937,3 +910,63 @@ msgstr "TB"
 
 msgid "Quick menu"
 msgstr "Schnellmenü"
+
+msgid "Email, chat and video calls"
+msgstr "E-Mail, Chat und Videoanrufe"
+
+msgid "Thunderbird, Signal, Telegram…"
+msgstr "Thunderbird, Signal, Telegram…"
+
+msgid "Evolution: for an Outlook or Exchange account from work, calendar included."
+msgstr "Evolution: für ein Outlook- oder Exchange-Konto der Arbeit, mit Kalender."
+
+msgid "Browsers"
+msgstr "Browser"
+
+msgid "Chrome, Edge, Brave, Vivaldi…"
+msgstr "Chrome, Edge, Brave, Vivaldi…"
+
+msgid "Your browsers are ready."
+msgstr "Ihre Browser sind bereit."
+
+msgid "Links open in Firefox. To change that: Settings → Applications → Default applications."
+msgstr "Links öffnen sich in Firefox. Ändern: Einstellungen → Anwendungen → Standardanwendungen."
+
+msgid "Best known"
+msgstr "Die bekanntesten"
+
+msgid "Web apps"
+msgstr "Web-Apps"
+
+msgid "WhatsApp, Netflix, Gmail…"
+msgstr "WhatsApp, Netflix, Gmail…"
+
+msgid "Children use this computer?"
+msgstr "Nutzen Kinder diesen Computer?"
+
+msgid "Parental controls: screen time, bedtime, filtered websites and the apps you allow."
+msgstr "Jugendschutz: Bildschirmzeit, Schlafenszeit, gefilterte Websites und die Apps, die Sie erlauben."
+
+msgid "Configure"
+msgstr "Einrichten"
+
+msgid "Every shortcut: Super + F1."
+msgstr "Alle Tastenkürzel: Super + F1."
+
+msgid "Snap → tiling"
+msgstr "Fenster andocken → Kachelung"
+
+msgid "Split View → tiling"
+msgstr "Split View → Kachelung"
+
+msgid "Super + Y puts your windows side by side, without overlap. Off to start with."
+msgstr "Super + Y ordnet Ihre Fenster nebeneinander an, ohne Überlappung. Anfangs aus."
+
+msgid "Automatic tiling"
+msgstr "Automatische Kachelung"
+
+msgid "Like i3 or Hyprland, with nothing to install: Super + Y. Off to start with."
+msgstr "Wie i3 oder Hyprland, ohne etwas zu installieren: Super + Y. Anfangs aus."
+
+msgid "Automatic tiling: Super + Y. Every shortcut: Super + F1."
+msgstr "Automatische Kachelung: Super + Y. Alle Tastenkürzel: Super + F1."
