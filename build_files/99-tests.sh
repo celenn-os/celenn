@@ -185,16 +185,20 @@ done
 # Floating top panel (gap from the screen edge, as COSMIC Settings' "Gap"
 # toggle sets it), not extended to the screen edges, second step of the
 # "Size" slider (S; COSMIC's default is XS, the first step), hidden when a
-# window overlaps it, as the "Automatically hide panel" toggle sets it
+# window overlaps it, as the "Automatically hide panel" toggle sets it: both
+# keys, since a panel that keeps its exclusive zone (COSMIC's default) keeps
+# windows off it and so never hides
 PANEL=/usr/share/cosmic/com.system76.CosmicPanel.Panel/v1
 grep -qx true "${PANEL}/anchor_gap"
 grep -qx 4 "${PANEL}/margin"
 grep -qx false "${PANEL}/expand_to_edges"
 grep -qx S "${PANEL}/size"
 grep -qx OnOverlap "${PANEL}/autohide"
+grep -qx false "${PANEL}/exclusive_zone"
 # Dock hidden when a window overlaps it, as COSMIC Settings' "Automatically
-# hide dock" toggle sets it
+# hide dock" toggle sets it (both keys, as for the top panel)
 grep -qx OnOverlap /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/autohide
+grep -qx false /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/exclusive_zone
 # Larger dock: the step below the largest of COSMIC Settings' dock "Size"
 # slider (L, 48 px app icons; COSMIC's default is M, the middle step)
 grep -qx L /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size

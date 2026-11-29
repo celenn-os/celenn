@@ -68,19 +68,30 @@ pub fn dock_always_visible() -> bool {
     std::fs::read_to_string(setting(DOCK, "autohide")).is_ok_and(|value| value.trim() == "Never")
 }
 
+/// Writes both keys COSMIC Settings' toggle writes: a dock that keeps its
+/// exclusive zone keeps windows off it, so it never hides.
 #[allow(dead_code)]
 pub fn set_dock_always_visible(visible: bool) -> bool {
-    let path = setting(DOCK, "autohide");
-    let tmp = path.with_file_name(".autohide.tmp");
-    let result = path
-        .parent()
-        .map_or(Ok(()), std::fs::create_dir_all)
-        .and_then(|()| std::fs::write(&tmp, if visible { "Never" } else { "OnOverlap" }))
-        .and_then(|()| std::fs::rename(&tmp, &path));
-    if let Err(error) = &result {
-        eprintln!("{}: {error}", path.display());
+    let values = if visible {
+        [("autohide", "Never"), ("exclusive_zone", "true")]
+    } else {
+        [("autohide", "OnOverlap"), ("exclusive_zone", "false")]
+    };
+    let mut ok = true;
+    for (key, value) in values {
+        let path = setting(DOCK, key);
+        let tmp = path.with_file_name(format!(".{key}.tmp"));
+        let result = path
+            .parent()
+            .map_or(Ok(()), std::fs::create_dir_all)
+            .and_then(|()| std::fs::write(&tmp, value))
+            .and_then(|()| std::fs::rename(&tmp, &path));
+        if let Err(error) = &result {
+            eprintln!("{}: {error}", path.display());
+            ok = false;
+        }
     }
-    result.is_ok()
+    ok
 }
 
 /// Whether the desktop has one bar at the bottom (no dock)
