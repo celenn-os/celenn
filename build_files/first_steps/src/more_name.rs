@@ -20,8 +20,9 @@ use cosmic::iced::{Alignment, Background, Border, Color, Length};
 use cosmic::widget::{self, settings, text};
 use cosmic::{Element, theme};
 
-/// The longest name: one label of a hostname
-const MAX_LENGTH: usize = 63;
+/// The longest name, well under the 63 characters of a hostname: it shows
+/// whole in its box and in the lists of other devices
+const MAX_LENGTH: usize = 30;
 
 /// The width of the name's box and of the field
 const FIELD_WIDTH: f32 = 260.0;
@@ -33,6 +34,7 @@ pub const TEXTS: &[&str] = &[
     "Type its new name.",
     "It will be called {}.",
     "It will be called {}: no spaces or accents, for the network.",
+    "It will be called {}: no spaces or accents, 30 characters at most.",
     "Use at least one letter or digit.",
 ];
 
@@ -114,10 +116,15 @@ fn plain(c: char) -> Option<&'static str> {
 
 /// The name saved for the one typed: its letters without their accents
 /// and its digits, a dash for each run of anything else (spaces,
-/// punctuation, other alphabets), apostrophes left out, at most 63
+/// punctuation, other alphabets), apostrophes left out, at most 30
 /// characters: "Léa's laptop" gives "Leas-laptop". Empty when nothing is
 /// left. What systemd and COSMIC Settings accept as a name, with no dot.
 pub fn network_name(typed: &str) -> String {
+    shorten(&full_name(typed))
+}
+
+/// The same at any length
+fn full_name(typed: &str) -> String {
     let mut name = String::new();
     let mut dash = false;
     for c in typed.chars() {
@@ -138,8 +145,23 @@ pub fn network_name(typed: &str) -> String {
         dash = false;
         name.push_str(letters);
     }
-    name.truncate(MAX_LENGTH);
-    name.trim_end_matches('-').to_owned()
+    name
+}
+
+/// At most MAX_LENGTH characters, cut after a word when the name is long
+/// enough not to lose most of it: "Portable-de-Lea-bureau-du-deuxieme"
+/// gives "Portable-de-Lea-bureau-du"
+fn shorten(name: &str) -> String {
+    // (letters without accents, digits and dashes: one byte each)
+    let Some(cut) = name.get(..MAX_LENGTH) else {
+        return name.to_owned();
+    };
+    let cut = match cut.rsplit_once('-') {
+        _ if name[MAX_LENGTH..].starts_with('-') => cut,
+        Some((words, _)) if words.len() >= MAX_LENGTH / 2 => words,
+        _ => cut,
+    };
+    cut.trim_end_matches('-').to_owned()
 }
 
 /// The computer's name as the system uses it now
@@ -221,11 +243,17 @@ impl Page {
                 rename,
             );
         };
-        let name = network_name(typed);
+        let full = full_name(typed);
+        let name = shorten(&full);
         let note = if typed.trim().is_empty() {
             tr("Type its new name.").to_owned()
         } else if name.is_empty() {
             tr("Use at least one letter or digit.").to_owned()
+        } else if name.len() < full.len() {
+            fill(
+                tr("It will be called {}: no spaces or accents, 30 characters at most."),
+                &name,
+            )
         } else if name == typed.trim() {
             fill(tr("It will be called {}."), &name)
         } else {
@@ -343,10 +371,36 @@ mod tests {
         ] {
             assert_eq!(network_name(typed), name, "{typed}");
         }
-        // 63 characters at most, never ending with a dash
-        let long = network_name(&format!("{} b", "a".repeat(62)));
-        assert_eq!(long, "a".repeat(62));
-        assert_eq!(network_name(&"é".repeat(100)).len(), 63);
+        // 30 characters at most, after a word when one ends late enough,
+        // never ending with a dash
+        for (typed, name) in [
+            (
+                "Portable de Léa, bureau du deuxième étage",
+                "Portable-de-Lea-bureau-du",
+            ),
+            (
+                "Bureau de Jean-Baptiste au grenier",
+                "Bureau-de-Jean-Baptiste-au",
+            ),
+            (
+                "abcdefghijklmnopqrstuvwxyzabcd efg",
+                "abcdefghijklmnopqrstuvwxyzabcd",
+            ),
+            (
+                "PC abcdefghijklmnopqrstuvwxyzabcdefg",
+                "PC-abcdefghijklmnopqrstuvwxyza",
+            ),
+        ] {
+            assert_eq!(network_name(typed), name, "{typed}");
+        }
+        assert_eq!(network_name(&"é".repeat(100)).len(), 30);
+        // The text that says so gives the same length
+        assert!(
+            super::TEXTS
+                .iter()
+                .any(|text| text.contains("30 characters"))
+        );
+        assert_eq!(super::MAX_LENGTH, 30);
     }
 
     /// What the helper accepts (celenn-tools-helper hostname)
@@ -355,7 +409,7 @@ mod tests {
         for typed in ["Portable de Léa", "-x-", "a b c", "Ça va ?", "Ünïcödé 2"] {
             let name = network_name(typed);
             assert!(!name.starts_with('-') && !name.ends_with('-'), "{name}");
-            assert!(name.len() <= 63, "{name}");
+            assert!(name.len() <= super::MAX_LENGTH, "{name}");
             assert!(
                 name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-'),
                 "{name}"
