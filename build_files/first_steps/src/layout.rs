@@ -4,9 +4,9 @@
 //
 //   - Panel and dock: Celenn OS's default (the system defaults in
 //     /usr/share/cosmic), close to the Mac.
-//   - One bar at the bottom: the bar holds the app library and launcher on
-//     the left, the open windows, then the status icons and the clock on the
-//     right; no dock. Close to Windows.
+//   - One bar at the bottom: the bar holds the app library, launcher and
+//     workspaces buttons on the left, the open windows, then the status
+//     icons and the clock on the right; no dock. Close to Windows.
 //
 // Only the panel's place, its width, whether it hides, its applets and
 // whether the dock exists are written to the person's settings
@@ -20,11 +20,13 @@ const PANEL: &str = "com.system76.CosmicPanel.Panel";
 const DOCK: &str = "com.system76.CosmicPanel.Dock";
 
 /// The bottom bar's applets: those of COSMIC's own "Bottom panel" layout
-/// (cosmic-initial-setup res/layouts/bottom-panel)
+/// (cosmic-initial-setup res/layouts/bottom-panel), the app library, the
+/// launcher and the workspaces buttons in the order of the top panel's
+/// (20-cosmic.sh): the app library first, like a Start button
 const BOTTOM_WINGS: &str = r#"Some(([
+    "com.system76.CosmicPanelAppButton",
     "com.system76.CosmicPanelLauncherButton",
     "com.system76.CosmicPanelWorkspacesButton",
-    "com.system76.CosmicPanelAppButton",
     "com.system76.CosmicAppList",
     "com.system76.CosmicAppletMinimize",
 ], [
