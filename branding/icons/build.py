@@ -64,10 +64,6 @@ GLYPHS = {
     "home": stroke("M-9 0l9-8 9 8M-6 -2v10h12v-10") + fill("M-2 8v-5h4v5z"),
     "templates": stroke("M-8 -9h16v18h-16z") + stroke("M-4 -4h8M-4 0h8M-4 4h4", 1.8),
     "publicshare": dot(-6, 0, 3) + dot(6, -6, 3) + dot(6, 6, 3) + stroke("M-6 0l12-6M-6 0l12 6", 2),
-    # A briefcase: projects of every kind, not only code
-    "projects": stroke("M-8 -4.5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-16a2 2 0 0 1-2-2v-10a2 2 0 0 1 2-2z")
-    + stroke("M-4 -4.5v-2.5a1.5 1.5 0 0 1 1.5-1.5h5a1.5 1.5 0 0 1 1.5 1.5v2.5")
-    + stroke("M-10 1.5h7.5M2.5 1.5H10", 2) + fill("M-2.2 -0.6h4.4v4.2h-4.4z"),
     # A gamepad
     "games": stroke("M-6.5 -6h13a5 5 0 0 1 4.9 4.1l1.3 7.2a3 3 0 0 1-5.1 2.6L4.5 4.5h-9l-3.1 3.4"
                     "a3 3 0 0 1-5.1-2.6l1.3-7.2A5 5 0 0 1-6.5 -6z", 2.1)
@@ -169,7 +165,7 @@ PLACES = {
     "default-folder-games": "games",
     # Tela has no icon for the Projects folder (xdg-user-dirs): our own name,
     # which COSMIC Files asks for (build_files/filemanager/patch.py)
-    "folder-projects": "projects",
+    "folder-projects": "code",
     "default-folder-recent": "recent",
     "default-user-desktop": "desktop",
     "default-user-home": "home",
