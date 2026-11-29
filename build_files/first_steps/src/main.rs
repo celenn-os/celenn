@@ -1032,10 +1032,15 @@ impl<T: Tour> Application for App<T> {
         } else {
             Element::from(widget::button::link(tr(close_label)).on_press(Message::Exit))
         };
+        // Between them, what installs (where the pages started it)
         let mut button_row = widget::row::with_capacity(4)
             .spacing(space_xxs)
+            .align_y(Alignment::Center)
             .push(close_button)
-            .push(widget::space::horizontal());
+            .push(
+                self.footer_progress(&page.body)
+                    .unwrap_or_else(|| widget::space::horizontal().into()),
+            );
         if let Some(page_i) = self.page_i.checked_sub(1) {
             button_row = button_row
                 .push(widget::button::standard(tr("Back")).on_press(Message::PageOpen(page_i)));
