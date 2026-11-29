@@ -64,6 +64,10 @@ GLYPHS = {
     "home": stroke("M-9 0l9-8 9 8M-6 -2v10h12v-10") + fill("M-2 8v-5h4v5z"),
     "templates": stroke("M-8 -9h16v18h-16z") + stroke("M-4 -4h8M-4 0h8M-4 4h4", 1.8),
     "publicshare": dot(-6, 0, 3) + dot(6, -6, 3) + dot(6, 6, 3) + stroke("M-6 0l12-6M-6 0l12 6", 2),
+    # A gamepad
+    "games": stroke("M-6.5 -6h13a5 5 0 0 1 4.9 4.1l1.3 7.2a3 3 0 0 1-5.1 2.6L4.5 4.5h-9l-3.1 3.4"
+                    "a3 3 0 0 1-5.1-2.6l1.3-7.2A5 5 0 0 1-6.5 -6z", 2.1)
+    + stroke("M-6 -2.5v5M-8.5 0h5", 2) + dot(5, -2, 1.5) + dot(7.6, 0.8, 1.5),
     "network": stroke("M0 -9a9 9 0 1 0 0.01 0z")
     + stroke("M-9 0h18M0 -9c-4 4-4 14 0 18M0 -9c4 4 4 14 0 18", 1.8),
     "recent": stroke("M0 -9a9 9 0 1 0 0.01 0z") + stroke("M0 -5v5l4 3"),
@@ -158,6 +162,10 @@ PLACES = {
     "default-folder-video": "videos",
     "default-folder-templates": "templates",
     "default-folder-publicshare": "publicshare",
+    "default-folder-games": "games",
+    # Tela has no icon for the Projects folder (xdg-user-dirs): our own name,
+    # which COSMIC Files asks for (build_files/filemanager/patch.py)
+    "folder-projects": "code",
     "default-folder-recent": "recent",
     "default-user-desktop": "desktop",
     "default-user-home": "home",

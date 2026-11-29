@@ -474,6 +474,13 @@ command -v fusermount >/dev/null
 command -v fusermount3 >/dev/null
 systemctl --global is-enabled celenn-appimage-update.timer
 systemctl --global is-enabled celenn-housekeeping.timer
+# The Games folder, made at login, and the icons Files shows for it and for
+# Projects (the patched Files reads both from user-dirs.dirs)
+test -x /usr/libexec/celenn-games-folder
+systemctl --global is-enabled celenn-games-folder.service
+test -s /usr/share/icons/celenn/layer/places/folder-projects.svg
+test -e /usr/share/icons/celenn/layer/places/folder-games.svg
+grep -q XDG_GAMES_DIR /usr/bin/cosmic-files
 # Its warning and the Maintenance page's "Empty" (gio trash --empty)
 command -v notify-send >/dev/null
 command -v gio >/dev/null

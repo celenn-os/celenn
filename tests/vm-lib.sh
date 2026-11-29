@@ -420,6 +420,11 @@ desktop_tour() {
     # automatic backups at login (a Flatpak could not, see 30-packages.sh)
     wait_for 30 "pgrep -u ${DEMO_USER} -f deja-dup-monitor" \
         || desktop_problem "the Déjà Dup backup monitor did not start at login"
+    # The Games folder (celenn-games-folder.service), next to the folders of
+    # xdg-user-dirs; English here, the test system has no language set
+    wait_for 30 "grep -qx 'XDG_GAMES_DIR=\"\$HOME/Games\"' /home/${DEMO_USER}/.config/user-dirs.dirs \
+            && test -d /home/${DEMO_USER}/Games" \
+        || desktop_problem "the Games folder was not made at login"
 
     screenshot "${SHOTS}/03-desktop"
     dock_checks
