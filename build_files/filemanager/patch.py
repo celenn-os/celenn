@@ -9,7 +9,11 @@ every Fedora Atomic system, $HOME is /home/<user> while /home is a link to
 /var/home: the folders are shown as /var/home/<user>/Documents, never found in
 the table, and all get the plain folder icon.
 
-The patch also puts the canonical path of each user folder in the table.
+The patch also puts the canonical path of each user folder in the table,
+and two folders the table does not know: Projects (xdg-user-dirs, its
+XDG_PROJECTS_DIR) and Games (made by /usr/libexec/celenn-games-folder, its
+XDG_GAMES_DIR), read from the user's user-dirs.dirs, with the icons of the
+Celenn OS icon theme (branding/icons/build.py).
 Each replacement must match exactly once, so the build fails loudly when a
 new upstream version changes this code. Usage: patch.py <source dir>
 """
@@ -41,7 +45,39 @@ replace(
     special_dirs
 });
 """,
-    """        special_dirs.insert(dir, "user-home");
+    r"""        special_dirs.insert(dir, "user-home");
+    }
+    // Celenn OS: the Projects and Games folders, which the dirs crate does
+    // not know, from user-dirs.dirs (lines like XDG_GAMES_DIR="$HOME/Games",
+    // the path shell-escaped). A folder set to the home itself means none.
+    if let (Some(config), Some(home)) = (dirs::config_dir(), dirs::home_dir()) {
+        let text = fs::read_to_string(config.join("user-dirs.dirs")).unwrap_or_default();
+        for (key, icon) in [
+            ("XDG_PROJECTS_DIR=", "folder-projects"),
+            ("XDG_GAMES_DIR=", "folder-games"),
+        ] {
+            let Some(value) = text.lines().find_map(|line| line.trim().strip_prefix(key)) else {
+                continue;
+            };
+            let value = value.trim();
+            let Some(value) = value.strip_prefix('"').and_then(|v| v.strip_suffix('"')) else {
+                continue;
+            };
+            let (base, rest) = match value.strip_prefix("$HOME") {
+                Some(rest) => (home.clone(), rest),
+                None if value.starts_with('/') => (PathBuf::from("/"), value),
+                None => continue,
+            };
+            let mut unescaped = String::new();
+            let mut chars = rest.chars();
+            while let Some(c) = chars.next() {
+                unescaped.push(if c == '\\' { chars.next().unwrap_or(c) } else { c });
+            }
+            let dir = base.join(unescaped.trim_start_matches('/'));
+            if dir != home {
+                special_dirs.insert(dir, icon);
+            }
+        }
     }
     // Celenn OS: locations are opened by their canonical path (/home is a
     // link to /var/home on Fedora Atomic systems), so find them by it too

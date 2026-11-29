@@ -60,6 +60,10 @@ systemctl --global enable celenn-appimage-update.timer
 # disk is almost full (Celenn OS Tools turns both off)
 systemctl --global enable celenn-housekeeping.timer
 
+# A Games folder in each home, in the user's language, like Documents or
+# Projects (/usr/libexec/celenn-games-folder)
+systemctl --global enable celenn-games-folder.service
+
 # LocalSend (a first-boot app; the tour's "Send without a cable") finds
 # phones on the same network and receives their files on port 53317, which
 # the default zone (public) closes. The port only answers while LocalSend is

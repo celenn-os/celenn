@@ -162,7 +162,9 @@ The `Celenn OS` icon theme is Tela circle, recolored with the accent
 
 - folders, home, desktop, network and trash (`build_files/icon_theme/layer/places/`):
   a whole folder in the logo blues (back panel with its tab, a sheet of paper,
-  a lighter front panel) with a white symbol
+  a lighter front panel) with a white symbol. The Projects folder (a briefcase)
+  and the Games folder (a gamepad) have one too: COSMIC Files finds them in
+  user-dirs.dirs (`build_files/filemanager/patch.py`)
 - common file types (`build_files/icon_theme/layer/mimetypes/`): a light page
   whose symbol and folded corner take the color of the type (documents blue,
   spreadsheets green, archives amber...). Language-specific icons (Python,
