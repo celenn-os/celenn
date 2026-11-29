@@ -170,11 +170,10 @@ fn all_texts() -> Vec<&'static str> {
             texts.extend(page.note);
             texts.extend(page.button_after.map(|(label, _)| label));
             match page.body {
-                Body::Features(rows) => {
-                    texts.extend(
-                        rows.into_iter()
-                            .flat_map(|(title, subtitle)| [title, subtitle]),
-                    );
+                Body::Highlights(highlights) => {
+                    for highlight in highlights {
+                        texts.extend([highlight.title, highlight.caption]);
+                    }
                 }
                 Body::Rows(rows) | Body::Essentials(rows) => {
                     for row in rows {
@@ -1194,6 +1193,15 @@ fn run(action: &Action) {
 #[cfg(test)]
 mod tests {
     use super::tour_keys::{Piece, pieces};
+
+    /// The live tour's "What you get" cards fill both columns, and no more
+    /// rows than the window holds without scrolling (five)
+    #[test]
+    fn highlights_fill_two_columns() {
+        let cards = super::HIGHLIGHTS.len();
+        assert_eq!(cards % 2, 0, "{cards} cards leave a hole");
+        assert!(cards <= 10, "{cards} cards do not fit without scrolling");
+    }
 
     #[test]
     fn key_combinations() {

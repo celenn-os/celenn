@@ -152,6 +152,78 @@ pub(super) fn row_button(
     }
 }
 
+/// A card of the live tour's "What you get" page: a color icon of the
+/// Celenn OS icon theme, a title and a caption (key combinations show as
+/// keys)
+pub(super) struct Highlight {
+    pub(super) icon: &'static str,
+    pub(super) title: &'static str,
+    pub(super) caption: &'static str,
+}
+
+const fn highlight(icon: &'static str, title: &'static str, caption: &'static str) -> Highlight {
+    Highlight {
+        icon,
+        title,
+        caption,
+    }
+}
+
+/// What Celenn OS offers, two by two: the family first, then the apps,
+/// the everyday comfort and those who know Linux
+pub(super) const HIGHLIGHTS: &[Highlight] = &[
+    highlight(
+        "celenn-update",
+        "Automatic updates",
+        "Applied at the next restart. Going back takes one click.",
+    ),
+    highlight(
+        "celenn-parental-controls",
+        "Parental controls",
+        "Screen time, bedtime, a family web filter and the apps you allow.",
+    ),
+    highlight(
+        "celenn-welcome",
+        "A guided tour",
+        "Theme, everyday apps and your bearings from Windows or Mac.",
+    ),
+    highlight(
+        "celenn-tools",
+        "Celenn OS Tools",
+        "Backups, printers, changing computers… all without a terminal.",
+    ),
+    highlight(
+        "com.system76.CosmicStore",
+        "Thousands of apps",
+        "Firefox, Thunderbird and more are installed. COSMIC Store has the rest.",
+    ),
+    highlight(
+        "webapp-manager",
+        "Web apps",
+        "WhatsApp, Netflix, Gmail… in their own window, like an app.",
+    ),
+    highlight(
+        "org.mozilla.firefox",
+        "Firefox protects your privacy",
+        "Ad blocker built in, no telemetry, secure connections.",
+    ),
+    highlight(
+        "steam",
+        "Games",
+        "Steam and Heroic in one click. Most Windows games run through Proton.",
+    ),
+    highlight(
+        "cs-tiling",
+        "Tiled windows",
+        "Super + Y puts them side by side.",
+    ),
+    highlight(
+        "org.gnome.Terminal",
+        "For Linux users",
+        "Homebrew, Distrobox and ujust, without touching the system.",
+    ),
+];
+
 /// What a page shows under its description
 pub(super) enum Body {
     /// The welcome illustration (HERO, or the logo when it is missing),
@@ -171,8 +243,8 @@ pub(super) enum Body {
     Try,
     /// What was done, what the computer needs, backups and help
     Ready,
-    /// Title and subtitle rows, without action
-    Features(Vec<(&'static str, &'static str)>),
+    /// What Celenn OS offers, as cards with a color icon (live tour)
+    Highlights(&'static [Highlight]),
     /// Title and subtitle rows, some with a button
     Rows(Vec<Row>),
     /// Live session: what this computer has, checked (readiness.rs)
@@ -497,24 +569,7 @@ pub(super) fn pages(mode: &Mode, origin: Option<Origin>, experienced: bool) -> V
                 ),
                 Body::Readiness,
             ),
-            Page::new(
-                "What you get",
-                None,
-                Body::Features(vec![
-                    (
-                        "Automatic updates",
-                        "The whole system updates in the background and applies at the next restart. If something goes wrong, boot the previous version.",
-                    ),
-                    (
-                        "Apps from Flathub and COSMIC",
-                        "Install apps with COSMIC Store, from Flathub and the COSMIC repository. They run sandboxed and update on their own.",
-                    ),
-                    (
-                        "Ready for the terminal",
-                        "Homebrew for command line tools, distrobox for other distributions, and ujust for common tasks.",
-                    ),
-                ]),
-            ),
+            Page::new("What you get", None, Body::Highlights(HIGHLIGHTS)),
             Page::new(
                 "Ready to install?",
                 Some(
