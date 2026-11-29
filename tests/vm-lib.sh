@@ -957,7 +957,8 @@ EOF_COLOR
 
 # Web apps' Another site, as a person fills it in: an address typed into its
 # box, then one copied from Firefox's address bar and pasted with Ctrl+V,
-# then with the box's right-click menu, then typed again. Each time it must
+# then with the box's right-click menu, then copied from the box itself and
+# pasted back, then typed again. Each time it must
 # show there and turn Add on (in a virtual machine, an address typed or
 # pasted there once vanished, Add stayed off, and the box took no more
 # keys). The box and Add are found from the top left corner of the Tools
@@ -966,6 +967,7 @@ EOF_COLOR
 WEB_APPS_FIELD=(740 516)
 WEB_APPS_ADD=(865 508)
 WEB_APPS_MENU_PASTE=(35 91)
+WEB_APPS_WAYLAND_LOG=/tmp/celenn-tools-wayland.log
 
 # active_window_corner <screenshot>
 #   The top left corner of the active window, as "x y": where its accent
@@ -1041,12 +1043,24 @@ web_apps_address_checks() {
         sleep 1
         monitor "sendkey ctrl-c"
         sleep 1
+        # (Firefox then: its address selected, and its window active)
+        screenshot "${SHOTS}/06-tools-web-apps-firefox"
+        for shot in "${OUT}/${SHOTS}/06-tools-web-apps-firefox.png" "${OUT}/${SHOTS}/06-tools-web-apps-firefox.ppm"; do
+            [[ -s "${shot}" ]] && break
+        done
+        if active_window_corner "${shot}" >/dev/null 2>&1; then
+            echo "Web apps: Firefox's window is active when its address is copied"
+        else
+            echo "Web apps: Firefox's window is not active when its address is copied"
+        fi
     else
         warn "could not start Firefox to copy an address"
     fi
 
-    if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_TOOLS_PREVIEW=offline \
-            setsid -f /usr/libexec/celenn-tools --tool web-apps >/dev/null 2>&1 </dev/null"; then
+    # (with what it says to COSMIC and hears from it about the clipboard, for
+    # a failure below)
+    if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_TOOLS_PREVIEW=offline WAYLAND_DEBUG=1 \
+            setsid -f /usr/libexec/celenn-tools --tool web-apps >/dev/null 2>${WEB_APPS_WAYLAND_LOG} </dev/null"; then
         desktop_problem "Web apps: could not open the page"
         return 0
     fi
@@ -1090,6 +1104,18 @@ web_apps_address_checks() {
         pointer "${field[@]}"
         wa_check 06-tools-web-apps-pasted-menu "pasted from its right-click menu"
     fi
+    # Copied from the box itself, then pasted back
+    wa_clear_box
+    type_text laposte.fr
+    sleep 1
+    monitor "sendkey ctrl-a"
+    sleep 0.5
+    monitor "sendkey ctrl-c"
+    sleep 1
+    monitor "sendkey backspace"
+    sleep 1
+    monitor "sendkey ctrl-v"
+    wa_check 06-tools-web-apps-pasted-own "copied from the box and pasted back with Ctrl+V"
     # And typed again, after the pastes
     wa_clear_box
     type_text lemonde.fr
@@ -1097,6 +1123,8 @@ web_apps_address_checks() {
 
     # (what reads the keyboard in the session, for a failure above)
     vm "pgrep -a -u ${DEMO_USER} -f 'ibus|fcitx|input-method'" || echo "Web apps: no input method running in the session"
+    echo "Web apps: the clipboard as Tools saw it (Wayland messages):"
+    vm "grep -aE 'data_device|data_offer|data_source|wl_keyboard[@#][0-9]+\\.(enter|leave)|primary_selection' ${WEB_APPS_WAYLAND_LOG} | head -n 300" || true
     vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools( |\$)'" || true
     (( firefox )) && { vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true; }
     pointer 0 0
