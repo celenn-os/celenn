@@ -252,6 +252,11 @@ grep -qx 'HOME_URL="https://github.com/celenn-os/celenn"' /usr/lib/os-release
 grep -qx 'BUG_REPORT_URL="https://github.com/celenn-os/celenn/issues"' /usr/lib/os-release
 # The live ISO installer matches its profile on VARIANT_ID
 grep -qE '^VARIANT_ID=celenn(-nvidia)?$' /usr/lib/os-release
+# The computer's name until the person picks one, which NetworkManager
+# does not replace with a name from the network
+grep -qx 'DEFAULT_HOSTNAME="celenn"' /usr/lib/os-release
+nm_config="$(NetworkManager --print-config 2>/dev/null)"
+grep -qx 'hostname-mode=none' <<< "${nm_config}"
 # Boot screen (Plymouth): Celenn OS theme by default, with our logo images,
 # the blue spinner and Fedora's other images, and included in the initramfs
 test "$(plymouth-set-default-theme)" = celenn
