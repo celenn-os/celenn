@@ -692,10 +692,12 @@ screen_size() {
 print("%dx%d" % struct.unpack(">II", open(sys.argv[1], "rb").read(24)[16:24]))' "${WORK}/size.png" 2>/dev/null
 }
 # Usage: resize_window <WxH> <seconds to wait for the screen to take it>
-#   Returns 1 if the screen is not at that size in time (prints its size)
+#   Returns 1 if the screen is not at that size in time; prints the size it
+#   is at then (QEMU's answer goes to stderr)
 resize_window() {
     local size="$1" deadline=$((SECONDS + $2)) now
-    python3 "${TESTS_DIR}/vm-window-size.py" "${WORK}/vnc.sock" "${size%x*}" "${size#*x}" || return 1
+    python3 "${TESTS_DIR}/vm-window-size.py" "${WORK}/vnc.sock" "${size%x*}" "${size#*x}" >&2 \
+        || { echo "its old size (QEMU did not resize the window)"; return 1; }
     until now="$(screen_size)" && [[ "${now}" == "${size}" ]]; do
         if (( SECONDS > deadline )); then
             echo "${now:-unknown}"
