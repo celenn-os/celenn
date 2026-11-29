@@ -16,8 +16,11 @@ Usage: tests/login-frames.py <QMP socket> <work dir> <strip.png> <seconds> <acti
           or key:<QEMU key code> (ret: Enter)
 Prints one line per place the panel took ("<ms after the action> <top>
 <bottom>", or "none" when no panel was found), then "moves <n>": how many
-times it went from one place to another. The strip shows the panel in the
-first frame and in the first frame of each move.
+times it went from one place to another, and "changed yes|no": whether the
+right half of the panel (the account, the field, the avatars; not the clock)
+looks different at the end, so that an action that missed is seen. The strip
+shows the panel in the first frame, in the first frame of each move and in
+the last frame.
 """
 import json
 import socket
@@ -34,6 +37,9 @@ STEP = 20
 SHARE = 0.6
 # A row moved by a fraction of a pixel may show one pixel up or down
 SLACK = 1
+# The action changed the screen when this share of the right half of the
+# panel changed by more than STEP (another name and selection: about 1 %)
+CHANGED = 0.002
 
 
 class Qmp:
@@ -113,17 +119,26 @@ def panel(path):
     above = band.crop((0, 0, width, height - 1))
     below = band.crop((0, 1, width, height))
 
-    def changed(first, second):
+    def steps(first, second):
         # Rows whose next row is darker (or lighter) by STEP in a color
         diff = ImageChops.subtract(first, second)
         masks = [c.point(lambda v: 255 if v >= STEP else 0) for c in diff.split()]
         return ImageChops.lighter(ImageChops.lighter(masks[0], masks[1]), masks[2])
 
-    top = edge_rows(changed(above, below), height - 1)
-    bottom = edge_rows(changed(below, above), height - 1)
+    top = edge_rows(steps(above, below), height - 1)
+    bottom = edge_rows(steps(below, above), height - 1)
     if top is None or bottom is None or bottom <= top:
         return None
     return top + 1, bottom
+
+
+def changed(first, last):
+    """Whether the right half of the panel looks different at the end."""
+    left = first.width // 2
+    box = (left, 0, left + PANEL_WIDTH // 2, first.height)
+    diff = ImageChops.difference(first.crop(box), last.crop(box)).convert("L")
+    moved = diff.point(lambda v: 255 if v > STEP else 0).histogram()[255]
+    return moved > CHANGED * diff.width * diff.height
 
 
 def same_place(a, b):
@@ -146,6 +161,8 @@ def strip(shots, output):
         left = (image.width - PANEL_WIDTH) // 2 - 16
         crop = image.crop((left, top, left + PANEL_WIDTH + 32, min(bottom, image.height)))
         label = "before" if ms is None else f"{ms} ms after"
+        if ms is not None and ms == shots[-1][0] and len(shots) > 1:
+            label += " (last)"
         ImageDraw.Draw(crop).text((12, 6), label, fill=(255, 255, 255), font=font)
         crops.append(crop)
     gap = 16
@@ -195,8 +212,14 @@ def main():
             print(f"{ms} {place[0]} {place[1]}" if place else f"{ms} none")
         path.unlink()
     print(f"frames {count} in {seconds} s")
+    # The last frame, to see what the action did
+    last = frame("last")
+    ms = int((time.monotonic() - start) * 1000)
+    shots.append((ms, panel(last), Image.open(last).convert("RGB")))
+    last.unlink()
     strip(shots, output)
     print(f"moves {len(places) - 1}")
+    print(f"changed {'yes' if changed(shots[0][2], shots[-1][2]) else 'no'}")
 
 
 if __name__ == "__main__":
