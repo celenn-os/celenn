@@ -20,7 +20,7 @@ on:
       - '.github/workflows/pages.yml'
       - 'website/**'
       - 'branding/logo/**'
-      - 'system_files/usr/share/backgrounds/celenn/**'
+      - 'branding/wallpaper/celenn-logo-scene.jpg'
   # Each stable promotion, weekly or by hand
   workflow_run:
     workflows:

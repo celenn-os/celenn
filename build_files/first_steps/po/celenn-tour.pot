@@ -186,19 +186,55 @@ msgstr ""
 msgid "Automatic updates"
 msgstr ""
 
-msgid "The whole system updates in the background and applies at the next restart. If something goes wrong, boot the previous version."
+msgid "Applied at the next restart. Going back takes one click."
 msgstr ""
 
-msgid "Apps from Flathub and COSMIC"
+msgid "Parental controls"
 msgstr ""
 
-msgid "Install apps with COSMIC Store, from Flathub and the COSMIC repository. They run sandboxed and update on their own."
+msgid "Screen time, bedtime, a family web filter and the apps you allow."
 msgstr ""
 
-msgid "Ready for the terminal"
+msgid "A guided tour"
 msgstr ""
 
-msgid "Homebrew for command line tools, distrobox for other distributions, and ujust for common tasks."
+msgid "Theme, everyday apps and your bearings from Windows or Mac."
+msgstr ""
+
+msgid "Celenn OS Tools"
+msgstr ""
+
+msgid "Backups, printers, changing computers… all without a terminal."
+msgstr ""
+
+msgid "Thousands of apps"
+msgstr ""
+
+msgid "Firefox, Thunderbird and more are installed. COSMIC Store has the rest."
+msgstr ""
+
+msgid "WhatsApp, Netflix, Gmail… in their own window, like an app."
+msgstr ""
+
+msgid "Firefox protects your privacy"
+msgstr ""
+
+msgid "Ad blocker built in, no telemetry, secure connections."
+msgstr ""
+
+msgid "Steam and Heroic in one click. Most Windows games run through Proton."
+msgstr ""
+
+msgid "Tiled windows"
+msgstr ""
+
+msgid "Super + Y puts them side by side."
+msgstr ""
+
+msgid "For Linux users"
+msgstr ""
+
+msgid "Homebrew, Distrobox and ujust, without touching the system."
 msgstr ""
 
 msgid "Ready to install?"

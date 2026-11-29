@@ -9,8 +9,9 @@ import sys
 out = sys.argv[2]
 W, H = 5120, 2880
 o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}"><defs>',
-     '<radialGradient id="bg" cx=".66" cy=".55" r=".9"><stop offset="0" stop-color="#0d2a7a"/>'
-     '<stop offset=".45" stop-color="#06123d"/><stop offset="1" stop-color="#020617"/></radialGradient>',
+     # night blue, light enough at the top and bottom edges for the panel and dock
+     '<radialGradient id="bg" cx=".66" cy=".55" r=".9"><stop offset="0" stop-color="#12368f"/>'
+     '<stop offset=".45" stop-color="#0c2060"/><stop offset="1" stop-color="#09174f"/></radialGradient>',
      '<filter id="g2" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="90"/></filter>',
      '</defs>', f'<rect width="{W}" height="{H}" fill="url(#bg)"/>']
 for j in range(46):

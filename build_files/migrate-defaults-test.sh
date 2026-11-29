@@ -114,4 +114,23 @@ manifest
 migrate
 kept "${DOCK}" '["org.mozilla.firefox", "org.gnome.Calculator"]'
 
+# A wallpaper taken out of the image: the account moves to its replacement,
+# in the settings of both themes and in cosmic-bg's state; another wallpaper
+# is left alone
+read -r OLD_WP NEW_WP < <("${SCRIPT}" --replaced-wallpapers | head -n 1)
+[[ -n "${NEW_WP}" && ! -e "${OLD_WP}" ]] || fail "no replaced wallpaper to test"
+WP=com.system76.CosmicBackground/v1/all
+WP_DARK=com.system76.CosmicBackground.Dark/v1/all
+WP_OUTPUT=com.system76.CosmicBackground/v1/output.Virtual-1
+WP_STATE="${HOME}/.local/state/cosmic/com.system76.CosmicBackground/v1/wallpapers"
+account "${WP}" "(output: \"all\", source: Path(\"${OLD_WP}\"))"
+account "${WP_DARK}" "(output: \"all\", source: Path(\"${OLD_WP}\"))"
+account "${WP_OUTPUT}" '(output: "Virtual-1", source: Path("/home/me/Pictures/cat.jpg"))'
+put "${WP_STATE}" "[(\"Virtual-1\", Path(\"${OLD_WP}\"))]"
+migrate
+kept "${WP}" "(output: \"all\", source: Path(\"${NEW_WP}\"))"
+kept "${WP_DARK}" "(output: \"all\", source: Path(\"${NEW_WP}\"))"
+kept "${WP_OUTPUT}" '(output: "Virtual-1", source: Path("/home/me/Pictures/cat.jpg"))'
+[[ "$(cat "${WP_STATE}")" == "[(\"Virtual-1\", Path(\"${NEW_WP}\"))]" ]] || fail "wallpaper state not moved"
+
 echo "migrate-defaults-test: OK"

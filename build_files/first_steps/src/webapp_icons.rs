@@ -73,25 +73,28 @@ pub fn cache_icon(url: &str) {
     if let Some(dir) = png.parent() {
         let _ = std::fs::create_dir_all(dir);
     }
-    let page = fetch(url);
-    let base = page
-        .as_ref()
-        .map_or_else(|| url.to_owned(), |(_, final_url)| final_url.clone());
     // (written aside first: the page may read the cache meanwhile)
     let [png_part, svg_part] = [
         png.with_extension("png.part"),
         svg.with_extension("svg.part"),
     ];
-    let found = matches!(
-        site_icon(
-            &png_part,
-            &svg_part,
-            page.as_ref().map(|(html, _)| html.as_str()),
-            url,
-            &base
-        ),
-        Ok(true)
-    );
+    // A grid site's quick icons first, its page only when they fail
+    let quick = save_best(&quick_candidates(url), &png_part, &svg_part).is_ok_and(|found| found);
+    let page = if quick { None } else { fetch(url) };
+    let base = page
+        .as_ref()
+        .map_or_else(|| url.to_owned(), |(_, final_url)| final_url.clone());
+    let found = quick
+        || matches!(
+            site_icon(
+                &png_part,
+                &svg_part,
+                page.as_ref().map(|(html, _)| html.as_str()),
+                url,
+                &base
+            ),
+            Ok(true)
+        );
     let _ = std::fs::rename(&png_part, &png);
     let _ = std::fs::rename(&svg_part, &svg);
     if found {
@@ -163,7 +166,7 @@ pub fn install_icon(
 /// larger one) to `png` or `svg`; false when it has none. Its page's icons
 /// first, then the usual icons at the address asked (a site that sends
 /// programs to a sign-in page, or that only answers browsers, has its
-/// icons there), then for the grid's sites Google's favicon service.
+/// icons there), then a grid site's quick ones (quick_candidates).
 pub fn site_icon(
     png: &Path,
     svg: &Path,
@@ -179,17 +182,42 @@ pub fn site_icon(
             candidates.push(usual);
         }
     }
-    // A popular site of the grid that only answers browsers (Messenger,
-    // Instagram): its icon as Google's favicon service keeps it. Only the
-    // grid's sites, so an address someone types is never sent to Google.
-    if SITES.iter().any(|(_, site, _)| *site == url) {
-        candidates.push(format!(
-            "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON\
-             &fallback_opts=TYPE,SIZE,URL&size=256&url={url}"
-        ));
+    for quick in quick_candidates(url) {
+        if !candidates.contains(&quick) {
+            candidates.push(quick);
+        }
     }
+    save_best(&candidates, png, svg)
+}
+
+/// A grid site's icon without reading its page, asked first: some sites
+/// answer slowly, or only browsers (Messenger, Instagram). Its known icon
+/// when the site's own is not its product's (Google Docs), then the icon
+/// that Google's favicon service keeps for it. Only the grid's sites, so an
+/// address someone types is never sent to Google.
+pub fn quick_candidates(url: &str) -> Vec<String> {
+    if !SITES.iter().any(|(_, site, _)| *site == url) {
+        return Vec::new();
+    }
+    let mut candidates = Vec::new();
+    if url.starts_with("https://docs.google.com/") {
+        candidates.push(
+            "https://ssl.gstatic.com/docs/doclist/images/mediatype/icon_1_document_x128.png"
+                .to_owned(),
+        );
+    }
+    candidates.push(format!(
+        "https://t3.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON\
+         &fallback_opts=TYPE,SIZE,URL&size=256&url={url}"
+    ));
+    candidates
+}
+
+/// Writes the best of these icons, the first of at least 48 pixels (or the
+/// largest of at least 32), to `png` or `svg`; false when none is
+pub fn save_best(candidates: &[String], png: &Path, svg: &Path) -> std::io::Result<bool> {
     let mut small: Option<image::DynamicImage> = None;
-    for candidate in &candidates {
+    for candidate in candidates {
         let Some(bytes) = download(candidate) else {
             continue;
         };

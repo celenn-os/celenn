@@ -22,11 +22,16 @@ done
 # Celenn OS wallpapers: arcs (the logo and name) is the COSMIC default, the others are
 # extras. No light duplicates.
 bg=/usr/share/backgrounds/celenn
-for name in arcs deep-spiral eclipse galactic-river galaxy gas-veils line-orbits \
-        ringed-planet orbits waves milky-way; do
+for name in arcs comet crescent deep-spiral eclipse galaxy gas-veils line-orbits \
+        milky-way ringed-planet orbits waves; do
     test -s "${bg}/celenn-${name}.jpg"
 done
-test -s "${bg}/celenn.jpg"
+# Wallpapers taken out of the image are gone, and the ones that replace them
+# for the accounts that had picked them are there (celenn-migrate-defaults)
+while read -r old new; do
+    test ! -e "${old}"
+    test -s "${new}"
+done < <(/usr/libexec/celenn-migrate-defaults --replaced-wallpapers)
 test ! -e "${bg}/celenn-light.jpg"
 test ! -e "${bg}/celenn-orbits-light.jpg"
 test ! -e "${bg}/celenn-constellation.jpg"
@@ -143,15 +148,29 @@ for id in com.system76.CosmicTheme.Mode com.system76.CosmicBackground \
 done
 test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'"
 # Dock: Firefox and Thunderbird are flatpaks (COSMIC's default lists the
-# Firefox RPM id "firefox"); the other favorites are installed apps
+# Firefox RPM id "firefox"). Every pinned app is either a first-boot flatpak
+# (its icon in the theme's style: check_app_icons.py below) or in the image,
+# with an icon in the Celenn OS icon theme (its layer, Tela and their
+# aliases). A first-boot flatpak is often installed after the first login:
+# celenn-dock-refresh then shows its icon in the dock, which reads the
+# launchers only when it starts.
 APP_LIST=/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites
 for app in org.mozilla.firefox org.mozilla.thunderbird; do
     grep -q "\"${app}\"" "${APP_LIST}"
-    grep -q "^\[Flatpak Preinstall ${app}\]" /usr/share/flatpak/preinstall.d/celenn.preinstall
 done
-for app in $(grep -o '"com\.system76\.[A-Za-z]*"' "${APP_LIST}" | tr -d '"'); do
-    test -e "/usr/share/applications/${app}.desktop"
+dock_apps="$(grep -o '"[^"]*"' "${APP_LIST}" | tr -d '"')"
+[[ -n "${dock_apps}" ]]
+for app in ${dock_apps}; do
+    grep -q "^\[Flatpak Preinstall ${app}\]" /usr/share/flatpak/preinstall.d/celenn.preinstall && continue
+    launcher="/usr/share/applications/${app}.desktop"
+    [[ -e "${launcher}" ]] || { echo "Dock: ${app} is not installed, nor a first-boot app" >&2; exit 1; }
+    icon="$(sed -n 's/^Icon=//p' "${launcher}" | head -n 1)"
+    [[ -n "${icon}" && -n "$(find /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff-dark \
+        /usr/share/icons/Tela-circle-4f8dff -name "${icon}.svg" -print -quit)" ]] \
+        || { echo "Dock: no icon '${icon}' for ${app} in the Celenn OS icon theme" >&2; exit 1; }
 done
+test -x /usr/libexec/celenn-dock-refresh
+grep -qx 'Exec=/usr/libexec/celenn-dock-refresh' /etc/xdg/autostart/io.github.celenn_os.DockRefresh.desktop
 # App Library: our own apps in a "Celenn OS" group (and not in COSMIC's
 # System/Utilities groups); every visible launcher of ours must be listed
 APP_GROUPS=/usr/share/cosmic/com.system76.CosmicAppLibrary/v1/groups
@@ -252,6 +271,11 @@ grep -qx 'HOME_URL="https://github.com/celenn-os/celenn"' /usr/lib/os-release
 grep -qx 'BUG_REPORT_URL="https://github.com/celenn-os/celenn/issues"' /usr/lib/os-release
 # The live ISO installer matches its profile on VARIANT_ID
 grep -qE '^VARIANT_ID=celenn(-nvidia)?$' /usr/lib/os-release
+# The computer's name until the person picks one, which NetworkManager
+# does not replace with a name from the network
+grep -qx 'DEFAULT_HOSTNAME="celenn"' /usr/lib/os-release
+nm_config="$(NetworkManager --print-config 2>/dev/null)"
+grep -qx 'hostname-mode=none' <<< "${nm_config}"
 # Boot screen (Plymouth): Celenn OS theme by default, with our logo images,
 # the blue spinner and Fedora's other images, and included in the initramfs
 test "$(plymouth-set-default-theme)" = celenn
@@ -404,6 +428,12 @@ for remote in flathub cosmic; do
     grep -q '^\[Flatpak Repo\]' "/usr/share/flatpak/remotes.d/${remote}.flatpakrepo"
     flatpak remotes --system --columns=name | grep -qx "${remote}"
 done
+# Their app catalog (COSMIC Store's Explore page): downloaded at the first
+# boot before the first-boot apps, refreshed after each boot
+systemctl is-enabled celenn-flatpak-catalog.service
+systemctl is-enabled flatpak-appstream-refresh.timer
+grep -qx 'Before=flatpak-preinstall.service' /usr/lib/systemd/system/celenn-flatpak-catalog.service
+grep -q '^ExecStart=/usr/bin/flatpak update --appstream --system' /usr/lib/systemd/system/flatpak-appstream-refresh.service
 test -f /usr/share/flatpak/preinstall.d/celenn.preinstall
 # First-boot flatpaks and `ujust reset-default-apps` install the same apps
 diff <(sed -n 's/^\[Flatpak Preinstall \(.*\)\]$/\1/p' /usr/share/flatpak/preinstall.d/celenn.preinstall | sort) \
@@ -567,7 +597,9 @@ test -f /usr/share/icons/hicolor/scalable/apps/celenn-welcome.svg
 # in the Celenn OS icon theme (its layer, Tela) or hicolor
 for icon in celenn-welcome celenn-tour-store celenn-tour-computer \
     celenn-tour-keyboard celenn-tour-bearings celenn-tour-try celenn-tour-tips \
-    celenn-tour-files celenn-tour-accessibility celenn-tour-passwords org.gnome.DejaDup; do
+    celenn-tour-files celenn-tour-accessibility celenn-tour-passwords org.gnome.DejaDup \
+    celenn-update celenn-parental-controls celenn-tools com.system76.CosmicStore \
+    webapp-manager org.mozilla.firefox steam cs-tiling org.gnome.Terminal; do
     [[ -n "$(find /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff \
         /usr/share/icons/hicolor -name "${icon}.svg" -print -quit)" ]] \
         || { echo "Tour icon ${icon} not found" >&2; exit 1; }
