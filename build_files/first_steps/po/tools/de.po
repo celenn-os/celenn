@@ -378,11 +378,11 @@ msgstr "Installiert. Starten Sie offene Apps neu, um sie zu sehen."
 msgid "Light text on dark backgrounds. Off: the light theme."
 msgstr "Heller Text auf dunklem Grund. Aus: das helle Thema."
 
-msgid "Dock always visible"
-msgstr "Dock immer sichtbar"
+msgid "Panel and dock always visible"
+msgstr "Leiste und Dock immer sichtbar"
 
-msgid "Off: it hides when a window covers it."
-msgstr "Aus: Es verschwindet, wenn ein Fenster es verdeckt."
+msgid "Off: they hide when a window covers them."
+msgstr "Aus: Sie verschwinden, wenn ein Fenster sie verdeckt."
 
 msgid "This did not work."
 msgstr "Das hat nicht funktioniert."
@@ -390,11 +390,11 @@ msgstr "Das hat nicht funktioniert."
 msgid "Layout"
 msgstr "Anordnung"
 
-msgid "Top bar and dock: like the Mac. One bar at the bottom: like Windows."
-msgstr "Leiste oben und Dock: wie beim Mac. Eine Leiste unten: wie bei Windows."
+msgid "Panel and dock: like the Mac. One bar at the bottom: like Windows."
+msgstr "Leiste und Dock: wie beim Mac. Eine Leiste unten: wie bei Windows."
 
-msgid "Top bar and dock"
-msgstr "Leiste oben und Dock"
+msgid "Panel and dock"
+msgstr "Leiste und Dock"
 
 msgid "Bar at the bottom"
 msgstr "Leiste unten"
@@ -597,8 +597,8 @@ msgstr "Helles Thema"
 msgid "Undo"
 msgstr "Rückgängig"
 
-msgid "The dock hides when a window covers it."
-msgstr "Das Dock verschwindet, wenn ein Fenster es verdeckt."
+msgid "The panel and dock hide when a window covers them."
+msgstr "Leiste und Dock verschwinden, wenn ein Fenster sie verdeckt."
 
 msgid "Back to the list"
 msgstr "Zurück zur Liste"
@@ -1034,8 +1034,8 @@ msgstr "Drucken und Scannen"
 msgid "Printers on the network or plugged in by USB show up by themselves. Add one or set it up here."
 msgstr "Drucker im Netzwerk oder per USB angeschlossen erscheinen von selbst. Fügen Sie hier einen hinzu oder richten Sie ihn ein."
 
-msgid "Processor, memory, disk"
-msgstr "Prozessor, Speicher, Laufwerk"
+msgid "Name, processor, memory"
+msgstr "Name, Prozessor, Speicher"
 
 msgid "Protect your files"
 msgstr "Dateien schützen"
@@ -1091,8 +1091,8 @@ msgstr "Nützlich, wenn Sie wissen, was Sie tun. Jedes Werkzeug ist auch ein uju
 msgid "Version {}"
 msgstr "Version {}"
 
-msgid "What this computer is made of, and how it starts."
-msgstr "Woraus dieser Computer besteht und wie er startet."
+msgid "Its name, what it is made of, and how it starts."
+msgstr "Sein Name, woraus er besteht und wie er startet."
 
 msgid "What's inside"
 msgstr "Was drinsteckt"
@@ -1303,3 +1303,24 @@ msgstr "Angehakt und grau: gehört zu Celenn OS."
 
 msgid "Your browsers are ready."
 msgstr "Ihre Browser sind bereit."
+
+msgid "Name"
+msgstr "Name"
+
+msgid "{}, seen by other devices on the network and in Bluetooth."
+msgstr "{}, für andere Geräte im Netzwerk und per Bluetooth sichtbar."
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Type its new name."
+msgstr "Geben Sie den neuen Namen ein."
+
+msgid "It will be called {}."
+msgstr "Er heißt dann {}."
+
+msgid "It will be called {}: no spaces or accents, for the network."
+msgstr "Er heißt dann {}: ohne Leerzeichen und Akzente, für das Netzwerk."
+
+msgid "Use at least one letter or digit."
+msgstr "Verwenden Sie mindestens einen Buchstaben oder eine Ziffer."

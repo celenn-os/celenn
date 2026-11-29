@@ -83,6 +83,7 @@ const SETTINGS: &[(&str, &str, Tool)] = &[
     ("Warn when the disk is almost full", "", Tool::Space),
     ("Backups", "Déjà Dup", Tool::Backup),
     ("Printers and scanners", "", Tool::Print),
+    ("Name", "Rename", Tool::Inside),
     ("Battery charge limit", "", Tool::Battery),
     ("NVIDIA graphics card", "", Tool::Nvidia),
     (
@@ -107,10 +108,10 @@ const SETTINGS: &[(&str, &str, Tool)] = &[
     ),
     (
         "Layout",
-        "Top bar and dock: like the Mac. One bar at the bottom: like Windows.",
+        "Panel and dock: like the Mac. One bar at the bottom: like Windows.",
         Tool::Look,
     ),
-    ("Dock always visible", "", Tool::Look),
+    ("Panel and dock always visible", "", Tool::Look),
     (
         "More in Settings",
         "Accent color, wallpaper, panel, dock, fonts…",
@@ -607,7 +608,7 @@ impl Page {
         for (title, tool) in found {
             section = section.add(
                 settings::item_row(vec![
-                    label(title, tr(tool.title()).to_owned()),
+                    label(tr(title), tr(tool.title()).to_owned()),
                     widget::button::standard(tr("Open"))
                         .on_press(Message::Go(tool))
                         .into(),
@@ -942,6 +943,7 @@ mod tests {
         assert!(pages("dark").contains(&Tool::Look));
         assert!(pages("BIOS").contains(&Tool::Advanced));
         assert!(pages("backup").contains(&Tool::Backup));
+        assert_eq!(pages("rename"), [Tool::Inside]);
         assert!(pages("nothing like this").is_empty());
         // Every word counts
         assert_eq!(search("battery limit").len(), 1);

@@ -296,11 +296,11 @@ msgstr "Sans câble"
 msgid "Layout"
 msgstr "Disposition"
 
-msgid "Top bar and dock: like the Mac. One bar at the bottom: like Windows."
-msgstr "Barre en haut et dock : comme sur Mac. Une barre en bas : comme sur Windows."
+msgid "Panel and dock: like the Mac. One bar at the bottom: like Windows."
+msgstr "Panneau et dock : comme sur Mac. Une barre en bas : comme sur Windows."
 
-msgid "Top bar and dock"
-msgstr "Barre en haut et dock"
+msgid "Panel and dock"
+msgstr "Panneau et dock"
 
 msgid "Bar at the bottom"
 msgstr "Barre en bas"

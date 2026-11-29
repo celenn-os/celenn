@@ -5,7 +5,8 @@
 //
 //   Print       the printers added, Print Settings and Document Scanner
 //               (COSMIC Settings has no printer page)
-//   Inside      what the computer is made of (hardware.rs)
+//   Inside      the computer's name, to change (more_name.rs), and what
+//               it is made of (hardware.rs)
 //   Battery     the battery charge limit (toggle-battery-limit)
 //   Disks       the other disks to open at every startup (more_disks.rs,
 //               disks.rs)
@@ -47,6 +48,9 @@ pub use transfer_view::TransferMessage;
 #[path = "more_disks.rs"]
 mod disks_view;
 pub use disks_view::DisksMessage;
+#[path = "more_name.rs"]
+mod name_view;
+pub use name_view::{NameMessage, TEXTS as NAME_TEXTS};
 // The tools' pages (Inside, Battery, NVIDIA, Advanced, Apps, Look, Repair)
 #[path = "more_views.rs"]
 mod views;
@@ -127,12 +131,12 @@ pub const TEXTS: &[&str] = &[
     "Light theme",
     "Undo",
     "Layout",
-    "Top bar and dock: like the Mac. One bar at the bottom: like Windows.",
-    "Top bar and dock",
+    "Panel and dock: like the Mac. One bar at the bottom: like Windows.",
+    "Panel and dock",
     "Bar at the bottom",
-    "Dock always visible",
-    "Off: it hides when a window covers it.",
-    "The dock hides when a window covers it.",
+    "Panel and dock always visible",
+    "Off: they hide when a window covers them.",
+    "The panel and dock hide when a window covers them.",
     "This did not work.",
     "More in Settings",
     "Accent color, wallpaper, panel, dock, fonts…",
@@ -174,6 +178,8 @@ pub enum Part {
 /// What the rows show: read in the background, again after each change
 #[derive(Clone, Debug, Default)]
 pub struct State {
+    /// The computer's name (more_name.rs)
+    name: String,
     /// The printers added (CUPS), the default one first
     printers: Vec<Printer>,
     /// The internal data disks (disks.rs)
@@ -195,7 +201,8 @@ pub struct State {
     flatpark: bool,
     dark: bool,
     bottom_bar: bool,
-    dock_visible: bool,
+    /// The top bar and the dock always visible
+    bars_visible: bool,
     /// The apps of each category installed (numbers of Category::tools())
     installed: Vec<BTreeSet<usize>>,
     brew: bool,
@@ -419,7 +426,9 @@ pub enum Message {
     OpenScanner,
     /// One bar at the bottom (true), or the top bar and the dock
     Layout(bool),
-    DockVisible(bool),
+    /// The top bar and the dock always visible (true), or hidden when a
+    /// window covers them
+    BarsVisible(bool),
     FontsLicense,
     /// Open a category's list of apps (a number of CATEGORIES), or go back
     /// to the tiles (None)
@@ -437,6 +446,8 @@ pub enum Message {
     Transfer(TransferMessage),
     /// Other disks (more_disks.rs)
     Disks(DisksMessage),
+    /// The computer's name (more_name.rs)
+    Name(NameMessage),
 }
 
 /// What a card's "Try again" runs again
@@ -444,6 +455,8 @@ pub enum Message {
 pub enum Retry {
     Job(Job),
     List(usize),
+    /// Save the name typed (more_name.rs)
+    Name,
 }
 
 pub struct Page {
@@ -468,6 +481,8 @@ pub struct Page {
     restored: Option<(crate::transfer::Restore, BTreeSet<crate::transfer::Group>)>,
     /// Other disks: the switches and what Apply said
     disks: disks_view::DisksView,
+    /// The computer's name: its field while it is open
+    name: name_view::NameView,
 }
 
 fn output(program: &str, args: &[&str]) -> String {
@@ -579,6 +594,7 @@ pub fn read_state() -> State {
     let data = crate::system::xdg("XDG_DATA_HOME", ".local/share");
     let nvidia = crate::edition::nvidia();
     State {
+        name: name_view::read(),
         printers: printers(),
         disks: crate::disks::read(),
         scanner: has(SCANNER),
@@ -598,7 +614,7 @@ pub fn read_state() -> State {
             .any(|line| line.trim() == "flatpark"),
         dark: dark(),
         bottom_bar: crate::layout::bottom_bar(),
-        dock_visible: crate::layout::dock_always_visible(),
+        bars_visible: crate::layout::bars_always_visible(),
         installed: CATEGORIES
             .iter()
             .enumerate()
@@ -648,6 +664,12 @@ impl Page {
             restore: None,
             restored: None,
             disks: Default::default(),
+            // The field open with a name typed (screenshot test)
+            name: if crate::common::preview("rename") {
+                name_view::NameView::preview("Léa's laptop")
+            } else {
+                Default::default()
+            },
         };
         // `celenn-tools --restore` (the tour's "Bring your things"):
         // the file chooser at once
@@ -738,25 +760,25 @@ impl Page {
                     if bottom {
                         "Bar at the bottom"
                     } else {
-                        "Top bar and dock"
+                        "Panel and dock"
                     },
                     Message::Layout(!bottom),
                 );
             }
-            Message::DockVisible(visible) => {
-                if !crate::layout::set_dock_always_visible(visible) {
+            Message::BarsVisible(visible) => {
+                if !crate::layout::set_bars_always_visible(visible) {
                     return self.toast("This did not work.");
                 }
                 if let Some(state) = &mut self.state {
-                    state.dock_visible = visible;
+                    state.bars_visible = visible;
                 }
                 return self.undo_toast(
                     if visible {
-                        "Dock always visible"
+                        "Panel and dock always visible"
                     } else {
-                        "The dock hides when a window covers it."
+                        "The panel and dock hide when a window covers them."
                     },
-                    Message::DockVisible(!visible),
+                    Message::BarsVisible(!visible),
                 );
             }
             // The window shows them (tools.rs)
@@ -839,10 +861,14 @@ impl Page {
                     CardAction::Retry(Retry::List(list)) => {
                         return self.update(Message::ListApply(list));
                     }
+                    CardAction::Retry(Retry::Name) => {
+                        return self.update(Message::Name(NameMessage::Save));
+                    }
                 }
             }
             Message::Transfer(message) => return self.transfer_update(message),
             Message::Disks(message) => return self.disks_update(message),
+            Message::Name(message) => return self.name_update(message),
         }
         Task::none()
     }
@@ -943,6 +969,7 @@ impl Page {
         let card_part = self.card.as_ref().map(|card| match card.job {
             Retry::Job(job) => job.part(),
             Retry::List(_) => Part::Apps,
+            Retry::Name => Part::Inside,
         });
         if let Some(card) = self.card.as_ref().filter(|_| card_part == Some(part)) {
             content = content.push(card.view(Message::Card));
@@ -1067,11 +1094,13 @@ impl Page {
         self.state.is_some()
     }
 
-    /// The tool opened (tools.rs): lists show what is installed now
+    /// The tool opened (tools.rs): lists show what is installed now, the
+    /// name its Rename button
     pub fn opened(&mut self, part: Part) -> Task<Message> {
         match part {
             Part::Disks => self.update(Message::Disks(DisksMessage::Open)),
             Part::Apps => self.update(Message::ListOpen(None)),
+            Part::Inside => self.update(Message::Name(NameMessage::Cancel)),
             _ => Task::none(),
         }
     }

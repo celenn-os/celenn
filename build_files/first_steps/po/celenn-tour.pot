@@ -297,10 +297,10 @@ msgstr ""
 msgid "Layout"
 msgstr ""
 
-msgid "Top bar and dock: like the Mac. One bar at the bottom: like Windows."
+msgid "Panel and dock: like the Mac. One bar at the bottom: like Windows."
 msgstr ""
 
-msgid "Top bar and dock"
+msgid "Panel and dock"
 msgstr ""
 
 msgid "Bar at the bottom"

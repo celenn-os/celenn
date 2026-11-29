@@ -141,6 +141,7 @@ step. The usual causes:
 | "Update stable to testing": the staged update is not the expected digest | A build published a new `testing` during the test | Re-run the failed job once |
 | Image build stops at `just helpers-keys` | Fedora ships a new COSMIC before the update pull request | Wait for the daily `check-cosmic-version.yml` run, or run it by hand |
 | `--check`: "Not in po/…" | An app text missing from its template or from a language | Add it to the `.pot` and every `.po` (see CONTRIBUTING.md) |
+| "texts not translated in …, add them to build_files/app_translations/…" | A new Déjà Dup or Input Remapper whose own translation lacks texts | Translate the listed texts in that `.po` file (`apply.py` explains the merge) |
 | Lint: clippy or rustfmt | A warning or unformatted Rust code | `cargo fmt`, then fix what `cargo clippy --all-targets -- -D warnings` shows |
 | NVIDIA ISO install test, btrfs errors | A known intermittent failure of the test VM | Re-run once. A second failure is a real one |
 | "Check app sources" | An app left Flathub or Homebrew, or changed its id | Replace or remove it in the first-boot list or the recipe |

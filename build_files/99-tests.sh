@@ -147,7 +147,7 @@ for id in com.system76.CosmicTheme.Mode com.system76.CosmicBackground \
     fi
 done
 test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'"
-# Dock: Celenn OS Tools first, right after the launcher. Firefox and
+# Dock: Celenn OS Tools first (the launcher is in the panel). Firefox and
 # Thunderbird are flatpaks (COSMIC's default lists the Firefox RPM id
 # "firefox"). Every pinned app is either a first-boot flatpak (its icon in
 # the theme's style: check_app_icons.py below) or in the image, with an icon
@@ -220,18 +220,17 @@ grep -qx false "${PANEL}/exclusive_zone"
 # hide dock" toggle sets it (both keys, as for the top panel)
 grep -qx OnOverlap /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/autohide
 grep -qx false /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/exclusive_zone
-# Dock applets: the launcher, the apps and the minimized windows; the
-# workspaces and app library buttons stay in the top panel only (COSMIC's
-# dock has them too)
+# Dock applets: the apps and the minimized windows only. The app library,
+# the launcher (search) and the workspaces buttons are on the left of the
+# top panel, in that order (20-cosmic.sh; COSMIC's dock has them too)
 DOCK_APPLETS=/usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/plugins_center
-grep -q '"com.system76.CosmicPanelLauncherButton"' "${DOCK_APPLETS}"
 grep -q '"com.system76.CosmicAppList"' "${DOCK_APPLETS}"
-if grep -qE 'CosmicPanelWorkspacesButton|CosmicPanelAppButton' "${DOCK_APPLETS}"; then
-    echo "the workspaces and app library buttons belong to the top panel, not the dock" >&2
+if grep -qE 'CosmicPanel(Workspaces|App|Launcher)Button' "${DOCK_APPLETS}"; then
+    echo "the app library, launcher and workspaces buttons belong to the top panel, not the dock" >&2
     exit 1
 fi
-grep -q '"com.system76.CosmicPanelWorkspacesButton"' "${PANEL}/plugins_wings"
-grep -q '"com.system76.CosmicPanelAppButton"' "${PANEL}/plugins_wings"
+tr -d '[:space:]' <"${PANEL}/plugins_wings" | grep -q \
+    '^Some((\["com.system76.CosmicPanelAppButton","com.system76.CosmicPanelLauncherButton","com.system76.CosmicPanelWorkspacesButton"\],\['
 # Larger dock: the step below the largest of COSMIC Settings' dock "Size"
 # slider (L, 48 px app icons; COSMIC's default is M, the middle step)
 grep -qx L /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size
@@ -611,6 +610,26 @@ grep -q '^Exec=.*deja-dup-monitor' "${monitor_desktop}"
 if grep -qE '^(OnlyShowIn|NotShowIn|Hidden)=' "${monitor_desktop}"; then
     echo "${monitor_desktop} is limited to some desktops" >&2; exit 1
 fi
+# Déjà Dup and Input Remapper in Celenn OS's languages (32-app-translations.sh):
+# texts of their main screens, looked up as the apps do, for languages with
+# and without a country of their own translation
+python3 -I - <<'PY'
+import gettext
+
+APPS = {
+    "deja-dup": ("/usr/share/locale", [
+        "Create Your First _Backup…", "_Restore From a Previous Backup…",
+        "Bro_wse Backups", "Storage _Location"]),
+    "input-remapper": ("/usr/share/input-remapper/lang", ["Presets", "Stop", "Devices"]),
+}
+for locale in ["fr_FR", "fr_CH", "de_DE", "de_CH", "es_ES", "it_IT", "pt_BR"]:
+    for domain, (localedir, texts) in APPS.items():
+        catalog = gettext.translation(domain, localedir, languages=[locale])
+        for text in texts:
+            if catalog.gettext(text) == text:
+                raise SystemExit(f"{domain}: {text!r} is not translated for {locale}")
+PY
+grep -qx 'Name\[fr\]=Sauvegardes Déjà Dup' /usr/share/applications/org.gnome.DejaDup.desktop
 
 # First steps tour: opened once for new accounts, at the first login;
 # it runs and every text has its French translation
@@ -690,16 +709,18 @@ grep -q '<annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/celenn
     /usr/share/polkit-1/actions/io.github.celenn_os.tools.policy
 # One polkit action per change, picked by pkexec from the helper's first
 # argument: the password prompt says what it is for
-for mode in clean disks driver-key; do
+for mode in clean disks driver-key hostname; do
     grep -qx "    <annotate key=\"org.freedesktop.policykit.exec.argv1\">${mode}</annotate>" \
         /usr/share/polkit-1/actions/io.github.celenn_os.tools.policy
 done
 if /usr/libexec/celenn-tools-helper clean everything 2>/dev/null; then
     echo "celenn-tools-helper accepted unknown arguments"; exit 1
 fi
-# Other disks (Tools, Other disks): only "UUID=on|off" changes; NTFS disks are
-# opened with the kernel's ntfs3 driver, exFAT with its exfat driver
-for args in "disks" "disks /dev/sda1=on" "disks 1234-ABCD=maybe" "disks 1234-ABCD=on;reboot"; do
+# Other disks (Tools, Other disks): only "UUID=on|off" changes; the computer's
+# name (What's inside): only a hostname, without dots. NTFS disks are opened
+# with the kernel's ntfs3 driver, exFAT with its exfat driver
+for args in "disks" "disks /dev/sda1=on" "disks 1234-ABCD=maybe" "disks 1234-ABCD=on;reboot" \
+    "hostname" "hostname -x" "hostname a.b" "hostname a;reboot" "hostname a b"; do
     # shellcheck disable=SC2086 # each case is split into its arguments
     if /usr/libexec/celenn-tools-helper ${args} 2>/dev/null; then
         echo "celenn-tools-helper accepted: ${args}"; exit 1

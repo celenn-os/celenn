@@ -611,8 +611,8 @@ pub(super) const TEXTS: &[&str] = &[
     "Wallpaper",
     "Your picture",
     "Layout",
-    "Top bar and dock: like the Mac. One bar at the bottom: like Windows.",
-    "Top bar and dock",
+    "Panel and dock: like the Mac. One bar at the bottom: like Windows.",
+    "Panel and dock",
     "Bar at the bottom",
     "This did not work.",
     // Send without a cable (--phone)
