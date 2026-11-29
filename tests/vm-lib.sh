@@ -158,6 +158,37 @@ pointer() {
         qmp '{"execute":"input-send-event","arguments":{"events":[{"type":"btn","data":{"down":'"${down}"',"button":"left"}}]}}'
     done
 }
+
+# power_button_x <screenshot>
+#   The x of the middle of the panel's last button (the power menu). The
+#   panel is centered at the top, as wide as its applets: going right from
+#   the middle of the screen, it ends where the wallpaper (bluer than the
+#   panel, and not an icon) shows for 10 pixels.
+power_button_x() {
+    python3 -I - "$1" <<'EOF_PANEL'
+import sys
+from collections import Counter
+from PIL import Image
+
+image = Image.open(sys.argv[1]).convert("RGB")
+width = image.width
+row = [image.getpixel((x, 24)) for x in range(width)]
+# The panel's color: the most common one around the middle of the screen
+middle = row[width // 2 - 200:width // 2 + 200]
+quantized = Counter((r // 8, g // 8, b // 8) for r, g, b in middle).most_common(1)[0][0]
+panel_red, _, panel_blue = (c * 8 + 4 for c in quantized)
+run = 0
+for x in range(width // 2, width):
+    red, _, blue = row[x]
+    run = run + 1 if blue >= panel_blue + 25 and red <= panel_red + 25 else 0
+    if run == 10:
+        # The button's middle, 22 pixels left of the panel's end
+        print(x - 9 - 22)
+        sys.exit(0)
+sys.exit(1)
+EOF_PANEL
+}
+
 screenshot() {
     local name="$1"
     echo "screendump ${OUT}/${name}.png -f png" | socat - UNIX-CONNECT:"${WORK}/monitor.sock" >/dev/null || true
@@ -1046,9 +1077,19 @@ switch_user_steps() {
     # The power menu: its button is the panel's last one (the panel is
     # shown at the top edge when it hides behind a window)
     sleep 3
-    pointer 1224 0
+    pointer 960 0
     sleep 1
-    pointer 1224 24 click
+    local shot x
+    screenshot panel
+    for shot in "${OUT}/panel.png" "${OUT}/panel.ppm"; do
+        [[ -s "${shot}" ]] && break
+    done
+    if ! x="$(power_button_x "${shot}")"; then
+        x=1248
+        echo "::warning::Switch user: the panel's end was not found, power button taken at ${x}"
+    fi
+    rm -f "${OUT}/panel.png" "${OUT}/panel.ppm"
+    pointer "${x}" 24 click
     sleep 3
     screenshot "${SHOTS}/08-switch-user-1-menu"
     pointer 1700 700 click
