@@ -470,6 +470,9 @@ msgstr "Ver suas janelas e espaços de trabalho"
 msgid "Lock the screen"
 msgstr "Bloquear a tela"
 
+msgid "Switch user"
+msgstr "Trocar de usuário"
+
 msgid "Windows"
 msgstr "Janelas"
 

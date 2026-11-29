@@ -17,6 +17,7 @@ for step in \
     23-compositor.sh \
     24-store.sh \
     24-filemanager.sh \
+    24-applets.sh \
     25-icon-theme.sh \
     26-parental-controls.sh \
     30-packages.sh \

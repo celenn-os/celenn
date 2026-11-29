@@ -24,7 +24,8 @@ vm_install "${IMAGE}" "${TARGET_IMGREF}"
 # A second, empty disk for Other disks (disks_prepare in vm-lib.sh). The
 # SPICE channel of spice-vdagent, as GNOME Boxes and virt-manager give their
 # virtual machines, and a VNC server to resize the "window" through
-# (window_size_checks in vm-lib.sh).
+# (window_size_checks in vm-lib.sh). A tablet to click on the panel (pointer
+# in vm-lib.sh).
 truncate -s 1G "${WORK}/data.raw"
 # shellcheck disable=SC2054 # QEMU options are comma-separated
 VM_EXTRA_ARGS=(-drive file="${WORK}/data.raw",format=raw,if=virtio
@@ -32,7 +33,8 @@ VM_EXTRA_ARGS=(-drive file="${WORK}/data.raw",format=raw,if=virtio
     -device virtio-serial-pci
     -chardev spicevmc,id=vdagent,name=vdagent
     -device virtserialport,chardev=vdagent,name=com.redhat.spice.0
-    -vnc unix:"${WORK}/vnc.sock")
+    -vnc unix:"${WORK}/vnc.sock"
+    -device virtio-tablet-pci)
 vm_start
 vm_wait_ssh
 
@@ -234,6 +236,7 @@ if (( errors == 0 )); then
         done <<< "${ujust_checks}"
         disks_checks || errors=1
         name_checks || errors=1
+        switch_user_checks || errors=1
         # Last: it closes the test user's session
         parental_checks || errors=1
     fi

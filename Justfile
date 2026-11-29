@@ -152,7 +152,7 @@ build $target_image=image_name $tag=default_tag $version="":
 
 # Helper stages of Containerfile.helpers, in build order
 helper-stages:
-    @echo theme tour greeter compositor store filemanager plymouth icons cursors uupd
+    @echo theme tour greeter compositor store filemanager applets plymouth icons cursors uupd
 
 # Build helper stages of Containerfile.helpers (all of them, or the ones
 # given) and write the output of each one to <dest>/<stage>, used by `just
@@ -199,7 +199,7 @@ helpers-keys:
     packages="$(podman run --rm --pull=newer "${fedora}" \
         dnf5 -q repoquery --enablerepo=fedora-source --enablerepo=updates-source \
         --latest-limit=1 --queryformat '%{full_nevra}\n' \
-        cosmic-comp cosmic-files cosmic-greeter cosmic-settings cosmic-store plymouth-theme-spinner | sort)"
+        cosmic-applets cosmic-comp cosmic-files cosmic-greeter cosmic-settings cosmic-store plymouth-theme-spinner | sort)"
     # COSMIC must be the version Celenn OS is tested against
     # (build_files/cosmic-version): a new one first goes through the pull
     # request of check-cosmic-version.yml, which moves that file. Checked here,
@@ -246,6 +246,9 @@ helpers-keys:
                 filemanager)
                     files build_files/filemanager
                     package cosmic-files ;;
+                applets)
+                    files build_files/applets
+                    package cosmic-applets ;;
                 plymouth)
                     files build_files/plymouth
                     package plymouth-theme-spinner ;;

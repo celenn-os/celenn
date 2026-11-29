@@ -471,6 +471,9 @@ msgstr ""
 msgid "Lock the screen"
 msgstr ""
 
+msgid "Switch user"
+msgstr ""
+
 msgid "Windows"
 msgstr ""
 

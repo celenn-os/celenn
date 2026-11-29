@@ -12,3 +12,29 @@ if [ "${installed}" != "${built}" ]; then
 fi
 
 install -m 0755 /ctx/greeter/cosmic-greeter /usr/bin/cosmic-greeter
+
+# "Switch user" (/usr/libexec/celenn-switch-user): the login screens of the
+# other consoles (celenn-login-screen@.service) run greetd with the boot
+# console's configuration, so with the same login checks (PAM service,
+# parental controls included) and the same user, except that:
+# - greetd does not switch to the console by itself (celenn-login-screen
+#   shows it), so that a session ending in the background (a child's, at
+#   bedtime) does not take the screen;
+# - the login screen only starts while its console is on screen
+#   (celenn-other-login-screen), and otherwise ends that greetd.
+# The polkit rules (20-celenn-switch-user.rules) name the login screen's user.
+fedora=/etc/greetd/cosmic-greeter.toml
+grep -qx 'command = "cosmic-greeter-start"' "${fedora}"
+grep -qx 'user = "cosmic-greeter"' "${fedora}"
+if grep -q '^switch' "${fedora}"; then
+    echo "${fedora} now sets switch: check the Switch user login screens" >&2
+    exit 1
+fi
+test -x /usr/bin/greetd
+install -d /usr/share/celenn/greetd
+sed -e 's|^command = "cosmic-greeter-start"$|command = "/usr/libexec/celenn-other-login-screen"|' \
+    -e '/^\[terminal\]$/a switch = false' \
+    "${fedora}" > /usr/share/celenn/greetd/switch-user.toml
+cat /usr/share/celenn/greetd/switch-user.toml
+grep -qx 'switch = false' /usr/share/celenn/greetd/switch-user.toml
+grep -qx 'command = "/usr/libexec/celenn-other-login-screen"' /usr/share/celenn/greetd/switch-user.toml

@@ -400,6 +400,14 @@ jobs:
           dir: ${{ runner.temp }}/helpers
           cargo: 'true'
 
+      - name: Helper stage applets
+        uses: ./.github/actions/helper-stage
+        with:
+          stage: applets
+          key: ${{ steps.helpers.outputs.applets }}
+          dir: ${{ runner.temp }}/helpers
+          cargo: 'true'
+
       - name: Helper stage plymouth
         uses: ./.github/actions/helper-stage
         with:

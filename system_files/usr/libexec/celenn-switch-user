@@ -1,0 +1,50 @@
+#!/usr/bin/bash
+# "Switch user", from the power menu of the panel and from the lock screen:
+# locks this session, which stays open with its windows, then shows a login
+# screen where another account can log in, or an open session be resumed
+# with its password (celenn-switch-user.service runs celenn-login-screen as
+# root; a polkit rule lets anyone at the computer start it).
+#
+# The login screen is only shown once the lock screen is up (the lock screen
+# reports it to logind as the session's LockedHint), so that coming back to
+# this console never shows an unlocked session.
+# Runs as the user, in the session.
+set -uo pipefail
+
+# The session to lock: this process's, or the user's graphical session
+session="${XDG_SESSION_ID:-}"
+if [[ -z "${session}" ]]; then
+    session="$(loginctl show-user "$(id -un)" -p Display --value 2>/dev/null)"
+fi
+
+locked() {
+    [[ "$(loginctl show-session "${session}" -p LockedHint --value 2>/dev/null)" == yes ]]
+}
+
+failed() {
+    local message
+    case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
+        fr*) message="Impossible de changer d’utilisateur : l’écran n’a pas pu être verrouillé." ;;
+        de*) message="Benutzerwechsel nicht möglich: Der Bildschirm konnte nicht gesperrt werden." ;;
+        es*) message="No se puede cambiar de usuario: no se pudo bloquear la pantalla." ;;
+        it*) message="Impossibile cambiare utente: non è stato possibile bloccare lo schermo." ;;
+        pt*) message="Não foi possível trocar de usuário: a tela não pôde ser bloqueada." ;;
+        *) message="Could not switch user: the screen could not be locked." ;;
+    esac
+    echo "${message}" >&2
+    notify-send --app-name=COSMIC --icon=dialog-warning-symbolic "${message}" 2>/dev/null || true
+    exit 1
+}
+
+[[ -n "${session}" ]] || failed
+if ! locked; then
+    loginctl lock-session "${session}" || failed
+    # The lock screen takes a moment to draw
+    for _ in $(seq 50); do
+        locked && break
+        sleep 0.1
+    done
+    locked || failed
+fi
+
+exec systemctl start --no-block celenn-switch-user.service

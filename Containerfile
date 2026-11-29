@@ -41,6 +41,7 @@ COPY --from=helpers /greeter /greeter
 COPY --from=helpers /compositor /compositor
 COPY --from=helpers /store /store
 COPY --from=helpers /filemanager /filemanager
+COPY --from=helpers /applets /applets
 COPY --from=helpers /plymouth /system_files/celenn/usr/share/plymouth/themes/celenn
 COPY --from=helpers /icons /icons
 COPY --from=helpers /cursors /system_files/celenn/usr/share/icons

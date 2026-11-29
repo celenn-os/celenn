@@ -470,6 +470,9 @@ msgstr "Ihre Fenster und Arbeitsflächen sehen"
 msgid "Lock the screen"
 msgstr "Den Bildschirm sperren"
 
+msgid "Switch user"
+msgstr "Benutzer wechseln"
+
 msgid "Windows"
 msgstr "Fenster"
 

@@ -106,6 +106,15 @@ RUN /filemanager/build.sh
 FROM scratch AS filemanager
 COPY --from=filemanager-build /out /
 
+# COSMIC panel applets, rebuilt from Fedora's source package with "Switch
+# user" in the power menu (see build_files/applets/build.sh)
+FROM registry.fedoraproject.org/fedora:${BASE_TAG} AS applets-build
+COPY build_files/applets /applets
+ENV CARGO_CACHE_DIR=/cargo
+RUN /applets/build.sh
+FROM scratch AS applets
+COPY --from=applets-build /out /
+
 # Boot screen spinner frames, tinted with the logo blue
 # (see build_files/plymouth/tint.py)
 FROM registry.fedoraproject.org/fedora:${BASE_TAG} AS plymouth-build

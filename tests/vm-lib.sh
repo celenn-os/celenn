@@ -94,6 +94,7 @@ vm_start() {
         -display none \
         -serial file:"${OUT}/${VM_SERIAL:-serial.log}" \
         -monitor unix:"${WORK}/monitor.sock",server,nowait \
+        -qmp unix:"${WORK}/qmp.sock",server,nowait \
         -pidfile "${WORK}/qemu.pid" -daemonize \
         "${extra[@]}"
 }
@@ -136,6 +137,58 @@ vm() {
 monitor() {
     echo "$*" | socat - UNIX-CONNECT:"${WORK}/monitor.sock" >/dev/null
 }
+# QEMU's machine protocol, for what the monitor has no command for. The
+# connection stays open a moment: QEMU drops the commands it has not run yet
+# when it closes.
+qmp() {
+    { printf '%s\n' '{"execute":"qmp_capabilities"}' "$1"; sleep 0.5; } \
+        | socat -t 1 - UNIX-CONNECT:"${WORK}/qmp.sock" >/dev/null
+}
+# Usage: pointer <x> <y> [click]
+#   Moves the pointer to a point of the 1920 x 1080 screen, and clicks there.
+#   Needs a tablet (-device virtio-tablet-pci in VM_EXTRA_ARGS), whose
+#   positions go from 0 to 32767: the virtual mouse only moves by steps that
+#   the desktop speeds up.
+pointer() {
+    local x=$(( $1 * 32767 / 1919 )) y=$(( $2 * 32767 / 1079 )) down
+    qmp '{"execute":"input-send-event","arguments":{"events":[{"type":"abs","data":{"axis":"x","value":'"${x}"'}},{"type":"abs","data":{"axis":"y","value":'"${y}"'}}]}}'
+    [[ "${3:-}" == click ]] || return 0
+    sleep 0.5
+    for down in true false; do
+        qmp '{"execute":"input-send-event","arguments":{"events":[{"type":"btn","data":{"down":'"${down}"',"button":"left"}}]}}'
+    done
+}
+
+# power_button_x <screenshot>
+#   The x of the middle of the panel's last button (the power menu). The
+#   panel is centered at the top, as wide as its applets: going right from
+#   the middle of the screen, it ends where the wallpaper (bluer than the
+#   panel, and not an icon) shows for 10 pixels.
+power_button_x() {
+    python3 -I - "$1" <<'EOF_PANEL'
+import sys
+from collections import Counter
+from PIL import Image
+
+image = Image.open(sys.argv[1]).convert("RGB")
+width = image.width
+row = [image.getpixel((x, 24)) for x in range(width)]
+# The panel's color: the most common one around the middle of the screen
+middle = row[width // 2 - 200:width // 2 + 200]
+quantized = Counter((r // 8, g // 8, b // 8) for r, g, b in middle).most_common(1)[0][0]
+panel_red, _, panel_blue = (c * 8 + 4 for c in quantized)
+run = 0
+for x in range(width // 2, width):
+    red, _, blue = row[x]
+    run = run + 1 if blue >= panel_blue + 25 and red <= panel_red + 25 else 0
+    if run == 10:
+        # The button's middle, 22 pixels left of the panel's end
+        print(x - 9 - 22)
+        sys.exit(0)
+sys.exit(1)
+EOF_PANEL
+}
+
 screenshot() {
     local name="$1"
     echo "screendump ${OUT}/${name}.png -f png" | socat - UNIX-CONNECT:"${WORK}/monitor.sock" >/dev/null || true
@@ -940,6 +993,142 @@ disks_checks() {
     return "${failed}"
 }
 
+# "Switch user", after the desktop tour (the test user's session is open,
+# locked by the tour's last step) and before the parental checks. With a
+# second account: the entry of the power menu and the button of the lock
+# screen, then the program behind them, run as from the panel. The session
+# stays locked and a login screen shows on console 7, where the test user
+# gets its own session back with its password (no second session). Again
+# from the unlocked session, with the keyboard shortcut: the same login
+# screen comes back. It stays on console 7, in the background, while the
+# parental checks use the boot console's (two login screens at once).
+# Returns 1 when something is wrong; a missing screenshot is a warning.
+SWITCH_USER=sam
+SWITCH_PASSWORD=celennsam  # letters only, as DEMO_PASSWORD
+switch_user_checks() {
+    local switch_failed=0 session uid
+    problem() { echo "::error::Switch user: $*"; switch_failed=1; }
+    session="$(vm "loginctl show-user ${DEMO_USER} -p Display --value")" || session=""
+    [[ -n "${session}" ]] || { problem "the test user has no graphical session"; return 1; }
+    switch_user_steps
+    # The test user's session on screen and unlocked, without the second
+    # account, for the parental checks
+    if ! vm 'grep -qx tty1 /sys/class/tty/tty0/active'; then
+        vm "loginctl activate ${session} && loginctl unlock-session ${session}" || true
+    fi
+    uid="$(vm "id -u ${SWITCH_USER}")" || uid=""
+    vm "userdel -r ${SWITCH_USER}" || true
+    # AccountsService forgets a deleted account half a second after
+    # /etc/passwd changes. The child account of the parental checks gets the
+    # same user number: created before that, AccountsService would give it
+    # the deleted account's object, and its avatar would go to that one.
+    if [[ -n "${uid}" ]] && ! wait_for 15 "! busctl --system get-property org.freedesktop.Accounts \
+            /org/freedesktop/Accounts/User${uid} org.freedesktop.Accounts.User UserName 2>/dev/null \
+            | grep -qx 's \"${SWITCH_USER}\"'"; then
+        echo "::warning::Switch user: AccountsService still knows the deleted account"
+    fi
+    return "${switch_failed}"
+}
+switch_user_steps() {
+    locked_hint() { # yes|no: waits until the session's LockedHint is that
+        wait_for 20 "loginctl show-session ${session} -p LockedHint --value | grep -qx $1"
+    }
+    on_screen() { # <console>: waits until that console is on screen
+        wait_for 60 "grep -qx tty$1 /sys/class/tty/tty0/active"
+    }
+    # The program of the panel and the lock screen, run outside any login
+    # session as the panel's applets are (in the user's own service manager),
+    # where polkit must let it start celenn-switch-user.service
+    switch_user() {
+        local output
+        output="$(vm "timeout 90 runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
+            systemd-run --user --wait --pipe --quiet /usr/libexec/celenn-switch-user" 2>&1)" \
+            || { problem "celenn-switch-user failed: ${output}"; return 1; }
+    }
+    # Back to the test user's session from the login screen of console 7,
+    # with its password
+    resume() {
+        type_text "${DEMO_PASSWORD}"
+        monitor "sendkey ret"
+        if ! on_screen 1 || ! locked_hint no; then
+            screenshot "${SHOTS}/08-switch-user-not-resumed"
+            problem "the login screen did not give the test user its session back ($1)"
+            vm 'journalctl -b --no-pager -u celenn-login-screen@7.service -n 40' || true
+            return 1
+        fi
+        # (its other sessions are those of runuser, still open while a
+        # program started through it runs)
+        local others
+        others="$(vm "for id in \$(loginctl show-user ${DEMO_USER} -p Sessions --value); do
+            [ \"\$id\" = ${session} ] || loginctl show-session \"\$id\" -p Type --value; done")" || true
+        if grep -qE '^(wayland|x11)$' <<<"${others}"; then
+            problem "the test user got a second graphical session ($1)"
+            vm 'loginctl list-sessions' || true
+        fi
+    }
+
+    # The lock screen tells logind, which parental controls read too
+    locked_hint yes || problem "the lock screen did not set the session's LockedHint"
+    vm "useradd -m -c Sam ${SWITCH_USER} && echo ${SWITCH_USER}:${SWITCH_PASSWORD} | chpasswd" \
+        || { problem "could not add a second account"; return 1; }
+    vm "loginctl unlock-session ${session}" || true
+    locked_hint no || problem "the session's LockedHint stays on once it is unlocked"
+
+    # The power menu: its button is the panel's last one (the panel is
+    # shown at the top edge when it hides behind a window)
+    sleep 3
+    pointer 960 0
+    sleep 1
+    local shot x
+    screenshot panel
+    for shot in "${OUT}/panel.png" "${OUT}/panel.ppm"; do
+        [[ -s "${shot}" ]] && break
+    done
+    if ! x="$(power_button_x "${shot}")"; then
+        x=1248
+        echo "::warning::Switch user: the panel's end was not found, power button taken at ${x}"
+    fi
+    rm -f "${OUT}/panel.png" "${OUT}/panel.ppm"
+    pointer "${x}" 24 click
+    sleep 3
+    screenshot "${SHOTS}/08-switch-user-1-menu"
+    pointer 1700 700 click
+    pointer 0 0
+    sleep 2
+
+    # The lock screen, which counts the accounts again at each lock
+    vm "loginctl lock-session ${session}" || problem "could not lock the session"
+    locked_hint yes || problem "the lock screen did not set the session's LockedHint"
+    sleep 5
+    screenshot "${SHOTS}/08-switch-user-2-lock-screen"
+
+    # A login screen on console 7, the test user's account marked as open
+    switch_user || return 1
+    if ! on_screen 7 || ! vm 'systemctl -q is-active celenn-login-screen@7.service'; then
+        screenshot "${SHOTS}/08-switch-user-no-login-screen"
+        problem "no login screen on console 7"
+        vm 'journalctl -b --no-pager -u celenn-switch-user.service -u celenn-login-screen@7.service -n 40' || true
+        return 1
+    fi
+    wait_for 60 'pgrep -u cosmic-greeter -x cosmic-greeter' \
+        || problem "the login screen of console 7 did not start"
+    sleep 15
+    screenshot "${SHOTS}/08-switch-user-3-login"
+    resume "first time" || return 1
+    vm 'systemctl -q is-active celenn-login-screen@7.service' \
+        || problem "the login screen of console 7 ended when the session was resumed"
+
+    # From the unlocked session, with its keyboard shortcut (Super + Ctrl +
+    # Escape): locked first, then the same login screen
+    monitor "sendkey meta_l-ctrl-esc"
+    locked_hint yes || problem "Super + Ctrl + Escape did not lock the session"
+    on_screen 7 || problem "the login screen of console 7 did not come back"
+    [[ "$(vm 'systemctl list-units --no-legend "celenn-login-screen@*.service" | wc -l')" == 1 ]] \
+        || problem "a second login screen was started instead of showing the first one again"
+    sleep 5
+    resume "second time"
+}
+
 # The computer's name (Tools, What's inside): the helper renames it as Save
 # does (static and running name, no pretty name left, as COSMIC Settings
 # does), refuses a name Tools did not make a hostname of, then gives it back
@@ -973,8 +1162,12 @@ parental_checks() {
     vm "id -nG ${PARENTAL_CHILD} | grep -qw wheel" && problem "the child account is an administrator"
     # Its avatar, one of the system's own, is copied where the login screen
     # reads it (celenn-login-pictures.path)
-    wait_for 15 "cmp -s /usr/share/pixmaps/faces/rocket.png /var/lib/AccountsService/icons/${PARENTAL_CHILD}" \
-        || problem "the child's avatar is not where the login screen reads it"
+    if ! wait_for 15 "cmp -s /usr/share/pixmaps/faces/rocket.png /var/lib/AccountsService/icons/${PARENTAL_CHILD}"; then
+        problem "the child's avatar is not where the login screen reads it"
+        vm "grep -H '^Icon=' /var/lib/AccountsService/users/*; ls -l /var/lib/AccountsService/icons; \
+            systemctl status --no-pager -n 5 celenn-login-pictures.path celenn-login-pictures.service; \
+            journalctl -b --no-pager -u accounts-daemon.service -n 15" || true
+    fi
     wait_for 30 'systemctl is-active celenn-parental-controls.service' \
         || problem "celenn-parental-controls.service did not start"
     # A week of screen time for the chart

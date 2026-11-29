@@ -2,6 +2,10 @@
 Description=Show the Celenn OS avatars chosen by users on the login screen
 After=local-fs.target accounts-daemon.service
 Before=cosmic-greeter.service display-manager.service
+# Started by celenn-login-pictures.path at each change of an account's
+# settings, which come in bursts (an account added or removed, avatars tried
+# one after another): a start limit would stop the path unit for good
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot

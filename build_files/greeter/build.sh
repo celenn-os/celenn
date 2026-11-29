@@ -23,9 +23,13 @@
 # planet). Picking another account shows the wallpapers already decoded
 # (they were decoded again at each switch) and does not apply again display
 # settings the screens already have (applied twice at each switch before).
-# It is applied with no fuzz: when a new cosmic-greeter no longer takes it,
-# this build fails and the COSMIC update pull request waits for the patch to
-# be adapted.
+# It also adds "Switch user" (src/switch_user.rs): a button on the lock
+# screen, the lock screen's logind LockedHint, and on the login screen a mark
+# on the accounts whose session is open, which their password unlocks and
+# shows instead of starting a second session (see
+# /usr/libexec/celenn-switch-user). It is applied with no fuzz: when a new
+# cosmic-greeter no longer takes it, this build fails and the COSMIC update
+# pull request waits for the patch to be adapted.
 # Usage: build.sh <wallpaper.jpg>
 set -euox pipefail
 
@@ -62,9 +66,18 @@ test "$(printf '%s\n' "${fallback}" | grep -c .)" = 1
 test -f "${src}/${fallback}"
 install -m 0644 "${WALLPAPER}" "${src}/${fallback}"
 
+# COSMIC has no way to switch user (https://github.com/pop-os/cosmic-greeter/issues/465):
+# once it has one, it replaces ours, which is then removed from the patch
+# (and from the power menu, build_files/applets)
+if grep -rqiE 'switch[-_ ]?user|user[-_ ]?switch|fast[-_ ]?user' "${src}/src" "${src}/i18n/en"; then
+    echo "cosmic-greeter now has its own way to switch user: use it and remove Celenn OS's" >&2
+    exit 1
+fi
+
 patch --directory="${src}" --strip=1 --forward --fuzz=0 \
     < "$(dirname "$0")/user-switch.patch"
 grep -q 'Celenn OS: with 2 to 8 accounts' "${src}/src/greeter.rs"
+grep -q 'Celenn OS: "Switch user"' "${src}/src/lib.rs"
 
 # Compiled crates kept from the previous build in CARGO_CACHE_DIR
 # (Containerfile.helpers). The package's own sources are touched, so they
