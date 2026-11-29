@@ -47,6 +47,12 @@ pub const TEXTS: &[&str] = &[
 /// A backup older than this many days asks for attention
 const BACKUP_DAYS: u64 = 14;
 
+const DEJA_DUP: &str = "deja-dup";
+
+/// The height of the line that says where things stand: a line of body
+/// text (libcosmic's text::body), the tallest of what it shows
+const STATUS_HEIGHT: f32 = 21.0;
+
 /// fwupd's list is asked for again when the toolbox is shown once the last
 /// answer is older than this: fwupd takes a moment, and its list changes
 /// on its own timer, not from one minute to the next
@@ -173,18 +179,17 @@ pub enum Message {
 
 pub struct Page {
     facts: Option<Facts>,
+    /// Whether Déjà Dup is installed (a file in PATH), known before the
+    /// first frame: without it, Protect your files has no tile, from the
+    /// start (a tile that goes once the facts are read moves the others)
+    deja_dup: bool,
     /// When fwupd was last asked
     firmware_at: Option<Instant>,
     query: String,
 }
 
 fn backup() -> Option<Backup> {
-    if !Command::new("sh")
-        .args(["-c", "command -v deja-dup"])
-        .stdout(Stdio::null())
-        .status()
-        .is_ok_and(|status| status.success())
-    {
+    if !crate::system::in_path(DEJA_DUP) {
         return None;
     }
     let output = Command::new("gsettings")
@@ -318,6 +323,7 @@ impl Page {
         (
             Page {
                 facts: None,
+                deja_dup: crate::system::in_path(DEJA_DUP),
                 firmware_at: Some(Instant::now()),
                 query: String::new(),
             },
@@ -395,10 +401,19 @@ impl Page {
         }
     }
 
+    /// Whether the facts were read (the toolbox's line waits for them)
+    pub fn is_read(&self) -> bool {
+        self.facts.is_some()
+    }
+
     /// What the tiles of Protect your files and Free up space say
     pub fn summary(&self, tool: Tool) -> Summary {
         let Some(facts) = &self.facts else {
-            return Summary::Unknown;
+            return if tool == Tool::Backup && !self.deja_dup {
+                Summary::Hidden
+            } else {
+                Summary::Unknown
+            };
         };
         match tool {
             Tool::Backup => match facts.backup {
@@ -461,11 +476,13 @@ impl Page {
             .into()
     }
 
-    /// The toolbox: where things stand, the search, the tiles of the
-    /// tools shown (in GROUPS' order, with what each says); and its footer
+    /// The toolbox: where things stand (once `settled`: every page that has
+    /// a say read what it says), the search, the tiles of the tools shown
+    /// (in GROUPS' order, with what each says); and its footer
     pub fn view<'a>(
         &'a self,
         tiles: &[(Tool, Summary)],
+        settled: bool,
     ) -> (Element<'a, Message>, Element<'a, Message>) {
         let cosmic_theme::Spacing {
             space_xxs,
@@ -479,6 +496,8 @@ impl Page {
             .map(|(tool, _)| tr(tool.title()))
             .collect();
         let status: Element<'a, Message> = match attention.len() {
+            // (not "All is well" before it is known: an empty line)
+            _ if !settled => widget::space::horizontal().width(Length::Shrink).into(),
             0 => dim_caption(tr("All is well: Celenn OS looks after itself.")).into(),
             count => {
                 let names = attention.join(", ");
@@ -500,6 +519,12 @@ impl Page {
                     .into()
             }
         };
+        // The line keeps its height whatever it says, and when it says
+        // nothing yet, so that the search and the tiles never move
+        let status = widget::row::with_capacity(2)
+            .align_y(Alignment::Center)
+            .push(widget::space::vertical().height(STATUS_HEIGHT))
+            .push(status);
         let search = widget::search_input(tr("Search a tool"), self.query.as_str())
             .on_input(Message::Search)
             .on_clear(Message::Search(String::new()))

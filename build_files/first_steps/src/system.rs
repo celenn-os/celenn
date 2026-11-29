@@ -20,6 +20,15 @@ pub const AVATARS: &str = "/usr/share/pixmaps/faces";
 /// Homebrew, set up at the first boot (ublue-os/brew)
 pub const UPDATES_HELPER: &str = "/usr/libexec/celenn-updates-helper";
 
+/// A program the system has: an absolute path, or a name in PATH
+pub fn in_path(program: &str) -> bool {
+    if program.starts_with('/') {
+        return Path::new(program).is_file();
+    }
+    std::env::var_os("PATH")
+        .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(program).is_file()))
+}
+
 /// The home folder ("/" when HOME is not set)
 pub fn home() -> PathBuf {
     std::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from)

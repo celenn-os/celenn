@@ -357,6 +357,11 @@ impl Page {
         Task::none()
     }
 
+    /// Whether its state was read (the toolbox's line waits for it)
+    pub fn is_read(&self) -> bool {
+        self.state.is_some()
+    }
+
     /// Whether GNOME Firmware is installed (Update shows it then)
     pub fn has_firmware(&self) -> bool {
         self.state.as_ref().is_some_and(|state| state.firmware_app)
