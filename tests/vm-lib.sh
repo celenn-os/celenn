@@ -960,12 +960,44 @@ EOF_COLOR
 # then with the box's right-click menu, then typed again. Each time it must
 # show there and turn Add on (in a virtual machine, an address typed or
 # pasted there once vanished, Add stayed off, and the box took no more
-# keys). The box and the button are where Tools opens the page, in the
-# middle of the 1920 x 1080 screen (06-tools-web-apps); the menu opens at
-# the pointer, Paste third.
-WEB_APPS_FIELD=(1197 648)
-WEB_APPS_ADD=(1322 640)
-WEB_APPS_MENU_PASTE=(1232 739)
+# keys). The box and Add are found from the top left corner of the Tools
+# window (active_window_corner: COSMIC places it next to Firefox's); the
+# menu opens at the pointer, Paste third.
+WEB_APPS_FIELD=(740 516)
+WEB_APPS_ADD=(865 508)
+WEB_APPS_MENU_PASTE=(35 91)
+
+# active_window_corner <screenshot>
+#   The top left corner of the active window, as "x y": where its accent
+#   border (COSMIC's active hint, 3 pixels) starts on the left and at the top.
+active_window_corner() {
+    python3 -I - "$1" <<'EOF_CORNER'
+import sys
+from PIL import Image
+
+image = Image.open(sys.argv[1]).convert("RGB")
+pixels = image.load()
+accent = (79, 141, 255)
+
+
+def first_line(count, length, at):
+    # The first line holding 300 accent pixels in a row (the rounded
+    # corners and the panel's accent buttons are shorter)
+    for line in range(count):
+        run = 0
+        for i in range(length):
+            run = run + 1 if at(line, i) == accent else 0
+            if run == 300:
+                return line
+    sys.exit(1)
+
+
+left = first_line(image.width, image.height, lambda x, y: pixels[x, y])
+top = first_line(image.height, image.width, lambda y, x: pixels[x, y])
+print(left, top)
+EOF_CORNER
+}
+
 web_apps_address_checks() {
     local shot before after
     vm "test -x /usr/libexec/celenn-tools" || return 0
@@ -975,7 +1007,7 @@ web_apps_address_checks() {
         for shot in "${OUT}/$1.png" "${OUT}/$1.ppm"; do
             [[ -s "${shot}" ]] && break
         done
-        color_at "${shot}" "${WEB_APPS_ADD[@]}" 2>/dev/null || echo "0 0 0"
+        color_at "${shot}" "${add[@]}" 2>/dev/null || echo "0 0 0"
     }
     # Whether Add is on: brighter than while the box was empty
     wa_lit() {
@@ -1019,7 +1051,23 @@ web_apps_address_checks() {
         return 0
     fi
     sleep 12
-    pointer "${WEB_APPS_FIELD[@]}" click
+    local corner x y field add
+    screenshot web-apps-window
+    for shot in "${OUT}/web-apps-window.png" "${OUT}/web-apps-window.ppm"; do
+        [[ -s "${shot}" ]] && break
+    done
+    if ! corner="$(active_window_corner "${shot}")"; then
+        mv "${shot}" "${OUT}/${SHOTS}/06-tools-web-apps-not-found.${shot##*.}" || true
+        desktop_problem "Web apps: the Tools window was not found on the screen"
+        vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools( |\$)'" || true
+        (( firefox )) && { vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true; }
+        return 0
+    fi
+    rm -f "${OUT}"/web-apps-window.*
+    read -r x y <<< "${corner}"
+    field=($((x + WEB_APPS_FIELD[0])) $((y + WEB_APPS_FIELD[1])))
+    add=($((x + WEB_APPS_ADD[0])) $((y + WEB_APPS_ADD[1])))
+    pointer "${field[@]}" click
     sleep 1
     before="$(wa_add_color web-apps-empty)"
     rm -f "${OUT}"/web-apps-empty.*
@@ -1031,15 +1079,15 @@ web_apps_address_checks() {
         monitor "sendkey ctrl-v"
         wa_check 06-tools-web-apps-pasted "pasted with Ctrl+V"
         wa_clear_box
-        pointer "${WEB_APPS_FIELD[@]}"
+        pointer "${field[@]}"
         sleep 0.5
         qmp '{"execute":"input-send-event","arguments":{"events":[{"type":"btn","data":{"down":true,"button":"right"}}]}}'
         qmp '{"execute":"input-send-event","arguments":{"events":[{"type":"btn","data":{"down":false,"button":"right"}}]}}'
         sleep 2
         screenshot "${SHOTS}/06-tools-web-apps-menu"
-        pointer "${WEB_APPS_MENU_PASTE[@]}" click
+        pointer $((field[0] + WEB_APPS_MENU_PASTE[0])) $((field[1] + WEB_APPS_MENU_PASTE[1])) click
         sleep 1
-        pointer "${WEB_APPS_FIELD[@]}"
+        pointer "${field[@]}"
         wa_check 06-tools-web-apps-pasted-menu "pasted from its right-click menu"
     fi
     # And typed again, after the pastes
