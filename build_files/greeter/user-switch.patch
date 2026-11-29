@@ -1,8 +1,43 @@
 diff --git a/src/common.rs b/src/common.rs
-index 0a768cf..9877709 100644
+index 0a768cf..d3381d6 100644
 --- a/src/common.rs
 +++ b/src/common.rs
-@@ -526,3 +526,109 @@ impl<M> Common<M> {
+@@ -69,6 +69,11 @@ pub struct Common<M> {
+     pub surface_ids: HashMap<WlOutput, SurfaceId>,
+     pub subsurface_outputs: HashMap<SurfaceId, WlOutput>,
+     pub surface_images: HashMap<SurfaceId, widget::image::Handle>,
++    /// Celenn OS: the wallpapers already read, by file: switching to an
++    /// account with the same wallpaper (or back to one) shows the picture
++    /// already decoded instead of decoding the file again, which held the
++    /// screen for a moment at each switch
++    pub wallpaper_handles: HashMap<std::path::PathBuf, widget::image::Handle>,
+     pub surface_names: HashMap<SurfaceId, String>,
+     pub text_input_ids: HashMap<String, widget::Id>,
+     pub time: crate::time::Time,
+@@ -133,6 +138,7 @@ impl<M: From<Message> + Send + 'static> Common<M> {
+             subsurface_rects: HashMap::new(),
+             surface_ids: HashMap::new(),
+             surface_images: HashMap::new(),
++            wallpaper_handles: HashMap::new(),
+             surface_names: HashMap::new(),
+             text_input_ids: HashMap::new(),
+             time: crate::time::Time::new(),
+@@ -172,7 +178,13 @@ impl<M: From<Message> + Send + 'static> Common<M> {
+                         BgSource::Path(path) => {
+                             match user_data.bg_path_data.get(path) {
+                                 Some(bytes) => {
+-                                    let image = widget::image::Handle::from_bytes(bytes.clone());
++                                    let image = self
++                                        .wallpaper_handles
++                                        .entry(path.clone())
++                                        .or_insert_with(|| {
++                                            widget::image::Handle::from_bytes(bytes.clone())
++                                        })
++                                        .clone();
+                                     self.surface_images.insert(*surface_id, image);
+                                     //TODO: what to do about duplicates?
+                                 }
+@@ -526,3 +538,109 @@ impl<M> Common<M> {
          ));
      }
  }
@@ -113,7 +148,7 @@ index 0a768cf..9877709 100644
 +    (0.5 - distance).clamp(0.0, 1.0)
 +}
 diff --git a/src/greeter.rs b/src/greeter.rs
-index 2ca3ff2..7969bcc 100644
+index 2ca3ff2..08254b9 100644
 --- a/src/greeter.rs
 +++ b/src/greeter.rs
 @@ -300,7 +300,9 @@ pub fn main() -> Result<(), Box<dyn Error>> {
@@ -157,7 +192,12 @@ index 2ca3ff2..7969bcc 100644
      EnterUser(bool, String),
      ScreenReader(bool),
      Magnifier(bool),
-@@ -445,6 +463,8 @@ pub struct App {
+@@ -442,9 +460,13 @@ pub struct App {
+     surface_id_pairs: Vec<(window::Id, window::Id)>,
+ 
+     randr_list: Option<cosmic_randr_shell::List>,
++    /// Celenn OS: the display settings last applied (cosmic-randr KDL)
++    randr_applied: Option<String>,
  
      accessibility: Accessibility,
      authenticating: bool,
@@ -166,7 +206,7 @@ index 2ca3ff2..7969bcc 100644
  }
  
  #[derive(Default)]
-@@ -963,10 +983,8 @@ impl App {
+@@ -963,10 +985,8 @@ impl App {
                      .align_x(Alignment::Center),
                  );
              } else if let Some(error) = &self.common.error_opt {
@@ -179,7 +219,7 @@ index 2ca3ff2..7969bcc 100644
                  if !self.common.caps_lock {
                      column = column.push(widget::text(""));
                  }
-@@ -974,7 +992,109 @@ impl App {
+@@ -974,7 +994,109 @@ impl App {
                  column = column.push(widget::text(""));
              }
  
@@ -290,7 +330,7 @@ index 2ca3ff2..7969bcc 100644
                  widget::container(column)
                      .align_x(Alignment::Center)
                      .width(Length::Fill),
-@@ -983,7 +1103,17 @@ impl App {
+@@ -983,7 +1105,17 @@ impl App {
                  } else {
                      iced::id::Id::new("main_menu")
                  },
@@ -309,15 +349,38 @@ index 2ca3ff2..7969bcc 100644
          };
  
          let menu = widget::layer_container(
-@@ -1214,6 +1344,7 @@ impl cosmic::Application for App {
+@@ -1212,8 +1344,10 @@ impl cosmic::Application for App {
+             accessibility,
+             theme_builder: Default::default(),
              randr_list: None,
++            randr_applied: None,
              surface_id_pairs: Vec::new(),
              authenticating: false,
 +            hovered_username: None,
          };
          (app, Task::batch(tasks))
      }
-@@ -1429,6 +1560,14 @@ impl cosmic::Application for App {
+@@ -1242,6 +1376,9 @@ impl cosmic::Application for App {
+             Message::OutputEvent(output_event, output) => {
+                 match output_event {
+                     OutputEvent::Created(output_info_opt) => {
++                        // Celenn OS: the screens changed, so the display
++                        // settings are applied again
++                        self.randr_applied = None;
+                         tracing::info!("output {}: created", output.id());
+ 
+                         let surface_id = SurfaceId::unique();
+@@ -1370,6 +1507,9 @@ impl cosmic::Application for App {
+                         ]);
+                     }
+                     OutputEvent::Removed => {
++                        // Celenn OS: the screens changed, so the display
++                        // settings are applied again
++                        self.randr_applied = None;
+                         tracing::info!("output {}: removed", output.id());
+                         match self.common.surface_ids.remove(&output) {
+                             Some(surface_id) => {
+@@ -1429,6 +1569,14 @@ impl cosmic::Application for App {
                      ]);
                  }
              }
@@ -332,7 +395,7 @@ index 2ca3ff2..7969bcc 100644
              Message::Username(username) => {
                  if self.dropdown_opt == Some(Dropdown::User) {
                      self.dropdown_opt = None;
-@@ -1436,6 +1575,9 @@ impl cosmic::Application for App {
+@@ -1436,6 +1584,9 @@ impl cosmic::Application for App {
                  if self.entering_name || username != self.selected_username.username {
                      self.entering_name = false;
                      self.authenticating = false;
@@ -342,6 +405,36 @@ index 2ca3ff2..7969bcc 100644
                      let data_idx = self
                          .flags
                          .user_datas
+@@ -1443,6 +1594,12 @@ impl cosmic::Application for App {
+                         .position(|d| d.name == username);
+                     self.selected_username = NameIndexPair { username, data_idx };
+                     self.common.surface_images.clear();
++                    // Celenn OS: the new account's wallpapers at once, so that
++                    // no frame shows the built-in one in between (which had to
++                    // be decoded, then the account's one again)
++                    if let Some(user_data) = data_idx.and_then(|i| self.flags.user_datas.get(i)) {
++                        self.common.update_wallpapers(user_data);
++                    }
+                     if let Some(session) = data_idx.and_then(|i| {
+                         self.flags
+                             .user_datas
+@@ -1897,7 +2054,15 @@ impl cosmic::Application for App {
+                         }
+                     }
+                     if let Some(list) = list {
+-                        tasks.push(self.exec_randr(list))
++                        // Celenn OS: not again when these settings are already
++                        // the screens' ones (the previous account had the same,
++                        // or this one is selected again): applying them made
++                        // the screens reconfigure at each switch, twice
++                        let kdl = kdl::KdlDocument::from(list.clone()).to_string();
++                        if self.randr_applied.as_ref() != Some(&kdl) {
++                            self.randr_applied = Some(kdl);
++                            tasks.push(self.exec_randr(list));
++                        }
+                     } else {
+                         tracing::warn!("Failed to apply user display config");
+                     }
 diff --git a/src/locker.rs b/src/locker.rs
 index 23f538c..aeadedd 100644
 --- a/src/locker.rs
