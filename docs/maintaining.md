@@ -85,7 +85,21 @@ changes to COSMIC no longer fitting the new code:
      user-switch.patch`), fix the rejected parts by hand, and check that it
      builds (`cargo check`).
   3. Write the new patch with `git diff > user-switch.patch`. It must still
-     contain the marker comment `Celenn OS: with 2 to 8 accounts`.
+     contain the marker comments `Celenn OS: with 2 to 8 accounts` and
+     `Celenn OS: "Switch user"` (`src/switch_user.rs`).
+- **Panel applets** (`build_files/applets/power-switch-user.patch`, "Switch
+  user" in the power menu, applied with no fuzz). Regenerate it the same way
+  from `pop-os/cosmic-applets`. It must still contain the marker comment
+  `Celenn OS: "Switch user"` (`cosmic-applet-power/src/switch_user.rs`).
+- **"Switch user" now in COSMIC** (the login screen or applets build stops
+  with "now has its own way to switch user"). COSMIC's own version replaces
+  ours: remove `switch_user.rs` and the "Switch user" parts from both patches
+  (the applets rebuild goes too if nothing else is left in it), the
+  `celenn-switch-user`, `celenn-login-screen` and `celenn-other-login-screen`
+  programs, their services and polkit rule, and their checks in
+  `build_files/99-tests.sh` and `tests/`. Keep the rule that a child account
+  needs a parent's password to shut down while another session is open
+  (`10-celenn-parental.rules`).
 - **COSMIC Store and Files** (`build_files/store/patch.py`,
   `build_files/filemanager/patch.py`). Each replacement must match exactly
   once. The build log names the one that no longer matches: update its

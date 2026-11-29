@@ -20,10 +20,11 @@ source "$(dirname "$0")/vm-lib.sh"
 SYSTEM_FILES="$(dirname "$0")/../system_files"
 
 vm_install "${IMAGE}" "${TARGET_IMGREF}"
-# A second, empty disk for Other disks (disks_prepare in vm-lib.sh)
+# A second, empty disk for Other disks (disks_prepare in vm-lib.sh), and a
+# tablet to click on the panel (pointer in vm-lib.sh)
 truncate -s 1G "${WORK}/data.raw"
 # shellcheck disable=SC2054 # QEMU options are comma-separated
-VM_EXTRA_ARGS=(-drive file="${WORK}/data.raw",format=raw,if=virtio)
+VM_EXTRA_ARGS=(-drive file="${WORK}/data.raw",format=raw,if=virtio -device virtio-tablet-pci)
 vm_start
 vm_wait_ssh
 
@@ -219,6 +220,7 @@ if (( errors == 0 )); then
             [[ "${line}" == "FAIL "* ]] && { echo "::error::${line#FAIL }"; errors=1; }
         done <<< "${ujust_checks}"
         disks_checks || errors=1
+        switch_user_checks || errors=1
         # Last: it closes the test user's session
         parental_checks || errors=1
     fi

@@ -1,3 +1,81 @@
+diff --git a/i18n/de/cosmic_greeter.ftl b/i18n/de/cosmic_greeter.ftl
+index 0d9c17e..9b8001c 100644
+--- a/i18n/de/cosmic_greeter.ftl
++++ b/i18n/de/cosmic_greeter.ftl
+@@ -36,3 +36,8 @@ auth-error-maxtries = Zu viele fehlgeschlagene Authentifizierungsversuche.
+ auth-error-account = Konto ist nicht verfügbar oder deaktiviert.
+ authenticating = Authentifizierung ...
+ on-screen-keyboard = Bildschirmtastatur
++
++# Celenn OS: "Switch user"
++switch-user = Benutzer wechseln
++session-open = Sitzung bereits geöffnet
++power-sessions-open = Eine Sitzung ist noch geöffnet. Setzen Sie sie fort, um den Computer herunterzufahren oder neu zu starten.
+diff --git a/i18n/en/cosmic_greeter.ftl b/i18n/en/cosmic_greeter.ftl
+index fa77b09..10ff6b0 100644
+--- a/i18n/en/cosmic_greeter.ftl
++++ b/i18n/en/cosmic_greeter.ftl
+@@ -36,3 +36,8 @@ auth-error-credentials = Incorrect password. Please check your keyboard layout a
+ auth-error-denied = Access denied.
+ auth-error-maxtries = Too many failed authentication attempts.
+ auth-error-account = Account is unavailable or disabled.
++
++# Celenn OS: "Switch user"
++switch-user = Switch user
++session-open = Session already open
++power-sessions-open = A session is still open. Resume it to shut down or restart the computer.
+diff --git a/i18n/es/cosmic_greeter.ftl b/i18n/es/cosmic_greeter.ftl
+index 5ee8b9d..cadfd45 100644
+--- a/i18n/es/cosmic_greeter.ftl
++++ b/i18n/es/cosmic_greeter.ftl
+@@ -25,3 +25,8 @@ shutdown-timeout = El ordenador se apagará automáticamente en
+   }
+ suspend = Suspender
+ user = Usuario
++
++# Celenn OS: "Switch user"
++switch-user = Cambiar de usuario
++session-open = Sesión ya abierta
++power-sessions-open = Todavía hay una sesión abierta. Retómela para apagar o reiniciar el equipo.
+diff --git a/i18n/fr/cosmic_greeter.ftl b/i18n/fr/cosmic_greeter.ftl
+index decd058..778b02a 100644
+--- a/i18n/fr/cosmic_greeter.ftl
++++ b/i18n/fr/cosmic_greeter.ftl
+@@ -36,3 +36,8 @@ auth-error-denied = Accès refusé.
+ auth-error-maxtries = Trop de tentatives d'authentification échouées.
+ auth-error-account = Compte indisponible ou désactivé.
+ on-screen-keyboard = Clavier virtuel
++
++# Celenn OS: "Switch user"
++switch-user = Changer d’utilisateur
++session-open = Session déjà ouverte
++power-sessions-open = Une session est encore ouverte. Reprenez-la pour éteindre ou redémarrer l’ordinateur.
+diff --git a/i18n/it/cosmic_greeter.ftl b/i18n/it/cosmic_greeter.ftl
+index f01391a..666136c 100644
+--- a/i18n/it/cosmic_greeter.ftl
++++ b/i18n/it/cosmic_greeter.ftl
+@@ -27,3 +27,8 @@ shutdown-timeout =
+     }
+ suspend = Sospendi
+ user = Utente
++
++# Celenn OS: "Switch user"
++switch-user = Cambia utente
++session-open = Sessione già aperta
++power-sessions-open = Una sessione è ancora aperta. Riprendila per spegnere o riavviare il computer.
+diff --git a/i18n/pt-BR/cosmic_greeter.ftl b/i18n/pt-BR/cosmic_greeter.ftl
+index c50a72b..4c990b8 100644
+--- a/i18n/pt-BR/cosmic_greeter.ftl
++++ b/i18n/pt-BR/cosmic_greeter.ftl
+@@ -36,3 +36,8 @@ auth-error-denied = Acesso negado.
+ auth-error-maxtries = Muitas tentativas de autenticação falharam.
+ auth-error-account = A conta está indisponível ou desativada.
+ on-screen-keyboard = Teclado virtual
++
++# Celenn OS: "Switch user"
++switch-user = Trocar de usuário
++session-open = Sessão já aberta
++power-sessions-open = Ainda há uma sessão aberta. Retome-a para desligar ou reiniciar o computador.
 diff --git a/src/common.rs b/src/common.rs
 index 0a768cf..9877709 100644
 --- a/src/common.rs
@@ -113,7 +191,7 @@ index 0a768cf..9877709 100644
 +    (0.5 - distance).clamp(0.0, 1.0)
 +}
 diff --git a/src/greeter.rs b/src/greeter.rs
-index 2ca3ff2..7969bcc 100644
+index 2ca3ff2..aaaa28d 100644
 --- a/src/greeter.rs
 +++ b/src/greeter.rs
 @@ -300,7 +300,9 @@ pub fn main() -> Result<(), Box<dyn Error>> {
@@ -148,25 +226,58 @@ index 2ca3ff2..7969bcc 100644
  #[derive(Clone)]
  pub struct Flags {
      user_datas: Vec<UserData>,
-@@ -410,6 +426,8 @@ pub enum Message {
+@@ -410,6 +426,14 @@ pub enum Message {
      Surface(surface::Action<Message>),
      Suspend,
      Username(String),
 +    /// Celenn OS: the pointer entered (true) or left (false) an account avatar
 +    UserHover(String, bool),
++    /// Celenn OS: the accounts with a session open on the screen ("Switch
++    /// user"), with its id
++    OpenSessions(std::collections::BTreeMap<String, String>),
++    /// Celenn OS: an open session could not be resumed, or the computer
++    /// could not be powered off or restarted
++    SwitchUserError(String),
      EnterUser(bool, String),
      ScreenReader(bool),
      Magnifier(bool),
-@@ -445,6 +463,8 @@ pub struct App {
+@@ -445,6 +469,11 @@ pub struct App {
  
      accessibility: Accessibility,
      authenticating: bool,
 +    /// Celenn OS: the account avatar under the pointer
 +    hovered_username: Option<String>,
++    /// Celenn OS: the accounts with a session open on the screen, with its
++    /// id: their password resumes it ("Switch user")
++    open_sessions: std::collections::BTreeMap<String, String>,
  }
  
  #[derive(Default)]
-@@ -963,10 +983,8 @@ impl App {
+@@ -925,7 +954,22 @@ impl App {
+                                     if self.common.caps_lock {
+                                         column = column.push(widget::text(fl!("caps-lock")));
+                                     } else if self.common.error_opt.is_none() {
+-                                        column = column.push(widget::text(""));
++                                        // Celenn OS: the password resumes an
++                                        // open session ("Switch user")
++                                        if self
++                                            .open_sessions
++                                            .contains_key(&self.selected_username.username)
++                                        {
++                                            column = column.push(
++                                                widget::container(widget::text::caption(fl!(
++                                                    "session-open"
++                                                )))
++                                                .width(Length::Fill)
++                                                .align_x(Alignment::Center),
++                                            );
++                                        } else {
++                                            column = column.push(widget::text(""));
++                                        }
+                                     }
+                                 }
+                             }
+@@ -963,10 +1007,8 @@ impl App {
                      .align_x(Alignment::Center),
                  );
              } else if let Some(error) = &self.common.error_opt {
@@ -179,7 +290,7 @@ index 2ca3ff2..7969bcc 100644
                  if !self.common.caps_lock {
                      column = column.push(widget::text(""));
                  }
-@@ -974,7 +992,109 @@ impl App {
+@@ -974,7 +1016,120 @@ impl App {
                  column = column.push(widget::text(""));
              }
  
@@ -226,7 +337,7 @@ index 2ca3ff2..7969bcc 100644
 +                        // the ring's center
 +                        let selected = name == &self.selected_username.username;
 +                        let hovered = self.hovered_username.as_ref() == Some(name);
-+                        let mut avatar = iced::widget::Stack::with_capacity(2)
++                        let mut avatar = iced::widget::Stack::with_capacity(3)
 +                            .push(widget::container(picture).padding(4.0));
 +                        if selected || hovered {
 +                            avatar = avatar.push(
@@ -237,6 +348,17 @@ index 2ca3ff2..7969bcc 100644
 +                                    .class(theme::Svg::custom(|theme| widget::svg::Style {
 +                                        color: Some(theme.cosmic().accent.base.into()),
 +                                    })),
++                            );
++                        }
++                        // Celenn OS: a mark on the accounts whose session is
++                        // open ("Switch user")
++                        if self.open_sessions.contains_key(name) {
++                            avatar = avatar.push(
++                                widget::container(open_session_badge())
++                                    .width(Length::Fixed(72.0))
++                                    .height(Length::Fixed(72.0))
++                                    .align_x(Alignment::End)
++                                    .align_y(Alignment::End),
 +                            );
 +                        }
 +                        // Keyboard focus on another account: an accent border
@@ -290,7 +412,7 @@ index 2ca3ff2..7969bcc 100644
                  widget::container(column)
                      .align_x(Alignment::Center)
                      .width(Length::Fill),
-@@ -983,7 +1103,17 @@ impl App {
+@@ -983,7 +1138,17 @@ impl App {
                  } else {
                      iced::id::Id::new("main_menu")
                  },
@@ -309,20 +431,27 @@ index 2ca3ff2..7969bcc 100644
          };
  
          let menu = widget::layer_container(
-@@ -1214,6 +1344,7 @@ impl cosmic::Application for App {
+@@ -1214,6 +1379,8 @@ impl cosmic::Application for App {
              randr_list: None,
              surface_id_pairs: Vec::new(),
              authenticating: false,
 +            hovered_username: None,
++            open_sessions: Default::default(),
          };
          (app, Task::batch(tasks))
      }
-@@ -1429,6 +1560,14 @@ impl cosmic::Application for App {
+@@ -1429,6 +1596,20 @@ impl cosmic::Application for App {
                      ]);
                  }
              }
 +            Message::UserHover(username, true) => {
 +                self.hovered_username = Some(username);
++            }
++            Message::OpenSessions(open_sessions) => {
++                self.open_sessions = open_sessions;
++            }
++            Message::SwitchUserError(error) => {
++                self.common.error_opt = Some(error);
 +            }
 +            Message::UserHover(username, false) => {
 +                if self.hovered_username.as_ref() == Some(&username) {
@@ -332,7 +461,7 @@ index 2ca3ff2..7969bcc 100644
              Message::Username(username) => {
                  if self.dropdown_opt == Some(Dropdown::User) {
                      self.dropdown_opt = None;
-@@ -1436,6 +1575,9 @@ impl cosmic::Application for App {
+@@ -1436,6 +1617,9 @@ impl cosmic::Application for App {
                  if self.entering_name || username != self.selected_username.username {
                      self.entering_name = false;
                      self.authenticating = false;
@@ -342,8 +471,193 @@ index 2ca3ff2..7969bcc 100644
                      let data_idx = self
                          .flags
                          .user_datas
+@@ -1574,6 +1758,32 @@ impl cosmic::Application for App {
+                 self.common.error_opt = None;
+                 self.authenticating = false;
+ 
++                // Celenn OS: an account with a session already open gets it
++                // back, unlocked, once its password is checked: never a
++                // second session. greetd forgets the checked login, and the
++                // login screen stays on its console, in the background.
++                #[cfg(feature = "logind")]
++                if let Some(session_id) = self
++                    .open_sessions
++                    .get(&self.selected_username.username)
++                    .cloned()
++                {
++                    tracing::info!(
++                        "resuming the session {session_id} of {}",
++                        self.selected_username.username
++                    );
++                    self.send_request(Request::CancelSession);
++                    return cosmic::Task::future(async move {
++                        crate::switch_user::resume(session_id).await.err()
++                    })
++                    .and_then(|err| {
++                        tracing::error!("failed to resume the session: {err:?}");
++                        cosmic::task::message(cosmic::Action::App(Message::SwitchUserError(
++                            err.to_string(),
++                        )))
++                    });
++                }
++
+                 match self.flags.sessions.get(&self.selected_session).cloned() {
+                     Some((cmd, env)) => {
+                         self.send_request(Request::StartSession { cmd, env });
+@@ -1603,27 +1813,29 @@ impl cosmic::Application for App {
+             Message::DialogConfirm => match self.dialog_page_opt.take() {
+                 Some(DialogPage::Restart(_)) => {
+                     #[cfg(feature = "logind")]
+-                    return cosmic::task::future::<(), ()>(async move {
+-                        match crate::logind::reboot().await {
+-                            Ok(()) => (),
+-                            Err(err) => {
+-                                tracing::error!("failed to reboot: {:?}", err);
+-                            }
+-                        }
+-                    })
+-                    .discard();
++                    return cosmic::Task::future(
++                        async move { crate::logind::reboot().await.err() },
++                    )
++                    .and_then(|err| {
++                        tracing::error!("failed to reboot: {:?}", err);
++                        // Celenn OS: say why (a session opened meanwhile)
++                        cosmic::task::message(cosmic::Action::App(Message::SwitchUserError(fl!(
++                            "power-sessions-open"
++                        ))))
++                    });
+                 }
+                 Some(DialogPage::Shutdown(_)) => {
+                     #[cfg(feature = "logind")]
+-                    return cosmic::task::future::<(), ()>(async move {
+-                        match crate::logind::power_off().await {
+-                            Ok(()) => (),
+-                            Err(err) => {
+-                                tracing::error!("failed to power off: {:?}", err);
+-                            }
+-                        }
+-                    })
+-                    .discard();
++                    return cosmic::Task::future(
++                        async move { crate::logind::power_off().await.err() },
++                    )
++                    .and_then(|err| {
++                        tracing::error!("failed to power off: {:?}", err);
++                        // Celenn OS: say why (a session opened meanwhile)
++                        cosmic::task::message(cosmic::Action::App(Message::SwitchUserError(fl!(
++                            "power-sessions-open"
++                        ))))
++                    });
+                 }
+                 None => {
+                     if self.dropdown_opt.is_some() {
+@@ -1662,6 +1874,13 @@ impl cosmic::Application for App {
+                 .discard();
+             }
+             Message::Restart | Message::Shutdown => {
++                // Celenn OS: not while an account's session is open, which
++                // would lose its unsaved work (polkit refuses it too); that
++                // account resumes its session to do it
++                if !self.open_sessions.is_empty() {
++                    self.common.error_opt = Some(fl!("power-sessions-open"));
++                    return Task::none();
++                }
+                 let instant = Instant::now();
+ 
+                 self.dialog_page_opt = Some(if matches!(message, Message::Restart) {
+@@ -1948,7 +2167,8 @@ impl cosmic::Application for App {
+     }
+ 
+     fn subscription(&self) -> Subscription<Self::Message> {
+-        Subscription::batch([
++        #[allow(unused_mut)]
++        let mut subscriptions = vec![
+             self.common.subscription().map(Message::from),
+             ipc::subscription(),
+             wayland::a11y_subscription().map(Message::WaylandUpdate),
+@@ -1959,10 +2179,68 @@ impl cosmic::Application for App {
+                 }
+                 _ => None,
+             }),
+-        ])
++        ];
++        // Celenn OS: "Switch user"
++        #[cfg(feature = "logind")]
++        subscriptions.push(open_sessions_subscription());
++        Subscription::batch(subscriptions)
+     }
+ }
+ 
++/// Celenn OS: the accounts with a session open on the screen, checked every
++/// 2 seconds and sent when they change ("Switch user")
++#[cfg(feature = "logind")]
++fn open_sessions_subscription() -> Subscription<Message> {
++    struct OpenSessions;
++
++    Subscription::run_with(std::any::TypeId::of::<OpenSessions>(), |_| {
++        cosmic::iced::stream::channel(
++            1,
++            |mut msg_tx: iced::futures::channel::mpsc::Sender<Message>| async move {
++                let mut last = None;
++                loop {
++                    match crate::switch_user::open_sessions().await {
++                        Ok(open) => {
++                            if last.as_ref() != Some(&open) {
++                                last = Some(open.clone());
++                                if msg_tx.send(Message::OpenSessions(open)).await.is_err() {
++                                    break;
++                                }
++                            }
++                        }
++                        Err(err) => tracing::warn!("failed to list the open sessions: {err}"),
++                    }
++                    time::sleep(Duration::from_secs(2)).await;
++                }
++            },
++        )
++    })
++}
++
++/// Celenn OS: the mark of an account whose session is open, at the bottom
++/// right of its avatar
++fn open_session_badge<'a>() -> Element<'a, Message> {
++    widget::container(widget::icon::from_name("object-select-symbolic").size(12))
++        .width(Length::Fixed(20.0))
++        .height(Length::Fixed(20.0))
++        .align_x(Alignment::Center)
++        .align_y(Alignment::Center)
++        .class(theme::Container::custom(|theme| {
++            let cosmic = theme.cosmic();
++            widget::container::Style {
++                icon_color: Some(cosmic.accent.on.into()),
++                background: Some(iced::Background::Color(cosmic.accent.base.into())),
++                border: iced::Border {
++                    radius: 10.0.into(),
++                    width: 2.0,
++                    color: cosmic.background(theme.transparent).base.into(),
++                },
++                ..Default::default()
++            }
++        }))
++        .into()
++}
++
+ pub fn apply_hc_theme(
+     builder: cosmic_theme::ThemeBuilder,
+     enabled: bool,
+diff --git a/src/lib.rs b/src/lib.rs
+index 91736b9..d5b2e9d 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -22,3 +22,5 @@ mod networkmanager;
+ mod upower;
+ 
+ mod time;
++// Celenn OS: "Switch user"
++mod switch_user;
 diff --git a/src/locker.rs b/src/locker.rs
-index 23f538c..aeadedd 100644
+index 23f538c..c86120d 100644
 --- a/src/locker.rs
 +++ b/src/locker.rs
 @@ -88,10 +88,9 @@ pub fn main(user: pwd::Passwd) -> Result<(), Box<dyn std::error::Error>> {
@@ -360,7 +674,27 @@ index 23f538c..aeadedd 100644
          user_data,
          lockfile_opt: lockfile_opt(),
          #[cfg(feature = "logind")]
-@@ -612,10 +611,8 @@ impl App {
+@@ -287,6 +286,10 @@ pub enum Message {
+     Error(String),
+     Lock,
+     Unlock,
++    /// Celenn OS: whether "Switch user" is offered (two accounts or more)
++    SwitchUserAvailable(bool),
++    /// Celenn OS: "Switch user" pressed
++    SwitchUser,
+ }
+ 
+ impl From<common::Message> for Message {
+@@ -324,6 +327,8 @@ pub struct App {
+     inhibit_opt: Option<Arc<OwnedFd>>,
+     value_tx_opt: Option<mpsc::Sender<String>>,
+     authenticating: bool,
++    /// Celenn OS: "Switch user" is offered
++    switch_user: bool,
+ }
+ 
+ impl App {
+@@ -612,10 +617,8 @@ impl App {
                      .align_x(Alignment::Center),
                  );
              } else if let Some(error) = &self.common.error_opt {
@@ -373,3 +707,256 @@ index 23f538c..aeadedd 100644
                  if !self.common.caps_lock {
                      column = column.push(widget::text(""));
                  }
+@@ -623,6 +626,20 @@ impl App {
+                 column = column.push(widget::text(""));
+             }
+ 
++            // Celenn OS: "Switch user", for another account while this
++            // session stays open and locked
++            if self.switch_user && !self.authenticating {
++                column = column.push(
++                    widget::container(
++                        widget::button::standard(fl!("switch-user"))
++                            .leading_icon(crate::switch_user::ICON.clone())
++                            .on_press(Message::SwitchUser),
++                    )
++                    .width(Length::Fill)
++                    .align_x(Alignment::Center),
++                );
++            }
++
+             widget::container(column)
+                 .align_x(Alignment::Center)
+                 .width(Length::Fill)
+@@ -713,6 +730,7 @@ impl cosmic::Application for App {
+             inhibit_opt: None,
+             value_tx_opt: None,
+             authenticating: false,
++            switch_user: false,
+         };
+ 
+         let task = if cfg!(feature = "logind") && app.flags.logind_available {
+@@ -732,7 +750,10 @@ impl cosmic::Application for App {
+             lock()
+         };
+ 
+-        (app, Task::batch([task, common_task]))
++        // Celenn OS: "Switch user" with two accounts or more
++        let switch_user_task = switch_user_available();
++
++        (app, Task::batch([task, common_task, switch_user_task]))
+     }
+ 
+     /// Handle application events here.
+@@ -993,8 +1014,11 @@ impl cosmic::Application for App {
+                         ))
+                         .abortable();
+ 
+-                    let mut commands = Vec::with_capacity(self.common.surface_ids.len() + 1);
++                    let mut commands = Vec::with_capacity(self.common.surface_ids.len() + 2);
+                     commands.push(locked_task);
++                    // Celenn OS: logind's LockedHint follows the lock screen
++                    #[cfg(feature = "logind")]
++                    commands.push(locked_hint(true));
+ 
+                     self.state = State::Locked {
+                         task_handle: locked_handle,
+@@ -1068,6 +1092,9 @@ impl cosmic::Application for App {
+                         self.common.window_size.remove(surface_id);
+                         commands.push(destroy_lock_surface(*surface_id));
+                     }
++                    // Celenn OS: logind's LockedHint follows the lock screen
++                    #[cfg(feature = "logind")]
++                    commands.push(locked_hint(false));
+                     if cfg!(feature = "logind") && self.flags.logind_available {
+                         return Task::batch(commands);
+                         // When logind is available, stick around for more lock signals
+@@ -1143,6 +1170,12 @@ impl cosmic::Application for App {
+             Message::TimeAppletConfig(config) => {
+                 self.flags.user_data.time_applet_config = config;
+             }
++            Message::SwitchUserAvailable(available) => {
++                self.switch_user = available;
++            }
++            Message::SwitchUser => {
++                crate::switch_user::switch_user();
++            }
+             Message::Error(error) => {
+                 self.common.error_opt = Some(error);
+                 self.authenticating = false;
+@@ -1163,8 +1196,10 @@ impl cosmic::Application for App {
+                     {
+                         tracing::warn!("failed to create lockfile {:?}: {}", lockfile, err);
+                     }
+-                    // Tell compositor to lock
+-                    return lock();
++                    // Tell compositor to lock, and (Celenn OS) count the
++                    // accounts again for "Switch user": one may have been
++                    // added since the session started
++                    return Task::batch([lock(), switch_user_available()]);
+                 }
+                 State::Unlocking => {
+                     tracing::info!("session still unlocking");
+@@ -1275,3 +1310,24 @@ impl cosmic::Application for App {
+         Subscription::batch(subscriptions)
+     }
+ }
++
++/// Celenn OS: whether "Switch user" is offered (two accounts or more)
++fn switch_user_available() -> Task<Message> {
++    cosmic::task::future(async {
++        Message::SwitchUserAvailable(crate::switch_user::available().await)
++    })
++}
++
++/// Celenn OS: tells logind whether the session is locked (LockedHint), which
++/// "Switch user" waits for before showing another login screen, and which
++/// parental controls read (a locked session's time is not counted). COSMIC
++/// does not set it.
++#[cfg(feature = "logind")]
++fn locked_hint(locked: bool) -> Task<Message> {
++    cosmic::task::future::<(), ()>(async move {
++        if let Err(err) = crate::switch_user::set_locked_hint(locked).await {
++            tracing::warn!("failed to set the session's locked hint: {err}");
++        }
++    })
++    .discard()
++}
+diff --git a/src/switch_user.rs b/src/switch_user.rs
+new file mode 100644
+index 0000000..d882ac3
+--- /dev/null
++++ b/src/switch_user.rs
+@@ -0,0 +1,132 @@
++// Celenn OS: "Switch user", to let another account use the computer while a
++// session stays open, locked, with its windows. Upstream COSMIC has none
++// (https://github.com/pop-os/cosmic-greeter/issues/465).
++//
++// - The lock screen offers it (and the power menu of the panel): it runs
++//   /usr/libexec/celenn-switch-user, which shows a login screen on another
++//   console once the lock screen is up, as the lock screen reports to logind
++//   (LockedHint, which parental controls also read: a locked session's time
++//   is not counted).
++// - On the login screen, an account whose session is already open keeps its
++//   password field: once the password is checked (greetd, with the usual
++//   checks), its session is unlocked and shown instead of a second session
++//   being started.
++
++#[cfg(feature = "logind")]
++use cosmic_login1_zbus::{manager::ManagerProxy, session::SessionProxy};
++#[cfg(feature = "logind")]
++use std::collections::BTreeMap;
++use std::path::Path;
++use std::sync::LazyLock;
++#[cfg(feature = "logind")]
++use zbus::Connection;
++
++/// Two people: "Switch user", drawn in the text color
++pub static ICON: LazyLock<cosmic::widget::icon::Handle> = LazyLock::new(|| {
++    cosmic::widget::icon::from_svg_bytes(
++        &b"<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16' \
++fill='none' stroke='#000' stroke-width='1.4' stroke-linecap='round'>\
++<circle cx='6' cy='5.2' r='2.4'/><path d='M1.6 13.6c.4-2.6 2.2-4 4.4-4s4 1.4 4.4 4'/>\
++<path d='M10.4 3.2a2.4 2.4 0 1 1 .9 4.5'/><path d='M12.4 9.8c1.2.6 1.9 1.8 2.1 3.6'/></svg>"[..],
++    )
++    .symbolic(true)
++});
++
++/// Locks this session and shows a login screen for another account
++const SWITCH_USER: &str = "/usr/libexec/celenn-switch-user";
++
++/// "Switch user" is offered with at least two accounts on the login screen
++pub async fn available() -> bool {
++    if !Path::new(SWITCH_USER).exists() {
++        return false;
++    }
++    let filter = cosmic_greeter_daemon::UserFilter::new().await;
++    // The pwd::Passwd iterator uses global state (libc pwent functions): one
++    // at a time in the process, as in the greeter daemon
++    tokio::task::spawn_blocking(move || {
++        pwd::Passwd::iter()
++            .filter(|user| filter.filter(user))
++            .take(2)
++            .count()
++            >= 2
++    })
++    .await
++    .unwrap_or(false)
++}
++
++/// Locks this session (already done on the lock screen) and shows a login
++/// screen for another account
++pub fn switch_user() {
++    match std::process::Command::new(SWITCH_USER).spawn() {
++        Ok(mut child) => {
++            std::thread::spawn(move || {
++                let _ = child.wait();
++            });
++        }
++        Err(err) => tracing::error!("failed to run {SWITCH_USER}: {err}"),
++    }
++}
++
++#[cfg(feature = "logind")]
++/// Lock screen: tells logind whether the session is locked
++pub async fn set_locked_hint(locked: bool) -> zbus::Result<()> {
++    let connection = Connection::system().await?;
++    let manager = ManagerProxy::new(&connection).await?;
++    // The session of the lock screen's parent, as for logind's lock signals
++    let session_path = manager
++        .get_session_by_PID(std::os::unix::process::parent_id())
++        .await?;
++    let session = SessionProxy::builder(&connection)
++        .path(&session_path)
++        .build()
++        .await?;
++    session.set_locked_hint(locked).await
++}
++
++#[cfg(feature = "logind")]
++/// Login screen: the accounts with a graphical session open on this
++/// computer's screen (not a text console or a remote login), with its id
++pub async fn open_sessions() -> zbus::Result<BTreeMap<String, String>> {
++    let connection = Connection::system().await?;
++    let manager = ManagerProxy::new(&connection).await?;
++    let mut open = BTreeMap::new();
++    for info in manager.list_sessions().await? {
++        if info.seat() != "seat0" {
++            continue;
++        }
++        let Ok(session) = zbus::Proxy::new(
++            &connection,
++            "org.freedesktop.login1",
++            info.path().clone(),
++            "org.freedesktop.login1.Session",
++        )
++        .await
++        else {
++            continue;
++        };
++        // As text: logind has more classes than the bindings know
++        let property = async |name: &str| {
++            session
++                .get_property::<String>(name)
++                .await
++                .unwrap_or_default()
++        };
++        let class = property("Class").await;
++        let kind = property("Type").await;
++        let state = property("State").await;
++        if class == "user" && matches!(kind.as_str(), "wayland" | "x11") && state != "closing" {
++            open.insert(info.user().to_owned(), info.sid().to_owned());
++        }
++    }
++    Ok(open)
++}
++
++#[cfg(feature = "logind")]
++/// Login screen: unlocks an open session whose password was just checked,
++/// and shows it
++pub async fn resume(session_id: String) -> zbus::Result<()> {
++    let connection = Connection::system().await?;
++    let manager = ManagerProxy::new(&connection).await?;
++    manager.unlock_session(&session_id).await?;
++    manager.activate_session(&session_id).await
++}

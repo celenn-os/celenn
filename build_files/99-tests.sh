@@ -781,12 +781,44 @@ python3 -c "import xml.dom.minidom, sys; xml.dom.minidom.parse(sys.argv[1])" \
 # background shown before a user has a saved one
 cmp /ctx/greeter/cosmic-greeter /usr/bin/cosmic-greeter
 
+# "Switch user": the program of the power menu and the lock screen, the root
+# side that shows a login screen on another console (started by anyone at
+# the computer, per polkit), those login screens' greetd and configuration
+# (23-greeter.sh), the login screen allowed to unlock the session it checked
+# the password of, and not to power off while a session is open (a child
+# needs a parent's password)
+for program in celenn-switch-user celenn-login-screen celenn-other-login-screen; do
+    test -x "/usr/libexec/${program}"
+    bash -n "/usr/libexec/${program}"
+done
+grep -q '/usr/libexec/celenn-switch-user' /usr/bin/cosmic-greeter
+grep -qx 'ExecStart=/usr/libexec/celenn-login-screen' /usr/lib/systemd/system/celenn-switch-user.service
+grep -qx 'ExecStart=/usr/bin/greetd --config /usr/share/celenn/greetd/switch-user.toml --vt %i' \
+    /usr/lib/systemd/system/celenn-login-screen@.service
+systemd-analyze verify celenn-switch-user.service celenn-login-screen@7.service
+grep -qx 'service = "cosmic-greeter"' /usr/share/celenn/greetd/switch-user.toml
+grep -qx 'switch = false' /usr/share/celenn/greetd/switch-user.toml
+getent passwd cosmic-greeter >/dev/null
+rules=/usr/share/polkit-1/rules.d/20-celenn-switch-user.rules
+grep -q '"celenn-switch-user.service"' "${rules}"
+grep -q 'subject.user !== "cosmic-greeter"' "${rules}"
+grep -q '"org.freedesktop.login1.lock-sessions"' "${rules}"
+grep -q '"org.freedesktop.login1.power-off-multiple-sessions"' "${rules}"
+grep -q '"org.freedesktop.login1.power-off-multiple-sessions"' \
+    /usr/share/polkit-1/rules.d/10-celenn-parental.rules
+
 # The login screen takes over from the boot screen without waiting for it to
 # quit and clear the screen (20-cosmic.sh, cosmic-greeter.service.d)
 if grep -q 'plymouth-quit-wait' /usr/lib/systemd/system/cosmic-greeter.service; then exit 1; fi
 grep -q '^After=' /usr/lib/systemd/system/cosmic-greeter.service
 grep -qx 'ExecStartPost=-/usr/bin/plymouth quit --retain-splash' \
     /usr/lib/systemd/system/cosmic-greeter.service.d/10-celenn-boot-screen.conf
+
+# Panel applets: our rebuild, with "Switch user" in the power menu
+# (build_files/applets/build.sh); every applet is a link to that one program
+cmp /ctx/applets/cosmic-applets /usr/bin/cosmic-applets
+cmp "$(readlink -f /usr/bin/cosmic-applet-power)" /ctx/applets/cosmic-applets
+grep -q '/usr/libexec/celenn-switch-user' /usr/bin/cosmic-applets
 
 # COSMIC compositor: our rebuild, black until the wallpaper is drawn
 # (build_files/compositor/build.sh)
@@ -805,7 +837,8 @@ done
 
 # The rebuilt programs carry no debug data (stripped in their helper stage),
 # which would add about 0.1 GB each to the image and the ISO
-for bin in /usr/bin/cosmic-greeter /usr/bin/cosmic-comp /usr/bin/cosmic-store /ctx/filemanager/bin/*; do
+for bin in /usr/bin/cosmic-greeter /usr/bin/cosmic-comp /usr/bin/cosmic-store \
+    /usr/bin/cosmic-applets /ctx/filemanager/bin/*; do
     sections="$(readelf -S --wide "${bin}")"
     # (.debug_gdb_scripts, Rust's debugger helpers, is loaded data and stays)
     if grep -q ' \.debug_info ' <<<"${sections}"; then

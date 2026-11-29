@@ -51,7 +51,14 @@ TEXT_LINE_HEIGHT_BY_SHOT = {"terminal": 48}
 # panel's clock on every screen, the big clock of the login and lock screens
 PANEL_CLOCK = (880, 0, 1040, 40)
 GREETER_CLOCK = (560, 240, 940, 410)
-GREETER_SHOTS = ("login-screen", "lock-screen", "login-users", "parental-refused")
+GREETER_SHOTS = (
+    "login-screen",
+    "lock-screen",
+    "switch-user-2-lock-screen",
+    "switch-user-3-login",
+    "login-users",
+    "parental-refused",
+)
 
 SIDE = 636  # width of each screenshot in the side by side view
 ZOOM_MAX = (1240, 360)  # largest full-size crop of an area
