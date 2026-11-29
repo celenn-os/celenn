@@ -156,6 +156,28 @@ pub fn installed(lang: &str) -> Vec<App> {
 /// The applications of these launcher folders, by name (the first folder
 /// with an id wins)
 pub fn installed_in(dirs: &[PathBuf], lang: &str) -> Vec<App> {
+    launchers_in(dirs, lang, false)
+}
+
+/// Every application launcher of the system, also those not in the
+/// applications list (NoDisplay, the parental controls themselves): the
+/// names and icons of the windows a child had in front
+pub fn launchers(lang: &str) -> Vec<App> {
+    let dirs: Vec<PathBuf> = APP_DIRS.iter().map(PathBuf::from).collect();
+    launchers_in(&dirs, lang, true)
+}
+
+/// Whether a window's app id is one of the parental controls' own windows
+/// (the child's "more time" request): not an application the child uses
+pub fn is_own(app_id: &str) -> bool {
+    NEVER_LISTED
+        .iter()
+        .any(|id| id.eq_ignore_ascii_case(app_id))
+}
+
+/// The launchers of these folders, by name (the first folder with an id
+/// wins): those of the applications list, or `every` one
+fn launchers_in(dirs: &[PathBuf], lang: &str, every: bool) -> Vec<App> {
     let mut apps: BTreeMap<String, App> = BTreeMap::new();
     for dir in dirs {
         let Ok(files) = std::fs::read_dir(dir) else {
@@ -171,7 +193,7 @@ pub fn installed_in(dirs: &[PathBuf], lang: &str) -> Vec<App> {
             else {
                 continue;
             };
-            if apps.contains_key(&id) || NEVER_LISTED.contains(&id.as_str()) {
+            if apps.contains_key(&id) || (!every && NEVER_LISTED.contains(&id.as_str())) {
                 continue;
             }
             let Some(entries) = read_entry(&path) else {
@@ -185,9 +207,8 @@ pub fn installed_in(dirs: &[PathBuf], lang: &str) -> Vec<App> {
                     .get("NotShowIn")
                     .is_some_and(|v| v.split(';').any(|d| d == "COSMIC"));
             if entries.get("Type").map(String::as_str) != Some("Application")
-                || yes("NoDisplay")
                 || yes("Hidden")
-                || !shown_in_cosmic
+                || (!every && (yes("NoDisplay") || !shown_in_cosmic))
             {
                 continue;
             }
@@ -456,6 +477,42 @@ mod tests {
             flatpak_of("0::/user.slice/user-1001.slice/session-3.scope"),
             None
         );
+    }
+
+    #[test]
+    fn launchers_not_listed() {
+        let dir = std::env::temp_dir().join(format!("celenn-launchers-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let write = |id: &str, extra: &str| {
+            std::fs::write(
+                dir.join(format!("{id}.desktop")),
+                format!("[Desktop Entry]\nType=Application\nName={id}\nName[fr]={id} fr\nExec=/usr/bin/{id}\n{extra}"),
+            )
+            .unwrap();
+        };
+        write("org.example.Shown", "");
+        write("org.example.Quiet", "NoDisplay=true\n");
+        write("org.example.Gone", "Hidden=true\n");
+        write("io.github.celenn_os.ParentalControls", "");
+        let ids = |apps: Vec<App>| apps.into_iter().map(|a| a.id).collect::<Vec<_>>();
+        let dirs = [dir.clone()];
+        assert_eq!(
+            ids(installed_in(&dirs, "fr_FR.UTF-8")),
+            ["org.example.Shown"]
+        );
+        let every = launchers_in(&dirs, "fr_FR.UTF-8", true);
+        std::fs::remove_dir_all(&dir).unwrap();
+        // Named in the language, the deleted one (Hidden) left out
+        assert_eq!(
+            every.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(),
+            [
+                "io.github.celenn_os.ParentalControls fr",
+                "org.example.Quiet fr",
+                "org.example.Shown fr"
+            ]
+        );
+        assert!(is_own("io.github.celenn_os.ParentalControls"));
+        assert!(!is_own("org.example.Shown"));
     }
 
     fn app(id: &str, flatpak: Option<&str>, program: Option<&str>) -> App {

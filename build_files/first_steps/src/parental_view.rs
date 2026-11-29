@@ -98,6 +98,21 @@ pub(super) fn stepper<'a>(
         .into()
 }
 
+/// The five applications in front the longest (a minute at least), and
+/// the rest of the screen time: whole minutes, as shown, so that the times
+/// shown add up to the screen time shown
+pub(super) fn time_by_app(
+    total: u64,
+    apps: std::collections::BTreeMap<&str, u64>,
+) -> (Vec<(&str, u64)>, u64) {
+    let mut apps: Vec<(&str, u64)> = apps.into_iter().filter(|(_, s)| *s >= 60).collect();
+    apps.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
+    apps.truncate(5);
+    let shown: u64 = apps.iter().map(|(_, secs)| secs / 60).sum();
+    let rest = (total / 60).saturating_sub(shown) * 60;
+    (apps, rest)
+}
+
 /// A rounded bar in the accent color (or a faint one)
 pub(super) fn bar<'a>(width: Length, height: f32, accent: bool) -> Element<'a, Message> {
     widget::container(widget::space::horizontal().width(Length::Fixed(0.0)))
@@ -678,52 +693,80 @@ impl App {
                     .padding([theme::spacing().space_xxs, space_s]),
             ),
         );
-        // The applications in front the longest over the seven days
+        // Where the screen time of the seven days went: the applications
+        // in front the longest, then the rest, so that the times add up
+        let total: u64 = days.iter().map(|(_, d)| seconds(d)).sum();
         let mut apps: std::collections::BTreeMap<&str, u64> = std::collections::BTreeMap::new();
         for (_, day) in &days {
             for (id, secs) in day.iter().flat_map(|d| d.apps.iter()) {
-                *apps.entry(id.as_str()).or_default() += secs;
+                // The "more time" window is not an application the child
+                // uses: its time goes with the rest
+                if !parental_apps::is_own(id) {
+                    *apps.entry(id.as_str()).or_default() += secs;
+                }
             }
         }
-        let mut apps: Vec<(&str, u64)> = apps.into_iter().filter(|(_, s)| *s >= 60).collect();
-        apps.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(b.0)));
-        apps.truncate(5);
-        if let Some(&(_, most)) = apps.first() {
+        let (apps, rest) = time_by_app(total, apps);
+        if total >= 60 {
             let mut section = settings::section().title(tr("Most used applications"));
+            let row = |icon: widget::icon::Handle, name: String, secs: u64| {
+                settings::item_row(vec![
+                    widget::icon(icon).size(24).into(),
+                    widget::column::with_capacity(2)
+                        .spacing(6)
+                        .push(style::row_title(name))
+                        .push(
+                            // The share of the screen time
+                            widget::progress_bar::determinate_linear(
+                                (secs as f32 / total as f32).min(1.0),
+                            )
+                            .girth(6)
+                            .width(Length::Fill),
+                        )
+                        .width(Length::Fill)
+                        .into(),
+                    // The same width for every time, so that the bars line
+                    // up
+                    text::body(duration(secs))
+                        .align_x(Alignment::End)
+                        .width(Length::Fixed(72.0))
+                        .into(),
+                ])
+                .spacing(space_s)
+            };
             for (id, secs) in apps {
-                let app = self.apps.iter().flatten().find(|app| app.matches(id));
+                // In the applications list, or another launcher of the
+                // system (the tour, a window without a menu entry)
+                let app = self
+                    .apps
+                    .iter()
+                    .flatten()
+                    .chain(&self.launchers)
+                    .find(|app| app.matches(id));
                 let icon = match app.map(|app| app.icon.as_str()) {
                     Some(icon) if icon.starts_with('/') => widget::icon::from_path(icon.into()),
-                    Some(icon) => widget::icon::from_name(icon).size(24).handle(),
-                    None => widget::icon::from_name("application-x-executable")
+                    Some(icon) if !icon.is_empty() => {
+                        widget::icon::from_name(icon).size(24).handle()
+                    }
+                    _ => widget::icon::from_name("application-x-executable")
                         .size(24)
                         .handle(),
                 };
-                // Not among the applications: the last part of its id
-                // (org.kde.krita: Krita)
+                // No launcher: the last part of its id (org.kde.krita: Krita)
                 let name = app.map_or_else(|| pretty_id(id), |app| app.name.clone());
-                section = section.add(
-                    settings::item_row(vec![
-                        widget::icon(icon).size(24).into(),
-                        widget::column::with_capacity(2)
-                            .spacing(6)
-                            .push(style::row_title(name))
-                            .push(
-                                widget::progress_bar::determinate_linear(secs as f32 / most as f32)
-                                    .girth(6)
-                                    .width(Length::Fill),
-                            )
-                            .width(Length::Fill)
-                            .into(),
-                        // The same width for every time, so that the bars
-                        // line up
-                        text::body(duration(secs))
-                            .align_x(Alignment::End)
-                            .width(Length::Fixed(72.0))
-                            .into(),
-                    ])
-                    .spacing(space_s),
-                );
+                section = section.add(row(icon, name, secs));
+            }
+            // No window in front (the desktop, the panel's and dock's
+            // menus, the App Library), the applications in front less
+            // than a minute or after the first five, the "more time" window
+            if rest > 0 {
+                section = section.add(row(
+                    widget::icon::from_name("video-display-symbolic")
+                        .size(24)
+                        .handle(),
+                    tr("Desktop, menus and other applications").to_owned(),
+                    rest,
+                ));
             }
             column = column.push(section);
         }
