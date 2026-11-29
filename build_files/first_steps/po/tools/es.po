@@ -648,9 +648,6 @@ msgstr "Lima: ujust install-dev-tools, en una terminal."
 msgid "Messaging"
 msgstr "Mensajería"
 
-msgid "Messaging and video calls"
-msgstr "Mensajería y videollamadas"
-
 msgid "OBS Studio, Kdenlive, Audacity…"
 msgstr "OBS Studio, Kdenlive, Audacity…"
 
@@ -677,9 +674,6 @@ msgstr "Escuela y ciencia"
 
 msgid "Science"
 msgstr "Ciencia"
-
-msgid "Signal, Telegram, Element, Zoom…"
-msgstr "Signal, Telegram, Element, Zoom…"
 
 msgid "Sound"
 msgstr "Sonido"
@@ -1267,3 +1261,39 @@ msgstr "Mayús"
 
 msgid "Escape"
 msgstr "Esc"
+
+msgid "Best known"
+msgstr "Los más conocidos"
+
+msgid "Browsers"
+msgstr "Navegadores"
+
+msgid "Chrome, Edge, Brave, Vivaldi…"
+msgstr "Chrome, Edge, Brave, Vivaldi…"
+
+msgid "Email, chat and video calls"
+msgstr "Correo, chat y videollamadas"
+
+msgid "Thunderbird, Signal, Telegram, Zoom…"
+msgstr "Thunderbird, Signal, Telegram, Zoom…"
+
+msgid "Evolution: for an Outlook or Exchange account from work, calendar included."
+msgstr "Evolution: para una cuenta de Outlook o Exchange del trabajo, con calendario."
+
+msgid "Links open in Firefox. To change that: Settings → Applications → Default applications."
+msgstr "Los enlaces se abren en Firefox. Para cambiarlo: Configuración → Aplicaciones → Aplicaciones predeterminadas."
+
+msgid "Parental controls"
+msgstr "Control parental"
+
+msgid "Screen time, bedtime, websites and apps, for each child."
+msgstr "Tiempo de pantalla, hora de dormir, sitios y aplicaciones, para cada niño."
+
+msgid "Screen time, bedtime, websites"
+msgstr "Tiempo de pantalla, sueño, sitios"
+
+msgid "Ticked and grey: comes with Celenn OS."
+msgstr "Marcado y en gris: viene con Celenn OS."
+
+msgid "Your browsers are ready."
+msgstr "Tus navegadores están listos."

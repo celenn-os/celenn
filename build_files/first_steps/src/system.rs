@@ -254,6 +254,27 @@ pub fn set_avatar(path: &Path) -> bool {
     .is_some()
 }
 
+/// Whether the account is an administrator (in the wheel group): its
+/// password is the one pkexec asks for, and the parents' account (the
+/// tour and Celenn OS Tools offer them the parental controls)
+pub fn is_admin() -> bool {
+    static ADMIN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ADMIN.get_or_init(|| {
+        Command::new("id")
+            .arg("-nG")
+            .stderr(Stdio::null())
+            .output()
+            .map(|output| {
+                String::from_utf8_lossy(&output.stdout)
+                    .split_whitespace()
+                    .any(|group| group == "wheel")
+            })
+            // Unknown: no notice about the administrator password, and
+            // the parental controls offered (they ask for it themselves)
+            .unwrap_or(true)
+    })
+}
+
 /// Windows side by side (tiling) on every workspace, as the panel's tiling
 /// button and Super + Y do
 pub fn tiling() -> bool {

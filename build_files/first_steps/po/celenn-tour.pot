@@ -54,9 +54,6 @@ msgstr ""
 msgid "Documentation"
 msgstr ""
 
-msgid "Updates, software, commands and tips"
-msgstr ""
-
 msgid "Open"
 msgstr ""
 
@@ -555,12 +552,6 @@ msgstr ""
 msgid "Super + E opens it, as on Windows"
 msgstr ""
 
-msgid "Office → LibreOffice"
-msgstr ""
-
-msgid "It opens and saves Word, Excel and PowerPoint files"
-msgstr ""
-
 msgid "Same as on Windows"
 msgstr ""
 
@@ -592,12 +583,6 @@ msgid "Mission Control → Super + W"
 msgstr ""
 
 msgid "Your windows and workspaces at a glance"
-msgstr ""
-
-msgid "System Settings → Settings"
-msgstr ""
-
-msgid "Everything in one place, Settings → Desktop for the look"
 msgstr ""
 
 msgid "Chosen: {}"
@@ -732,9 +717,6 @@ msgstr ""
 msgid "Your apps"
 msgstr ""
 
-msgid "Every shortcut, tiling included: Super + F1."
-msgstr ""
-
 msgid "What is done, and what is left for when you want."
 msgstr ""
 
@@ -748,9 +730,6 @@ msgid "The essentials"
 msgstr ""
 
 msgid "What is different here, and your tools."
-msgstr ""
-
-msgid "Office, games, graphics and more: COSMIC Store, or Celenn OS Tools → Install apps."
 msgstr ""
 
 msgid "From another Celenn OS computer"
@@ -781,12 +760,6 @@ msgid "Office suites"
 msgstr ""
 
 msgid "PDF files"
-msgstr ""
-
-msgid "Messaging and video calls"
-msgstr ""
-
-msgid "Signal, Telegram, Element, Zoom…"
 msgstr ""
 
 msgid "Your messaging apps are ready."
@@ -937,4 +910,64 @@ msgid "TB"
 msgstr ""
 
 msgid "Quick menu"
+msgstr ""
+
+msgid "Email, chat and video calls"
+msgstr ""
+
+msgid "Thunderbird, Signal, Telegram, Zoom…"
+msgstr ""
+
+msgid "Evolution: for an Outlook or Exchange account from work, calendar included."
+msgstr ""
+
+msgid "Browsers"
+msgstr ""
+
+msgid "Chrome, Edge, Brave, Vivaldi…"
+msgstr ""
+
+msgid "Your browsers are ready."
+msgstr ""
+
+msgid "Links open in Firefox. To change that: Settings → Applications → Default applications."
+msgstr ""
+
+msgid "Best known"
+msgstr ""
+
+msgid "Web apps"
+msgstr ""
+
+msgid "WhatsApp, Netflix, Gmail…"
+msgstr ""
+
+msgid "Children use this computer?"
+msgstr ""
+
+msgid "Parental controls: screen time, bedtime, filtered websites and the apps you allow."
+msgstr ""
+
+msgid "Configure"
+msgstr ""
+
+msgid "Every shortcut: Super + F1."
+msgstr ""
+
+msgid "Snap → tiling"
+msgstr ""
+
+msgid "Split View → tiling"
+msgstr ""
+
+msgid "Super + Y puts your windows side by side, without overlap. Off to start with."
+msgstr ""
+
+msgid "Automatic tiling"
+msgstr ""
+
+msgid "Like i3 or Hyprland, with nothing to install: Super + Y. Off to start with."
+msgstr ""
+
+msgid "Automatic tiling: Super + Y. Every shortcut: Super + F1."
 msgstr ""

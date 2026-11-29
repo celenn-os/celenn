@@ -136,16 +136,28 @@ pub(super) fn title_line<'a>(title: &'a str) -> Element<'a, Message> {
 /// A caption where key combinations show as keys; each line of the text is
 /// a line on screen, and long lines wrap between words
 pub(super) fn with_keys<'a>(caption: &'a str) -> Element<'a, Message> {
+    keys_aligned(caption, Alignment::Start)
+}
+
+/// The same, each line centered (the notes under the pages)
+pub(super) fn with_keys_centered<'a>(caption: &'a str) -> Element<'a, Message> {
+    keys_aligned(caption, Alignment::Center)
+}
+
+fn keys_aligned<'a>(caption: &'a str, align: Alignment) -> Element<'a, Message> {
     if !caption
         .lines()
         .any(|line| pieces(line).iter().any(|p| matches!(p, Piece::Keys(_))))
     {
-        return dim_caption(caption).wrapping(Wrapping::Word).into();
+        return dim_caption(caption)
+            .wrapping(Wrapping::Word)
+            .align_x(align)
+            .into();
     }
     caption
         .lines()
         .fold(
-            widget::column::with_capacity(2).spacing(4),
+            widget::column::with_capacity(2).spacing(4).align_x(align),
             |column, line| {
                 let words: Vec<Element<'a, Message>> = pieces(line)
                     .into_iter()

@@ -62,6 +62,7 @@ const LOCALSEND: &str = "org.localsend.localsend_app";
 pub const TEXTS: &[&str] = &[
     // The Install apps tool
     "Ready in one click. In each list, the apps most used on Linux are already ticked.",
+    apps::KEPT_NOTE,
     // Common
     "Install",
     "Remove",
@@ -379,6 +380,8 @@ pub enum Message {
     /// Open a category's list of apps (a number of CATEGORIES), or go back
     /// to the tiles (None)
     ListOpen(Option<usize>),
+    /// The web apps tile: opens the Web apps tool (the window does, tools.rs)
+    WebApps,
     Tick(usize, usize, bool),
     ListApply(usize),
     ListDone(usize, Outcome),
@@ -706,16 +709,17 @@ impl Page {
                     Message::DockVisible(!visible),
                 );
             }
-            // The window shows it (tools.rs)
-            Message::Toast(_) => {}
+            // The window shows them (tools.rs)
+            Message::Toast(_) | Message::WebApps => {}
             Message::FontsLicense => spawn("xdg-open", &[FONTS_LICENSE]),
             Message::ListOpen(open) => {
                 self.open = open;
                 if let (Some(n), Some(state)) = (open, &self.state) {
                     self.chosen[n] = state.installed[n].clone();
-                    // Nothing installed yet: the recommended apps ticked
-                    if self.chosen[n].is_empty() {
-                        self.chosen[n] = CATEGORIES[n].recommended();
+                    // Nothing installed yet (but what comes with Celenn
+                    // OS): the recommended apps ticked
+                    if apps::without_kept(&CATEGORIES[n], &self.chosen[n]).is_empty() {
+                        self.chosen[n].extend(CATEGORIES[n].recommended());
                     }
                 }
             }
@@ -1021,7 +1025,8 @@ pub(crate) async fn apply_list(
     let (mut old_formulas, mut old_casks, mut old_apps) = (Vec::new(), Vec::new(), Vec::new());
     for (i, tool) in CATEGORIES[list].tools().enumerate() {
         let add = chosen.contains(&i) && !installed.contains(&i);
-        let remove = !chosen.contains(&i) && installed.contains(&i);
+        // (what comes with Celenn OS stays: its box cannot be unticked)
+        let remove = !chosen.contains(&i) && installed.contains(&i) && !apps::kept(tool);
         if !add && !remove {
             continue;
         }

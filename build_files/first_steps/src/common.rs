@@ -6,7 +6,6 @@ use cosmic::iced::Length;
 use cosmic::iced::core::text::Wrapping;
 use cosmic::widget;
 use cosmic::{Apply, Element, theme};
-use std::sync::OnceLock;
 
 /// A short message a page asks the window to show at the bottom (tools.rs
 /// keeps one toaster for every page, so that pages made of several parts
@@ -59,24 +58,6 @@ pub fn tool_icon<'a, M: 'static>(name: &'static str, size: u16) -> Element<'a, M
             }
         }))
         .into()
-}
-
-/// Whether the account is an administrator (in the wheel group): its
-/// password is the one pkexec asks for
-pub fn is_admin() -> bool {
-    static ADMIN: OnceLock<bool> = OnceLock::new();
-    *ADMIN.get_or_init(|| {
-        std::process::Command::new("id")
-            .arg("-nG")
-            .output()
-            .map(|output| {
-                String::from_utf8_lossy(&output.stdout)
-                    .split_whitespace()
-                    .any(|group| group == "wheel")
-            })
-            // Unknown: no notice
-            .unwrap_or(true)
-    })
 }
 
 pub use crate::i18n::fill;
