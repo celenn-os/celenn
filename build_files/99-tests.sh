@@ -533,11 +533,17 @@ test -x /usr/libexec/celenn-user-defaults
 systemctl is-enabled celenn-user-defaults.service
 
 # COSMIC's first-run assistant is skipped for new accounts (our tour opens
-# instead, with its welcome illustration); VM agent
+# instead, with its welcome illustration)
 test -f /etc/skel/.config/cosmic-initial-setup-done
 test -f /usr/share/celenn/tour-welcome.svg
 test -f /usr/share/celenn/tour-banner.svg
-rpm -q spice-vdagent
+
+# Virtual machines: guest agents, and the screen follows the window size
+# (tests/vm-boot-test.sh resizes the test virtual machine)
+rpm -q spice-vdagent qemu-guest-agent wlr-randr
+test -x /usr/libexec/celenn-vm-display
+grep -qx 'Exec=/usr/libexec/celenn-vm-display' \
+    /etc/xdg/autostart/io.github.celenn_os.VmDisplay.desktop
 
 # Backups (Déjà Dup, build_files/30-packages.sh): the package starts its
 # monitor at login in every desktop, which runs the automatic backups

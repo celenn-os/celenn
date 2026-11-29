@@ -673,6 +673,81 @@ firefox_shot() {
     sleep 3
 }
 
+# The screen follows the size of the virtual machine's window, as in GNOME
+# Boxes and virt-manager (vm-boot-test.sh gives the virtual machine their
+# SPICE channel, and a VNC server). After the desktop tour, with the test
+# user's session open: spice-vdagent, which brings the window size from SPICE
+# clients, runs and opened the SPICE channel; then the "window" is resized
+# (tests/vm-window-size.py: QEMU hands the size to the virtual graphics card
+# exactly as it does for SPICE clients) and the screen must take each size,
+# through celenn-vm-display. Without it first, to tell when COSMIC follows on
+# its own. Returns 1 when something is wrong; ends at the starting size, for
+# the screenshots that follow.
+WINDOW_SIZE=1920x1080  # virtio-vga's xres and yres in vm_start
+screen_size() {
+    rm -f "${WORK}/size.png"
+    monitor "screendump ${WORK}/size.png -f png"
+    sleep 1
+    python3 -c 'import struct, sys
+print("%dx%d" % struct.unpack(">II", open(sys.argv[1], "rb").read(24)[16:24]))' "${WORK}/size.png" 2>/dev/null
+}
+# Usage: resize_window <WxH> <seconds to wait for the screen to take it>
+#   Returns 1 if the screen is not at that size in time (prints its size)
+resize_window() {
+    local size="$1" deadline=$((SECONDS + $2)) now
+    python3 "${TESTS_DIR}/vm-window-size.py" "${WORK}/vnc.sock" "${size%x*}" "${size#*x}" || return 1
+    until now="$(screen_size)" && [[ "${now}" == "${size}" ]]; do
+        if (( SECONDS > deadline )); then
+            echo "${now:-unknown}"
+            return 1
+        fi
+        sleep 2
+    done
+}
+window_size_checks() {
+    local failed=0 agent port now
+    problem() { echo "::error::Window size: $*"; failed=1; }
+    # The SPICE agent of the session, connected through its system daemon
+    wait_for 30 "pgrep -u ${DEMO_USER} -x spice-vdagent" \
+        || problem "spice-vdagent does not run in the test user's session"
+    port="$(vm 'readlink -f /dev/virtio-ports/com.redhat.spice.0')" || port=""
+    agent="$(vm 'pgrep -o -x spice-vdagentd')" || agent=""
+    if [[ -z "${port}" || -z "${agent}" ]] \
+        || ! wait_for 30 "ls -l /proc/${agent}/fd | grep -q ' ${port}\$'"; then
+        problem "spice-vdagentd did not open the SPICE channel (${port:-no port}), so SPICE clients would not send the window size"
+        vm 'journalctl -b --no-pager -o cat -u spice-vdagentd; journalctl -b --no-pager -o cat -t spice-vdagent' || true
+    fi
+    vm "pgrep -u ${DEMO_USER} -f '/usr/libexec/celenn-vm-display\$'" >/dev/null \
+        || problem "celenn-vm-display does not run in the test user's session"
+    now="$(screen_size)"
+    [[ "${now}" == "${WINDOW_SIZE}" ]] || problem "the screen is at ${now:-an unknown size} after login, not ${WINDOW_SIZE}"
+
+    # COSMIC alone (information only)
+    vm "pkill -u ${DEMO_USER} -f '/usr/libexec/celenn-vm-display\$'" || true
+    sleep 2
+    if now="$(resize_window 1440x810 15)"; then
+        echo "::notice::Window size: COSMIC followed the window on its own: celenn-vm-display may no longer be needed"
+    else
+        echo "Window size: COSMIC alone stays at ${now} when the window is 1440x810 (as with COSMIC 1.12, why celenn-vm-display exists)"
+    fi
+
+    # With celenn-vm-display, started as at login
+    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f /usr/libexec/celenn-vm-display \
+            >/tmp/celenn-vm-display.log 2>&1 </dev/null" \
+        || problem "could not start celenn-vm-display"
+    sleep 3
+    now="$(resize_window 1600x900 20)" \
+        || problem "the screen stays at ${now} when the window is 1600x900"
+    screenshot window-resized
+    now="$(resize_window "${WINDOW_SIZE}" 20)" \
+        || problem "the screen stays at ${now} when the window is back to ${WINDOW_SIZE}"
+    if (( failed )); then
+        vm 'cat /tmp/celenn-vm-display.log; ls -l /sys/class/drm; head -n 3 /sys/class/drm/card*-Virtual-*/modes' || true
+        vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} wlr-randr" || true
+    fi
+    return "${failed}"
+}
+
 # Saves the journal of the test user's session
 demo_journal() {
     vm "journalctl -b _UID=\$(id -u ${DEMO_USER}) --no-pager" > "${OUT}/journal-${DEMO_USER}${1:+-$1}.log" 2>/dev/null || true
