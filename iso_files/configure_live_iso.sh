@@ -195,21 +195,13 @@ EOF
 # libcosmic tour (/usr/libexec/celenn-tour --live), like the installed
 # system's first steps, so both look like COSMIC's own first-run assistant.
 # The workflow copies iso_files/welcome into the titanoboa checkout, mounted
-# at /app: its launcher, and the GJS tour used for images built before
-# celenn-tour (remove it once every published image has the tour).
-welcome_desktops=(
-    /usr/share/applications/io.github.celenn_os.Welcome.desktop
-    /etc/xdg/autostart/io.github.celenn_os.Welcome.desktop
-)
-for desktop in "${welcome_desktops[@]}"; do
+# at /app: its launcher and icons.
+test -x /usr/libexec/celenn-tour
+for desktop in \
+    /usr/share/applications/io.github.celenn_os.Welcome.desktop \
+    /etc/xdg/autostart/io.github.celenn_os.Welcome.desktop; do
     install -D -m 0644 /app/celenn-welcome/io.github.celenn_os.Welcome.desktop "${desktop}"
 done
-if [[ -x /usr/libexec/celenn-tour ]]; then
-    sed -i 's|^Exec=.*|Exec=/usr/libexec/celenn-tour --live|' "${welcome_desktops[@]}"
-else
-    dnf install -y gjs gtk4 libadwaita
-    install -D -m 0755 /app/celenn-welcome/celenn-welcome.js /usr/libexec/celenn-welcome
-fi
 install -D -m 0644 /app/celenn-welcome/celenn-welcome.svg \
     /usr/share/icons/hicolor/scalable/apps/celenn-welcome.svg
 gtk-update-icon-cache --force /usr/share/icons/hicolor || :

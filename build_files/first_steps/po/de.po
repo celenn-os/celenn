@@ -185,20 +185,56 @@ msgstr "Was Sie erwartet"
 msgid "Automatic updates"
 msgstr "Automatische Updates"
 
-msgid "The whole system updates in the background and applies at the next restart. If something goes wrong, boot the previous version."
-msgstr "Das ganze System aktualisiert sich im Hintergrund, und das Update wird beim nächsten Neustart aktiv. Falls etwas schiefgeht, starten Sie die vorherige Version."
+msgid "Applied at the next restart. Going back takes one click."
+msgstr "Wirksam beim nächsten Neustart. Ein Klick bringt die vorherige Version zurück."
 
-msgid "Apps from Flathub and COSMIC"
-msgstr "Apps von Flathub und COSMIC"
+msgid "Parental controls"
+msgstr "Jugendschutz"
 
-msgid "Install apps with COSMIC Store, from Flathub and the COSMIC repository. They run sandboxed and update on their own."
-msgstr "Installieren Sie Apps mit dem COSMIC Store, von Flathub und aus dem COSMIC-Repository. Sie laufen in einer Sandbox und aktualisieren sich selbst."
+msgid "Screen time, bedtime, a family web filter and the apps you allow."
+msgstr "Bildschirmzeit, Schlafenszeit, Familien-Webfilter und erlaubte Apps."
 
-msgid "Ready for the terminal"
-msgstr "Bereit fürs Terminal"
+msgid "A guided tour"
+msgstr "Eine geführte Tour"
 
-msgid "Homebrew for command line tools, distrobox for other distributions, and ujust for common tasks."
-msgstr "Homebrew für Kommandozeilen-Tools, distrobox für andere Distributionen und ujust für häufige Aufgaben."
+msgid "Theme, everyday apps and your bearings from Windows or Mac."
+msgstr "Design, Apps für den Alltag und Ihre Gewohnheiten von Windows oder Mac."
+
+msgid "Celenn OS Tools"
+msgstr "Celenn OS Werkzeuge"
+
+msgid "Backups, printers, changing computers… all without a terminal."
+msgstr "Sicherungen, Drucker, Computerwechsel… alles ohne Terminal."
+
+msgid "Thousands of apps"
+msgstr "Tausende Apps"
+
+msgid "Firefox, Thunderbird and more are installed. COSMIC Store has the rest."
+msgstr "Firefox, Thunderbird und mehr sind dabei, der Rest im COSMIC Store."
+
+msgid "WhatsApp, Netflix, Gmail… in their own window, like an app."
+msgstr "WhatsApp, Netflix, Gmail… im eigenen Fenster, wie eine App."
+
+msgid "Firefox protects your privacy"
+msgstr "Firefox schützt Ihre Privatsphäre"
+
+msgid "Ad blocker built in, no telemetry, secure connections."
+msgstr "Werbeblocker eingebaut, keine Telemetrie, sichere Verbindungen."
+
+msgid "Steam and Heroic in one click. Most Windows games run through Proton."
+msgstr "Steam und Heroic per Klick. Die meisten Windows-Spiele laufen mit Proton."
+
+msgid "Tiled windows"
+msgstr "Gekachelte Fenster"
+
+msgid "Super + Y puts them side by side."
+msgstr "Super + Y ordnet sie nebeneinander an."
+
+msgid "For Linux users"
+msgstr "Für Linux-Kenner"
+
+msgid "Homebrew, Distrobox and ujust, without touching the system."
+msgstr "Homebrew, Distrobox und ujust, ohne das System anzufassen."
 
 msgid "Ready to install?"
 msgstr "Bereit zur Installation?"
