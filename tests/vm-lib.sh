@@ -471,7 +471,11 @@ desktop_tour() {
             sleep 3
         fi
         screenshot "${SHOTS}/${name}"
-        vm "pkill -u ${DEMO_USER} -f '^(/usr/bin/)?${program}'" || true
+        # The whole program name: "cosmic-settings" alone would also stop
+        # cosmic-settings-daemon (COSMIC 1.12's session does not start it again,
+        # and every app then misses setting changes), "cosmic-files" the
+        # Files applet
+        vm "pkill -u ${DEMO_USER} -f '^(/usr/bin/)?${program}( |\$)'" || true
         sleep 3
     done
 
