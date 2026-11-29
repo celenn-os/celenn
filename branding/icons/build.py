@@ -241,7 +241,6 @@ def disk(color, r=27):
     return defs, f'<circle cx="32" cy="32" r="{r}" fill="url(#disk-fill)"/>'
 
 
-STORE_COLOR = "#2ec4c4"
 SETTINGS_COLOR = "#5f6b86"
 
 # Tela's symbolic gray (the apps recolor symbolic icons)
@@ -279,7 +278,7 @@ LAUNCHER = tela_app(
 
 
 def store(color):
-    """The store: a shopping bag with the logo's "c"."""
+    """The first steps tour's store: a white shopping bag with the logo's "c"."""
     return tela_app(
         '<path d="M25 24v-3a7 7 0 0 1 14 0v3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'
         '<path d="M18.5 24h27a1.5 1.5 0 0 1 1.5 1.6l-1.4 19.6a3 3 0 0 1-3 2.8H21.4a3 3 0 0 1-3-2.8L17 25.6'
@@ -291,9 +290,67 @@ def store(color):
     )
 
 
-STORE = store(STORE_COLOR)
-# The same bag in the accent, for the first steps tour's apps page, where
-# every page icon is blue. The dock keeps the teal one.
+# COSMIC Store: an open shopping bag that fills the whole disk, as the Files
+# folder does. The inside shows dark at the top. The front of the bag dips in
+# a curve, its mouth seen a little from above, which also keeps it apart from
+# the straight cut of the Files folder. A translucent handle at the back, a
+# white one riveted to the front, and the logo's "c" on the front. The Store
+# is not a Celenn OS app, so it keeps a color of its own (teal).
+STORE_INSIDE = ("#1f9e9e", "#0e6c6b")
+STORE_FRONT = ("#7fe6e2", "#46d0cf", "#2cbcbc")
+STORE_EDGE = "#e6fffd"
+# The rim's height at the edges of the disk and in the middle
+STORE_RIM = (20, 31)
+
+
+def store_rim_y(x):
+    """The height of the bag's rim at x (a parabola from one edge to the other)."""
+    t = (x + 1) / 66
+    return STORE_RIM[0] + 4 * (STORE_RIM[1] - STORE_RIM[0]) * t * (1 - t)
+
+
+def bag_handle(x1, x2, y, rise, opacity=None):
+    """A bag handle from (x1, y) to (x2, y), its top rise above them."""
+    half = (x2 - x1) / 2
+    alpha = f' stroke-opacity="{opacity}"' if opacity else ""
+    return (f'<path d="M{x1} {y:.2f}v-{rise - half:.2f}a{half:g} {half:g} 0 0 1 {2 * half:g} 0v{rise - half:.2f}" '
+            f'fill="none" stroke="#fff"{alpha} stroke-width="2.6" stroke-linecap="round"/>')
+
+
+def logo_c(cx, cy, r, width):
+    """The logo's "c": a ring open on the right, and a dot in the middle."""
+    dx, dy = r * math.cos(math.radians(42)), r * math.sin(math.radians(42))
+    return (f'<path d="M{cx + dx:.2f} {cy - dy:.2f}A{r} {r} 0 1 0 {cx + dx:.2f} {cy + dy:.2f}" fill="none" '
+            f'stroke="#fff" stroke-width="{width}" stroke-linecap="round"/>'
+            f'<circle cx="{cx}" cy="{cy}" r="{r * .36:.2f}" fill="#fff"/>')
+
+
+STORE_RIM_PATH = f"M-1 {STORE_RIM[0]}Q32 {2 * STORE_RIM[1] - STORE_RIM[0]} 65 {STORE_RIM[0]}"
+STORE_RIVET_Y = store_rim_y(22.5) + 3.2
+STORE = svg(
+    '<g clip-path="url(#disk)">'
+    '<rect width="64" height="64" fill="url(#inside)"/>'
+    + bag_handle(24, 40, store_rim_y(24) + 2, 21, opacity=".42")
+    + f'<path d="{STORE_RIM_PATH}" fill="none" stroke="#000" stroke-opacity=".16" stroke-width="4.4" '
+    'transform="translate(0 -1.6)"/>'
+    f'<path d="{STORE_RIM_PATH}V65H-1z" fill="url(#front)"/>'
+    f'<path d="{STORE_RIM_PATH}" fill="none" stroke="{STORE_EDGE}" stroke-width="1.3" opacity=".95" '
+    'transform="translate(0 .6)"/>'
+    + bag_handle(22.5, 41.5, STORE_RIVET_Y, 18)
+    + f'<circle cx="22.5" cy="{STORE_RIVET_Y:.2f}" r="1.7" fill="#fff"/>'
+    f'<circle cx="41.5" cy="{STORE_RIVET_Y:.2f}" r="1.7" fill="#fff"/>'
+    + logo_c(32, 46.5, 6.4, 3)
+    + '</g>',
+    '<clipPath id="disk"><circle cx="32" cy="32" r="27"/></clipPath>'
+    '<linearGradient id="inside" x1="0" y1="0" x2="0" y2="1">'
+    f'<stop offset="0" stop-color="{STORE_INSIDE[0]}"/><stop offset="1" stop-color="{STORE_INSIDE[1]}"/>'
+    '</linearGradient>'
+    '<linearGradient id="front" x1=".2" y1="0" x2=".8" y2="1">'
+    f'<stop offset="0" stop-color="{STORE_FRONT[0]}"/><stop offset=".5" stop-color="{STORE_FRONT[1]}"/>'
+    f'<stop offset="1" stop-color="{STORE_FRONT[2]}"/></linearGradient>',
+)
+# The tour's apps page keeps the white bag, in the accent, as every page icon
+# there is blue.
 TOUR_STORE = store("#4f8dff")
 # The settings: two sliders
 SETTINGS = tela_app(
