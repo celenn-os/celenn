@@ -975,7 +975,7 @@ disks_checks() {
 SWITCH_USER=sam
 SWITCH_PASSWORD=celennsam  # letters only, as DEMO_PASSWORD
 switch_user_checks() {
-    local switch_failed=0 session
+    local switch_failed=0 session uid
     problem() { echo "::error::Switch user: $*"; switch_failed=1; }
     session="$(vm "loginctl show-user ${DEMO_USER} -p Display --value")" || session=""
     [[ -n "${session}" ]] || { problem "the test user has no graphical session"; return 1; }
@@ -985,7 +985,17 @@ switch_user_checks() {
     if ! vm 'grep -qx tty1 /sys/class/tty/tty0/active'; then
         vm "loginctl activate ${session} && loginctl unlock-session ${session}" || true
     fi
+    uid="$(vm "id -u ${SWITCH_USER}")" || uid=""
     vm "userdel -r ${SWITCH_USER}" || true
+    # AccountsService forgets a deleted account half a second after
+    # /etc/passwd changes. The child account of the parental checks gets the
+    # same user number: created before that, AccountsService would give it
+    # the deleted account's object, and its avatar would go to that one.
+    if [[ -n "${uid}" ]] && ! wait_for 15 "! busctl --system get-property org.freedesktop.Accounts \
+            /org/freedesktop/Accounts/User${uid} org.freedesktop.Accounts.User UserName 2>/dev/null \
+            | grep -qx 's \"${SWITCH_USER}\"'"; then
+        echo "::warning::Switch user: AccountsService still knows the deleted account"
+    fi
     return "${switch_failed}"
 }
 switch_user_steps() {
@@ -1111,8 +1121,12 @@ parental_checks() {
     vm "id -nG ${PARENTAL_CHILD} | grep -qw wheel" && problem "the child account is an administrator"
     # Its avatar, one of the system's own, is copied where the login screen
     # reads it (celenn-login-pictures.path)
-    wait_for 15 "cmp -s /usr/share/pixmaps/faces/rocket.png /var/lib/AccountsService/icons/${PARENTAL_CHILD}" \
-        || problem "the child's avatar is not where the login screen reads it"
+    if ! wait_for 15 "cmp -s /usr/share/pixmaps/faces/rocket.png /var/lib/AccountsService/icons/${PARENTAL_CHILD}"; then
+        problem "the child's avatar is not where the login screen reads it"
+        vm "grep -H '^Icon=' /var/lib/AccountsService/users/*; ls -l /var/lib/AccountsService/icons; \
+            systemctl status --no-pager -n 5 celenn-login-pictures.path celenn-login-pictures.service; \
+            journalctl -b --no-pager -u accounts-daemon.service -n 15" || true
+    fi
     wait_for 30 'systemctl is-active celenn-parental-controls.service' \
         || problem "celenn-parental-controls.service did not start"
     # A week of screen time for the chart
