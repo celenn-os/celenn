@@ -114,6 +114,12 @@ changes to COSMIC no longer fitting the new code:
 New defaults reach existing accounts by themselves: the default migration
 (`celenn-migrate-defaults`) runs at each boot.
 
+COSMIC 1.12 does not follow the size of a virtual machine's window (GNOME
+Boxes, virt-manager), so `celenn-vm-display` sets it with `wlr-randr`. The
+boot test resizes the test virtual machine without it first, and adds a
+notice to the run when COSMIC follows on its own: `celenn-vm-display`, its
+autostart entry and `wlr-randr` can go then.
+
 ## New Fedora release
 
 `check-cosmic-version.yml` follows the Fedora release of Bluefin's `stable`

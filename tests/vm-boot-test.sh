@@ -4,7 +4,8 @@
 # system starts cleanly, that the first-boot apps are installed and that the
 # COSMIC login screen is up. Then logs in a test user
 # and takes screenshots of the desktop (desktop_tour in vm-lib.sh), checks that
-# no COSMIC program crashed and runs the user's ujust recipes.
+# the screen follows the size of the virtual machine's window, that no COSMIC
+# program crashed, and runs the user's ujust recipes.
 #
 # Usage: tests/vm-boot-test.sh <image> <output dir>
 #   <image> must be in the root (sudo) podman storage.
@@ -20,11 +21,20 @@ source "$(dirname "$0")/vm-lib.sh"
 SYSTEM_FILES="$(dirname "$0")/../system_files"
 
 vm_install "${IMAGE}" "${TARGET_IMGREF}"
-# A second, empty disk for Other disks (disks_prepare in vm-lib.sh), and a
-# tablet to click on the panel (pointer in vm-lib.sh)
+# A second, empty disk for Other disks (disks_prepare in vm-lib.sh). The
+# SPICE channel of spice-vdagent, as GNOME Boxes and virt-manager give their
+# virtual machines, and a VNC server to resize the "window" through
+# (window_size_checks in vm-lib.sh). A tablet to click on the panel (pointer
+# in vm-lib.sh).
 truncate -s 1G "${WORK}/data.raw"
 # shellcheck disable=SC2054 # QEMU options are comma-separated
-VM_EXTRA_ARGS=(-drive file="${WORK}/data.raw",format=raw,if=virtio -device virtio-tablet-pci)
+VM_EXTRA_ARGS=(-drive file="${WORK}/data.raw",format=raw,if=virtio
+    -spice unix=on,addr="${WORK}/spice.sock",disable-ticketing=on
+    -device virtio-serial-pci
+    -chardev spicevmc,id=vdagent,name=vdagent
+    -device virtserialport,chardev=vdagent,name=com.redhat.spice.0
+    -vnc unix:"${WORK}/vnc.sock"
+    -device virtio-tablet-pci)
 vm_start
 vm_wait_ssh
 
@@ -209,6 +219,11 @@ if (( errors == 0 )); then
         echo "::error::${problem}"
         errors=1
     done
+    # The screen follows the virtual machine's window (before the crash
+    # check: a resize must not crash COSMIC)
+    if vm "pgrep -u ${DEMO_USER} -x cosmic-panel" >/dev/null 2>&1; then
+        window_size_checks || errors=1
+    fi
     vm_check_crashes boot || errors=1
     if vm "id ${DEMO_USER}" >/dev/null 2>&1; then
         # The user's own runtime folder (just writes there), not root's from SSH

@@ -49,10 +49,17 @@ dnf5 -y install --skip-unavailable \
     xdg-desktop-portal-gtk \
     xdg-user-dirs \
     adw-gtk3-theme \
-    spice-vdagent
+    spice-vdagent \
+    wlr-randr \
+    qemu-guest-agent
 
-# spice-vdagent: in a VM (GNOME Boxes, virt-manager), clipboard sharing and
-# following the window size. It only starts when a SPICE channel is present.
+# Virtual machines (GNOME Boxes, virt-manager). spice-vdagent: clipboard
+# sharing, and the window size sent to the virtual graphics card; it only
+# starts when a SPICE channel is present. COSMIC does not switch to that size
+# by itself: /usr/libexec/celenn-vm-display does, with wlr-randr.
+# qemu-guest-agent: lets the host shut the system down cleanly, read its
+# network addresses and sync its clock; it only starts when the virtual
+# machine has its channel.
 
 systemctl enable cosmic-greeter.service
 
