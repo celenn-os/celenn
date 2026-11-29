@@ -934,8 +934,15 @@ switch_user_steps() {
             vm 'journalctl -b --no-pager -u celenn-login-screen@7.service -n 40' || true
             return 1
         fi
-        [[ "$(vm "loginctl show-user ${DEMO_USER} -p Sessions --value" | wc -w)" == 1 ]] \
-            || problem "the test user got a second session ($1)"
+        # (its other sessions are those of runuser, still open while a
+        # program started through it runs)
+        local others
+        others="$(vm "for id in \$(loginctl show-user ${DEMO_USER} -p Sessions --value); do
+            [ \"\$id\" = ${session} ] || loginctl show-session \"\$id\" -p Type --value; done")" || true
+        if grep -qE '^(wayland|x11)$' <<<"${others}"; then
+            problem "the test user got a second graphical session ($1)"
+            vm 'loginctl list-sessions' || true
+        fi
     }
 
     # The lock screen tells logind, which parental controls read too

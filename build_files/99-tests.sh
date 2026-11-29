@@ -584,6 +584,8 @@ test -f /usr/lib/tuned/profiles/balanced-battery/tuned.conf ||
 # The avatar a user picks shows on the login screen too
 test -x /usr/libexec/celenn-login-pictures
 systemctl is-enabled celenn-login-pictures.path celenn-login-pictures.service
+# (started at each change, with no start limit that would stop the path unit)
+grep -qx 'StartLimitIntervalSec=0' /usr/lib/systemd/system/celenn-login-pictures.service
 
 # Installer keyboard layout and clock format copied to COSMIC user settings
 test -x /usr/libexec/celenn-user-defaults
