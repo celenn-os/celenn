@@ -8,9 +8,10 @@
 //     the left, the open windows, then the status icons and the clock on the
 //     right; no dock. Close to Windows.
 //
-// Only the panel's place, its width, its applets and whether the dock
-// exists are written to the person's settings (~/.config/cosmic); going back
-// to the default removes them, so the rest of their panel settings stay.
+// Only the panel's place, its width, whether it hides, its applets and
+// whether the dock exists are written to the person's settings
+// (~/.config/cosmic); going back to the default removes them, so the rest of
+// their panel settings stay.
 
 use std::path::PathBuf;
 
@@ -41,11 +42,13 @@ const BOTTOM_WINGS: &str = r#"Some(([
 ]))"#;
 
 /// The settings the bottom bar changes: (config, key, value). Unlike the
-/// top bar, it spans the whole width of the screen, as in COSMIC's layout.
+/// top bar, it spans the whole width of the screen and always stays
+/// visible, as in COSMIC's layout.
 const BOTTOM: &[(&str, &str, &str)] = &[
     (PANELS, "entries", "[\n    \"Panel\",\n]"),
     (PANEL, "anchor", "Bottom"),
     (PANEL, "expand_to_edges", "true"),
+    (PANEL, "autohide", "Never"),
     (PANEL, "plugins_center", "Some([])"),
     (PANEL, "plugins_wings", BOTTOM_WINGS),
 ];
