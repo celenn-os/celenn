@@ -237,6 +237,51 @@ pub fn picture_button<'a, M: Clone + 'a>(
         .on_press(on_press)
 }
 
+/// The desktop's two layouts drawn small, to pick one (the tour's and
+/// Tools' "Layout"), as COSMIC Settings shows its choices of style: a card
+/// for each, the chosen one outlined and ticked, its name under it. The
+/// cards are `width` pixels wide, 16:9 like a screen.
+pub fn layout_cards<'a, M: Clone + 'static>(
+    bottom_bar: bool,
+    on_press: impl Fn(bool) -> M,
+    width: u16,
+) -> cosmic::Element<'a, M> {
+    const PANEL_AND_DOCK: &[u8] = include_bytes!("../res/layout-panel-and-dock.svg");
+    const BOTTOM_BAR: &[u8] = include_bytes!("../res/layout-bottom-bar.svg");
+    let space_s = theme::spacing().space_s;
+    let space_xxs = theme::spacing().space_xxs;
+    [
+        (false, "Panel and dock", PANEL_AND_DOCK),
+        (true, "Bar at the bottom", BOTTOM_BAR),
+    ]
+    .into_iter()
+    .fold(
+        widget::row::with_capacity(2).spacing(space_s),
+        |row, (bottom, label, drawing)| {
+            let card = widget::button::custom_image_button(
+                widget::svg(widget::svg::Handle::from_memory(drawing))
+                    .width(width)
+                    .height(width * 9 / 16),
+                None,
+            )
+            .selected(bottom_bar == bottom)
+            .class(theme::Button::Image)
+            .padding(0)
+            // For screen readers: the card's name, shown under it
+            .name(crate::i18n::tr(label))
+            .on_press(on_press(bottom));
+            row.push(
+                widget::column::with_capacity(2)
+                    .spacing(space_xxs)
+                    .align_x(cosmic::iced::Alignment::Center)
+                    .push(card)
+                    .push(text::body(crate::i18n::tr(label))),
+            )
+        },
+    )
+    .into()
+}
+
 #[cfg(test)]
 mod tests {
     use super::{rounded_coverage, rounded_picture};

@@ -438,8 +438,9 @@ desktop_tour() {
 
     # Files (the folder icons: the test user's home, in grid view), Settings
     # (accent, theme), COSMIC Store (our rebuild, which no other step starts:
-    # a crash fails vm_check_crashes), Celenn OS Tools (its home, tools, a
-    # failure card, the developer tools list, Change computers, Web apps
+    # a crash fails vm_check_crashes), Celenn OS Tools (its home, tools, the
+    # computer's name being changed, a failure card, the developer tools
+    # list, Change computers, Web apps
     # without its sites' logos for the screenshot comparison, then with the
     # logos that came in the usual wait, which shows they come quickly) and
     # Keyboard shortcuts
@@ -450,6 +451,7 @@ desktop_tour() {
         "06-tools-overview|/usr/libexec/celenn-tools" \
         "06-tools-space|/usr/libexec/celenn-tools --tool space" \
         "06-tools-inside|/usr/libexec/celenn-tools --tool inside" \
+        "06-tools-rename|CELENN_TOOLS_PREVIEW=rename /usr/libexec/celenn-tools --tool inside" \
         "06-tools-software|/usr/libexec/celenn-tools --tool apps" \
         "06-tools-look|/usr/libexec/celenn-tools --tool look" \
         "06-tools-repair|/usr/libexec/celenn-tools --tool repair" \
@@ -946,6 +948,28 @@ disks_checks() {
         && problem "the system partition was accepted"
     [[ "${output}" == "${system} system" || "${output}" == "${system} in-fstab" ]] \
         || problem "the system partition: ${output}"
+    return "${failed}"
+}
+
+# The computer's name (Tools, What's inside): the helper renames it as Save
+# does (static and running name, no pretty name left, as COSMIC Settings
+# does), refuses a name Tools did not make a hostname of, then gives it back
+# Celenn OS's own name. Returns 1 when something is wrong.
+name_checks() {
+    local failed=0 output name
+    problem() { echo "::error::Computer name: $*"; failed=1; }
+    output="$(vm '/usr/libexec/celenn-tools-helper hostname Leas-laptop' 2>&1)" \
+        || problem "the helper did not rename it: ${output}"
+    name="$(vm 'hostnamectl hostname --static' || true)"
+    [[ "${name}" == Leas-laptop ]] || problem "its saved name is '${name}'"
+    name="$(vm 'cat /proc/sys/kernel/hostname' || true)"
+    [[ "${name}" == Leas-laptop ]] || problem "the running system is still named '${name}'"
+    name="$(vm 'hostnamectl hostname --pretty' || true)"
+    [[ -z "${name}" ]] || problem "a pretty name is left: '${name}'"
+    vm "/usr/libexec/celenn-tools-helper hostname 'Léa laptop'" >/dev/null 2>&1 \
+        && problem "a name with a space and an accent was accepted"
+    vm '/usr/libexec/celenn-tools-helper hostname celenn' >/dev/null 2>&1 \
+        || problem "could not give it back its name"
     return "${failed}"
 }
 

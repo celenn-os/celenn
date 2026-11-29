@@ -34,7 +34,7 @@ stub() { # name [body]
     chmod +x "${STUBS}/$1"
 }
 for name in flatpak rpm-ostree systemctl umount mount chown groupadd usermod \
-    useradd chpasswd celenn-bootc; do
+    useradd chpasswd celenn-bootc hostnamectl; do
     stub "${name}"
 done
 stub busctl 'echo "o \"/org/freedesktop/Accounts/User1001\""'
@@ -109,6 +109,16 @@ refused celenn-tools-helper disks "../../etc=on"
 refused celenn-tools-helper disks "1234-ABCD=on;reboot"
 refused celenn-tools-helper disks "1234-ABCD=on" "x=off"
 refused celenn-tools-helper format 1234-ABCD
+refused celenn-tools-helper hostname
+refused celenn-tools-helper hostname ""
+refused celenn-tools-helper hostname -celenn
+refused celenn-tools-helper hostname celenn-
+refused celenn-tools-helper hostname "Léa"
+refused celenn-tools-helper hostname "my pc"
+refused celenn-tools-helper hostname my.pc
+refused celenn-tools-helper hostname "pc;reboot"
+refused celenn-tools-helper hostname "$(printf 'a%.0s' {1..64})"
+refused celenn-tools-helper hostname pc other
 refused celenn-updates-helper
 refused celenn-updates-helper rollback now
 refused celenn-updates-helper channel dev
@@ -137,6 +147,13 @@ refused celenn-parental-extend bob day late
 run celenn-tools-helper clean
 { [[ "${status}" == 0 ]] && logged "flatpak uninstall --system --unused --noninteractive -y" \
     && logged "rpm-ostree cleanup --base --repomd"; } && ok || fail "clean: ${output}"
+
+# The computer's name: hostnamectl with the name, nothing else
+run celenn-tools-helper hostname Leas-laptop
+{ [[ "${status}" == 0 && "$(cat "${LOG}")" == "hostnamectl hostname Leas-laptop" ]]; } \
+    && ok || fail "hostname: ${output}"
+run celenn-tools-helper hostname "$(printf 'a%.0s' {1..63})"
+[[ "${status}" == 0 ]] && ok || fail "hostname of 63 characters: ${output}"
 
 # A disk that is not there
 printf 'UUID=0000-1111 / ext4 defaults 0 1\n' > "${T}/fstab"

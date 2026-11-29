@@ -144,8 +144,8 @@ const TEXTS: &[&str] = &[
     "Take your settings, your apps and your files to another Celenn OS computer.",
     "Settings, apps and files",
     "What's inside",
-    "What this computer is made of, and how it starts.",
-    "Processor, memory, disk",
+    "Its name, what it is made of, and how it starts.",
+    "Name, processor, memory",
     "Spare the battery",
     "Charging stops at 80 %: the battery lasts longer when the laptop stays plugged in.",
     "The battery charge limit",
@@ -323,8 +323,8 @@ impl Tool {
             ),
             Tool::Inside => (
                 "What's inside",
-                "What this computer is made of, and how it starts.",
-                "Processor, memory, disk",
+                "Its name, what it is made of, and how it starts.",
+                "Name, processor, memory",
             ),
             Tool::Battery => (
                 "Spare the battery",
@@ -417,9 +417,8 @@ impl Tool {
             Tool::Space => "docs/#tools",
             Tool::Repair => "docs/troubleshooting/#settings",
             Tool::Backup | Tool::Transfer => "docs/#data",
-            Tool::Print | Tool::Inside | Tool::Battery | Tool::Disks | Tool::Nvidia => {
-                "docs/#hardware"
-            }
+            Tool::Inside => "docs/#computer-name",
+            Tool::Print | Tool::Battery | Tool::Disks | Tool::Nvidia => "docs/#hardware",
             Tool::Look => "docs/#look",
             Tool::Parental => "docs/#parental",
             Tool::Help => "docs/#help",
@@ -433,6 +432,9 @@ impl Tool {
             Tool::Space => Some("ujust clean-system"),
             Tool::Battery => Some("ujust toggle-battery-limit"),
             Tool::Look => Some("ujust toggle-dark-mode"),
+            // Its name and what it is made of; `hostnamectl hostname NAME`
+            // renames it
+            Tool::Inside => Some("hostnamectl"),
             Tool::Fonts => Some("ujust install-microsoft-fonts"),
             Tool::Nvidia => Some("ujust enroll-secure-boot-key"),
             Tool::Rollback => Some("sudo bootc rollback"),
@@ -455,6 +457,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             units::TEXTS,
             maintenance::TEXTS,
             more::TEXTS,
+            more::NAME_TEXTS,
             help::TEXTS,
             housekeeping::TEXTS,
             failure::TEXTS,
@@ -580,6 +583,10 @@ impl App {
             Some(Tool::Apps) => self
                 .more
                 .opened(more::Part::Apps)
+                .map(|action| action.map(Message::More)),
+            Some(Tool::Inside) => self
+                .more
+                .opened(more::Part::Inside)
                 .map(|action| action.map(Message::More)),
             Some(Tool::WebApps) => self
                 .webapps

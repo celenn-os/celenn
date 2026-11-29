@@ -133,4 +133,20 @@ kept "${WP_DARK}" "(output: \"all\", source: Path(\"${NEW_WP}\"))"
 kept "${WP_OUTPUT}" '(output: "Virtual-1", source: Path("/home/me/Pictures/cat.jpg"))'
 [[ "$(cat "${WP_STATE}")" == "[(\"Virtual-1\", Path(\"${NEW_WP}\"))]" ]] || fail "wallpaper state not moved"
 
+# An app the image moved in the dock (MOVED_FAVORITES): in a dock of the
+# user's own where it was pinned at the end, it moves to the image's place,
+# once; moved back by the user, it stays there
+rm -f "${HOME}/.local/state/celenn/moved-favorites"
+account "${DOCK}" $'[\n    "org.mozilla.firefox",\n    "org.gnome.Calculator",\n    "io.github.celenn_os.Tools",\n]'
+migrate
+kept "${DOCK}" $'[\n    "io.github.celenn_os.Tools",\n    "org.mozilla.firefox",\n    "org.gnome.Calculator",\n]'
+account "${DOCK}" $'[\n    "org.mozilla.firefox",\n    "io.github.celenn_os.Tools",\n]'
+migrate
+kept "${DOCK}" $'[\n    "org.mozilla.firefox",\n    "io.github.celenn_os.Tools",\n]'
+# A dock in another format is left as it is
+rm -f "${HOME}/.local/state/celenn/moved-favorites"
+account "${DOCK}" '["org.mozilla.firefox", "io.github.celenn_os.Tools"]'
+migrate
+kept "${DOCK}" '["org.mozilla.firefox", "io.github.celenn_os.Tools"]'
+
 echo "migrate-defaults-test: OK"

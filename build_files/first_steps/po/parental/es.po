@@ -314,6 +314,9 @@ msgstr "Hoy"
 msgid "Most used applications"
 msgstr "Aplicaciones más usadas"
 
+msgid "Desktop, menus and other applications"
+msgstr "Escritorio, menús y otras aplicaciones"
+
 msgid "Extra time"
 msgstr "Tiempo extra"
 

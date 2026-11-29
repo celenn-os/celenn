@@ -2,7 +2,8 @@
 # Static checks, run on pull requests (.github/workflows/lint.yml) and by
 # `just lint`: shellcheck on every shell script of the repository and the
 # image (warnings and errors only), rustfmt on the Rust programs, the apps'
-# translatable texts (tests/check-translations.py), the developer tools
+# translatable texts (tests/check-translations.py), the texts added to
+# packaged apps' translations (build_files/app_translations), the developer tools
 # lists (tests/check-dev-tools.py), the COSMIC settings versions
 # (tests/check-cosmic-config.sh), the root helpers (tests/check-helpers.sh),
 # actionlint on the workflows when it is installed (the workflow runs it
@@ -42,6 +43,10 @@ tests/check-translations.py
 
 # ujust install-dev-tools offers the same list as the tour and Tools
 tests/check-dev-tools.py
+
+# The texts Celenn OS adds to packaged apps' translations keep their
+# placeholders, line breaks and mnemonics (the image build merges them)
+python3 -I build_files/app_translations/apply.py --check build_files/app_translations
 
 # The COSMIC settings Celenn OS ships and changes are in the table of
 # versions that check-cosmic-version.yml compares with each new COSMIC

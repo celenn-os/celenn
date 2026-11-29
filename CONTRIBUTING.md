@@ -59,6 +59,10 @@ every language. To add a language:
   `iso_files/welcome/`.
 - COSMIC Store texts: add an `append()` for the language in
   `build_files/store/patch.py`.
+- Packaged apps whose own translation lags behind (Déjà Dup, Input
+  Remapper): add the language to `LANGUAGES` in
+  `build_files/app_translations/apply.py`; the image build then lists the
+  texts to translate in `build_files/app_translations/<app>/<language>.po`.
 - Website: copy the English pages into `website/<language>/` (fixing the
   relative paths, as in `website/fr/`), translate them, add the language to
   `languages` in `website/build.sh`, and add it to the language menu and the
@@ -68,7 +72,9 @@ every language. To add a language:
 A new text in an app goes through `tr("…")` and into its program's
 template and every `.po` file. The pull request lint fails if a `tr("…")`
 text is missing from its template (`tests/check-translations.py`), and the
-image build fails if an app text or a tip is missing in a language. The
+image build fails if an app text or a tip is missing in a language, and
+if a new version of Déjà Dup or Input Remapper brings texts that their
+translation and `build_files/app_translations` leave in English. The
 website build fails if a translated page lacks a section, a command, a
 screenshot or a language link of the English one.
 

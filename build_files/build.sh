@@ -20,6 +20,7 @@ for step in \
     25-icon-theme.sh \
     26-parental-controls.sh \
     30-packages.sh \
+    32-app-translations.sh \
     35-nvidia.sh \
     40-image-info.sh \
     50-services.sh \

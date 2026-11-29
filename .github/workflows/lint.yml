@@ -15,6 +15,7 @@ on:
       - '**.sh'
       - 'build_files/**.rs'
       - 'build_files/first_steps/po/**'
+      - 'build_files/app_translations/**'
       - 'system_files/**'
       - 'tests/**'
       - '.github/workflows/**'

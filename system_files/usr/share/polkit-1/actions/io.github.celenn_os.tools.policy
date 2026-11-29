@@ -8,8 +8,9 @@
      and a password given for one is not remembered for another: removing
      what nothing uses any more (Flatpak runtimes installed for everyone,
      update caches), opening internal disks at every startup (/etc/fstab),
-     and queuing the NVIDIA driver's key for Secure Boot. An administrator
-     password, remembered for a few minutes for the same change. -->
+     queuing the NVIDIA driver's key for Secure Boot, and renaming the
+     computer. An administrator password, remembered for a few minutes for
+     the same change. -->
 <policyconfig>
   <vendor>Celenn OS</vendor>
   <vendor_url>https://celenn-os.github.io/celenn/</vendor_url>
@@ -78,5 +79,27 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/celenn-tools-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">driver-key</annotate>
+  </action>
+  <action id="io.github.celenn_os.tools.hostname">
+    <description>Rename this computer</description>
+    <description xml:lang="fr">Renommer cet ordinateur</description>
+    <description xml:lang="de">Diesen Computer umbenennen</description>
+    <description xml:lang="es">Cambiar el nombre de este ordenador</description>
+    <description xml:lang="it">Rinominare questo computer</description>
+    <description xml:lang="pt_BR">Renomear este computador</description>
+    <message>Authentication is required to rename this computer</message>
+    <message xml:lang="fr">Une authentification est nécessaire pour renommer cet ordinateur</message>
+    <message xml:lang="de">Zum Umbenennen dieses Computers ist eine Authentifizierung erforderlich</message>
+    <message xml:lang="es">Se necesita autenticación para cambiar el nombre de este ordenador</message>
+    <message xml:lang="it">È necessario autenticarsi per rinominare questo computer</message>
+    <message xml:lang="pt_BR">É necessário se autenticar para renomear este computador</message>
+    <icon_name>celenn-tools</icon_name>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/celenn-tools-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">hostname</annotate>
   </action>
 </policyconfig>
