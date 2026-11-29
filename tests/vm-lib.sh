@@ -955,65 +955,102 @@ print(*(sum(p[c] for p in pixels) // len(pixels) for c in range(3)))
 EOF_COLOR
 }
 
-# Web apps' Another site: an address clicked into its box and typed, then one
-# pasted over it, shows there and turns Add on, as a person would do it (in
-# a virtual machine, an address typed or pasted there once did neither). The
-# box and the button are found where Tools opens the page, in the middle of
-# the 1920 x 1080 screen (06-tools-web-apps).
+# Web apps' Another site, as a person fills it in: an address typed into its
+# box, then one copied from Firefox's address bar and pasted with Ctrl+V,
+# then with the box's right-click menu, then typed again. Each time it must
+# show there and turn Add on (in a virtual machine, an address typed or
+# pasted there once vanished, Add stayed off, and the box took no more
+# keys). The box and the button are where Tools opens the page, in the
+# middle of the 1920 x 1080 screen (06-tools-web-apps); the menu opens at
+# the pointer, Paste third.
 WEB_APPS_FIELD=(1197 648)
 WEB_APPS_ADD=(1322 640)
+WEB_APPS_MENU_PASTE=(1232 739)
 web_apps_address_checks() {
     local shot before after
     vm "test -x /usr/libexec/celenn-tools" || return 0
-    if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_TOOLS_PREVIEW=offline \
-            setsid -f /usr/libexec/celenn-tools --tool web-apps >/dev/null 2>&1 </dev/null"; then
-        desktop_problem "Web apps: could not open the page"
-        return 0
-    fi
-    sleep 12
-    # The color of Add while the box is empty, and once it says something
-    add_color() {
+    # The color of Add in a screenshot taken now
+    wa_add_color() {
         screenshot "$1"
         for shot in "${OUT}/$1.png" "${OUT}/$1.ppm"; do
             [[ -s "${shot}" ]] && break
         done
         color_at "${shot}" "${WEB_APPS_ADD[@]}" 2>/dev/null || echo "0 0 0"
     }
-    # (whether Add is on: brighter than while the box was empty)
-    lit() {
+    # Whether Add is on: brighter than while the box was empty
+    wa_lit() {
         local r g b r0 g0 b0
         read -r r g b <<< "$1"
         read -r r0 g0 b0 <<< "${before}"
         (( r + g + b > r0 + g0 + b0 + 60 ))
     }
-    pointer "${WEB_APPS_FIELD[@]}" click
-    sleep 1
-    before="$(add_color web-apps-empty)"
-    rm -f "${OUT}"/web-apps-empty.*
-    type_text laposte.fr
-    sleep 2
-    after="$(add_color "${SHOTS}/06-tools-web-apps-typed")"
-    lit "${after}" || desktop_problem "Web apps: Add stays off once laposte.fr is typed in Another site (its color: ${before} before, ${after} after)"
-
-    # Pasted over it with Ctrl+V, from the clipboard of the session
-    if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
-            setsid -f wl-copy https://www.lemonde.fr/ >/dev/null 2>&1 </dev/null"; then
-        sleep 1
+    # Empties the box
+    wa_clear_box() {
         monitor "sendkey ctrl-a"
         sleep 0.5
         monitor "sendkey backspace"
         sleep 1
-        monitor "sendkey ctrl-v"
+    }
+    # Usage: wa_check <screenshot> <how the address got there>
+    wa_check() {
         sleep 2
-        after="$(add_color "${SHOTS}/06-tools-web-apps-pasted")"
-        lit "${after}" || desktop_problem "Web apps: Add stays off once an address is pasted in Another site (its color: ${before} before, ${after} after)"
+        after="$(wa_add_color "${SHOTS}/$1")"
+        wa_lit "${after}" || desktop_problem "Web apps: Add stays off once an address is $2 in Another site (Add's color: ${before} empty, ${after} then)"
+    }
+
+    # The address to paste, copied from Firefox's address bar (Firefox stays
+    # open: the clipboard is the window's that copied)
+    local firefox=0
+    if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
+            setsid -f flatpak run ${FIREFOX} https://www.laposte.fr/ >/dev/null 2>&1 </dev/null"; then
+        firefox=1
+        sleep 20
+        monitor "sendkey ctrl-l"
+        sleep 1
+        monitor "sendkey ctrl-c"
+        sleep 1
     else
-        warn "could not put an address in the clipboard"
+        warn "could not start Firefox to copy an address"
     fi
+
+    if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_TOOLS_PREVIEW=offline \
+            setsid -f /usr/libexec/celenn-tools --tool web-apps >/dev/null 2>&1 </dev/null"; then
+        desktop_problem "Web apps: could not open the page"
+        return 0
+    fi
+    sleep 12
+    pointer "${WEB_APPS_FIELD[@]}" click
+    sleep 1
+    before="$(wa_add_color web-apps-empty)"
+    rm -f "${OUT}"/web-apps-empty.*
+    type_text laposte.fr
+    wa_check 06-tools-web-apps-typed typed
+
+    if (( firefox )); then
+        wa_clear_box
+        monitor "sendkey ctrl-v"
+        wa_check 06-tools-web-apps-pasted "pasted with Ctrl+V"
+        wa_clear_box
+        pointer "${WEB_APPS_FIELD[@]}"
+        sleep 0.5
+        qmp '{"execute":"input-send-event","arguments":{"events":[{"type":"btn","data":{"down":true,"button":"right"}}]}}'
+        qmp '{"execute":"input-send-event","arguments":{"events":[{"type":"btn","data":{"down":false,"button":"right"}}]}}'
+        sleep 2
+        screenshot "${SHOTS}/06-tools-web-apps-menu"
+        pointer "${WEB_APPS_MENU_PASTE[@]}" click
+        sleep 1
+        pointer "${WEB_APPS_FIELD[@]}"
+        wa_check 06-tools-web-apps-pasted-menu "pasted from its right-click menu"
+    fi
+    # And typed again, after the pastes
+    wa_clear_box
+    type_text lemonde.fr
+    wa_check 06-tools-web-apps-typed-again "typed again after pasting"
+
     # (what reads the keyboard in the session, for a failure above)
     vm "pgrep -a -u ${DEMO_USER} -f 'ibus|fcitx|input-method'" || echo "Web apps: no input method running in the session"
     vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools( |\$)'" || true
-    vm "pkill -u ${DEMO_USER} -x wl-copy" || true
+    (( firefox )) && { vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true; }
     pointer 0 0
     sleep 3
 }
