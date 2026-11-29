@@ -6,6 +6,11 @@
 // files" tool, whose facts are read here.
 // It only reads: nothing changes from here, and nothing is ever said
 // outside the window (no notifications about updates).
+// What the tiles say is kept in the cache folder: the next window shows it
+// from its first frame, while it reads what they say now (some of it takes
+// a moment: rpm-ostree, flatpak, fwupd...). A caption then changes only when
+// what it tells changed, rather than going from its usual words to how
+// things are as each part is read.
 
 use crate::common::{Summary, dim_caption, fill, label, row_title, spawn, state_icon, tool_icon};
 use crate::i18n::tr;
@@ -17,6 +22,7 @@ use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
 use cosmic::iced::{Alignment, Length};
 use cosmic::widget::{self, settings, text};
 use cosmic::{Apply, Element, cosmic_theme, theme};
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -135,15 +141,14 @@ pub enum Backup {
     Last(u64),
 }
 
-/// What the toolbox reads each time it is shown (the system version comes
-/// from the Update tool, updates_page.rs)
+/// What the toolbox reads each time it is shown, in a few milliseconds (the
+/// system version comes from the Update tool, updates_page.rs; the devices
+/// with a firmware update on their own, as fwupd takes a moment)
 #[derive(Clone, Debug, Default)]
 pub struct Facts {
     /// None: Déjà Dup is not installed
     backup: Option<Backup>,
     disk: Option<Disk>,
-    /// Devices with a firmware update; None: fwupd did not answer
-    firmware: Option<usize>,
 }
 
 /// The same facts for the tiles: the free space as they show it (it
@@ -156,7 +161,7 @@ impl PartialEq for Facts {
                 .as_ref()
                 .map(|disk| (crate::units::size(disk.free), almost_full(disk)))
         };
-        self.backup == other.backup && self.firmware == other.firmware && disk(self) == disk(other)
+        self.backup == other.backup && disk(self) == disk(other)
     }
 }
 
@@ -168,6 +173,8 @@ fn almost_full(disk: &Disk) -> bool {
 #[derive(Clone, Debug)]
 pub enum Message {
     Facts(Box<Facts>),
+    /// Devices with a firmware update; None: fwupd did not answer
+    Firmware(Option<usize>),
     Search(String),
     /// Opens a tool (handled by the window, tools.rs)
     Go(Tool),
@@ -180,12 +187,15 @@ pub enum Message {
 
 pub struct Page {
     facts: Option<Facts>,
+    /// Devices with a firmware update (None inside: fwupd did not answer);
+    /// None: fwupd's answer is not there yet
+    firmware: Option<Option<usize>>,
     /// Whether Déjà Dup is installed (a file in PATH), known before the
     /// first frame: without it, Protect your files has no tile, from the
     /// start (a tile that goes once the facts are read moves the others)
     deja_dup: bool,
     /// When fwupd was last asked
-    firmware_at: Option<Instant>,
+    firmware_at: Instant,
     query: String,
 }
 
@@ -221,15 +231,22 @@ fn backup() -> Option<Backup> {
 }
 
 /// The devices with a firmware update, from fwupd's own list (no
-/// download: fwupd refreshes it on its own timer)
+/// download: fwupd refreshes it on its own timer). At most 10 seconds:
+/// Update's tile waits for the answer.
 fn firmware() -> Option<usize> {
-    let output = Command::new("fwupdmgr")
-        .args(["get-updates", "--json", "--no-unreported-check"])
+    let output = Command::new("timeout")
+        .args([
+            "10",
+            "fwupdmgr",
+            "get-updates",
+            "--json",
+            "--no-unreported-check",
+        ])
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .output()
         .ok()?;
-    // 2: nothing to update
+    // 2: nothing to update (124: no answer in time)
     if output.status.code() == Some(2) {
         return Some(0);
     }
@@ -250,14 +267,123 @@ fn firmware() -> Option<usize> {
     )
 }
 
-/// The facts, fwupd's answer only when asked for (None: the one known
-/// stays)
-fn read_facts(firmware_known: Option<Option<usize>>) -> Facts {
+fn read_facts() -> Facts {
     Facts {
         backup: backup(),
         disk: maintenance::disk(),
-        firmware: firmware_known.unwrap_or_else(firmware),
     }
+}
+
+/// The kept tiles (Remembered), in the cache folder
+fn kept_path() -> PathBuf {
+    crate::system::xdg("XDG_CACHE_HOME", ".cache").join("celenn/toolbox.json")
+}
+
+/// What the toolbox's tiles said when it was last read in full, in the
+/// window's language, on a system: the Update and Go back tiles tell
+/// versions, which are other ones once the computer restarted into a new
+/// version, or once a new one waits for the next restart
+#[derive(Debug, Default, serde::Deserialize, serde::Serialize)]
+struct Remembered {
+    language: String,
+    system: String,
+    tiles: Vec<(String, Summary)>,
+}
+
+/// The system as far as the Update and Go back tiles tell it: its version
+/// (os-release), and whether a new one waits for the next restart (ostree's
+/// file for it, in /run)
+fn system_now() -> String {
+    let version = std::fs::read_to_string("/usr/lib/os-release")
+        .unwrap_or_default()
+        .lines()
+        .find_map(|line| line.strip_prefix("IMAGE_VERSION="))
+        .map(|version| version.trim_matches('"').to_owned())
+        .unwrap_or_default();
+    if Path::new("/run/ostree/staged-deployment").exists() {
+        format!("{version} staged")
+    } else {
+        version
+    }
+}
+
+fn language_now() -> String {
+    crate::i18n::language().unwrap_or("en").to_owned()
+}
+
+/// What the tiles said last time, to show until what they say now is
+/// read: nothing in another language; Update and Go back only on the same
+/// system
+pub fn kept_tiles() -> Vec<(Tool, Summary)> {
+    std::fs::read_to_string(kept_path())
+        .map(|text| kept_from(&text, &language_now(), &system_now()))
+        .unwrap_or_default()
+}
+
+fn kept_from(text: &str, language: &str, system: &str) -> Vec<(Tool, Summary)> {
+    let Ok(kept) = serde_json::from_str::<Remembered>(text) else {
+        return Vec::new();
+    };
+    if kept.language != language {
+        return Vec::new();
+    }
+    let same_system = kept.system == system;
+    kept.tiles
+        .into_iter()
+        .filter_map(|(name, summary)| {
+            let tool = Tool::ALL.into_iter().find(|tool| tool.name() == name)?;
+            (same_system || !matches!(tool, Tool::Update | Tool::Rollback))
+                .then_some((tool, summary))
+        })
+        .collect()
+}
+
+/// What a tool's tile shows, from what it says `now`, whether that was
+/// `read` since the window opened, and what it said last time (`kept`):
+/// what it says once read; until then what it said last time; nothing
+/// before either (the first time on this computer). So a caption never goes
+/// from one thing to another as the window opens, unless what it tells
+/// changed since the last time. Which tiles are shown is known from the
+/// first frame (more.rs, Page::deja_dup), whatever was kept.
+pub fn tile_shown(now: Summary, read: bool, kept: Option<&Summary>) -> Summary {
+    if now == Summary::Hidden || read {
+        return now;
+    }
+    match kept {
+        Some(Summary::Hidden) | None => Summary::Pending,
+        Some(kept) => kept.clone(),
+    }
+}
+
+/// Keeps what the tiles say for the next window, in the background. Not
+/// what a preview shows (made-up states for screenshots).
+pub fn keep_tiles(tiles: &[(Tool, Summary)]) {
+    if std::env::var_os("CELENN_TOOLS_PREVIEW").is_some()
+        || std::env::var_os("CELENN_UPDATES_STATUS_JSON").is_some()
+    {
+        return;
+    }
+    let tiles = tiles
+        .iter()
+        .map(|(tool, summary)| (tool.name().to_owned(), summary.clone()))
+        .collect();
+    std::thread::spawn(move || {
+        let kept = Remembered {
+            language: language_now(),
+            system: system_now(),
+            tiles,
+        };
+        let path = kept_path();
+        let new = path.with_extension("json.new");
+        let written = path
+            .parent()
+            .is_some_and(|dir| std::fs::create_dir_all(dir).is_ok())
+            && serde_json::to_vec(&kept).is_ok_and(|json| std::fs::write(&new, json).is_ok())
+            && std::fs::rename(&new, &path).is_ok();
+        if !written {
+            eprintln!("Could not keep the toolbox's tiles in {}", path.display());
+        }
+    });
 }
 
 /// Lower case, without accents, so that "theme" finds "Thème"
@@ -324,18 +450,25 @@ impl Page {
         (
             Page {
                 facts: None,
+                firmware: None,
                 deja_dup: crate::system::in_path(DEJA_DUP),
-                firmware_at: Some(Instant::now()),
+                firmware_at: Instant::now(),
                 query: String::new(),
             },
-            Task::perform(
-                async {
-                    tokio::task::spawn_blocking(|| read_facts(None))
-                        .await
-                        .unwrap_or_default()
-                },
-                |facts| cosmic::Action::App(Message::Facts(Box::new(facts))),
-            ),
+            Task::batch([
+                Task::perform(
+                    async {
+                        tokio::task::spawn_blocking(read_facts)
+                            .await
+                            .unwrap_or_default()
+                    },
+                    |facts| cosmic::Action::App(Message::Facts(Box::new(facts))),
+                ),
+                Task::perform(
+                    async { tokio::task::spawn_blocking(firmware).await.ok().flatten() },
+                    |devices| cosmic::Action::App(Message::Firmware(devices)),
+                ),
+            ]),
         )
     }
 
@@ -348,26 +481,27 @@ impl Page {
             // (still read since the window opened)
             return Task::none();
         };
-        let firmware_known = if from_update
-            || self
-                .firmware_at
-                .is_none_or(|at| at.elapsed() > FIRMWARE_STALE)
-        {
-            self.firmware_at = Some(Instant::now());
-            None
-        } else {
-            Some(known.firmware)
+        let facts = crate::common::read_if_changed(known, read_facts, |facts| {
+            Message::Facts(Box::new(facts))
+        });
+        let Some(devices) = self.firmware else {
+            return facts;
         };
-        crate::common::read_if_changed(
-            known,
-            move || read_facts(firmware_known),
-            |facts| Message::Facts(Box::new(facts)),
-        )
+        if from_update || self.firmware_at.elapsed() > FIRMWARE_STALE {
+            self.firmware_at = Instant::now();
+            Task::batch([
+                facts,
+                crate::common::read_if_changed(devices, firmware, Message::Firmware),
+            ])
+        } else {
+            facts
+        }
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::Facts(facts) => self.facts = Some(*facts),
+            Message::Firmware(devices) => self.firmware = Some(devices),
             Message::Search(query) => self.query = query,
             Message::Backups => spawn("deja-dup", &[]),
             Message::Tour => spawn(crate::TOUR, &[]),
@@ -382,7 +516,7 @@ impl Page {
     /// updates_page.rs; None while it is read), and the devices with a
     /// firmware update
     pub fn update_summary(&self, system: Option<Result<System, String>>) -> Summary {
-        let firmware = self.facts.as_ref().and_then(|facts| facts.firmware);
+        let firmware = self.firmware.flatten();
         match system {
             Some(Ok(System { paused: true, .. })) => {
                 Summary::Warns(tr("Updates are paused").to_owned())
@@ -402,9 +536,15 @@ impl Page {
         }
     }
 
-    /// Whether the facts were read (the toolbox's line waits for them)
+    /// Whether the facts were read (Protect your files' and Free up space's
+    /// tiles)
     pub fn is_read(&self) -> bool {
         self.facts.is_some()
+    }
+
+    /// Whether fwupd answered (Update's tile)
+    pub fn firmware_read(&self) -> bool {
+        self.firmware.is_some()
     }
 
     /// What the tiles of Protect your files and Free up space say
@@ -477,13 +617,12 @@ impl Page {
             .into()
     }
 
-    /// The toolbox: where things stand (once `settled`: every page that has
-    /// a say read what it says), the search, the tiles of the tools shown
-    /// (in GROUPS' order, with what each says); and its footer
+    /// The toolbox: where things stand (once every tile shown says
+    /// something), the search, the tiles of the tools shown (in GROUPS'
+    /// order, with what each says); and its footer
     pub fn view<'a>(
         &'a self,
         tiles: &[(Tool, Summary)],
-        settled: bool,
     ) -> (Element<'a, Message>, Element<'a, Message>) {
         let cosmic_theme::Spacing {
             space_xxs,
@@ -496,6 +635,9 @@ impl Page {
             .filter(|(_, summary)| matches!(summary, Summary::Warns(_)))
             .map(|(tool, _)| tr(tool.title()))
             .collect();
+        let settled = tiles
+            .iter()
+            .all(|(_, summary)| *summary != Summary::Pending);
         let status: Element<'a, Message> = match attention.len() {
             // (not "All is well" before it is known: an empty line)
             _ if !settled => widget::space::horizontal().width(Length::Shrink).into(),
@@ -657,6 +799,8 @@ fn tile<'a>(tool: Tool, summary: &Summary, height: f32) -> Element<'a, Message> 
         }
         Summary::Says(caption) => dim_caption(caption.clone()).ellipsize(ONE_LINE).into(),
         Summary::Unknown | Summary::Hidden => dim_caption(tr(usual)).ellipsize(ONE_LINE).into(),
+        // (a line as high, empty, so that the title stays where it is)
+        Summary::Pending => dim_caption(" ").into(),
     };
     widget::row::with_capacity(2)
         .spacing(space_s)
@@ -917,13 +1061,73 @@ mod tests {
                 used: 500_000_000_000 - free,
                 free,
             }),
-            firmware: Some(0),
         };
         assert_eq!(facts(120_000_000_000, 1), facts(120_000_004_096, 1));
         assert_ne!(facts(120_000_000_000, 1), facts(110_000_000_000, 1));
         assert_ne!(facts(120_000_000_000, 1), facts(120_000_000_000, 2));
         // Almost full: the tile warns
         assert_ne!(facts(51_000_000_000, 1), facts(49_000_000_000, 1));
+    }
+
+    #[test]
+    fn keeps_tiles_for_the_same_language_and_system() {
+        let kept = Remembered {
+            language: "fr".to_owned(),
+            system: "45.20261129".to_owned(),
+            tiles: vec![
+                ("update".to_owned(), Summary::Says("À jour".to_owned())),
+                (
+                    "space".to_owned(),
+                    Summary::Says("61,2 Go libres".to_owned()),
+                ),
+                ("rollback".to_owned(), Summary::Unknown),
+                // A tool of an older version
+                ("gone".to_owned(), Summary::Unknown),
+            ],
+        };
+        let text = serde_json::to_string(&kept).unwrap();
+        let tools = |language, system| {
+            kept_from(&text, language, system)
+                .into_iter()
+                .map(|(tool, _)| tool)
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            tools("fr", "45.20261129"),
+            [Tool::Update, Tool::Space, Tool::Rollback]
+        );
+        // Another version started, or waits for the next restart: Update and
+        // Go back tell other versions
+        assert_eq!(tools("fr", "45.20261130"), [Tool::Space]);
+        assert_eq!(tools("fr", "45.20261129 staged"), [Tool::Space]);
+        assert!(tools("de", "45.20261129").is_empty());
+        assert!(kept_from("{", "fr", "45.20261129").is_empty());
+    }
+
+    #[test]
+    fn tiles_never_say_one_thing_then_another() {
+        let says = |text: &str| Summary::Says(text.to_owned());
+        // Read: what it says now
+        assert_eq!(
+            tile_shown(says("61,2 Go libres"), true, Some(&says("60 Go libres"))),
+            says("61,2 Go libres")
+        );
+        // Not read yet: what it said last time, else nothing (not its usual
+        // words, which the value would then replace)
+        assert_eq!(
+            tile_shown(Summary::Unknown, false, Some(&says("60 Go libres"))),
+            says("60 Go libres")
+        );
+        assert_eq!(tile_shown(Summary::Unknown, false, None), Summary::Pending);
+        assert_eq!(
+            tile_shown(Summary::Unknown, false, Some(&Summary::Hidden)),
+            Summary::Pending
+        );
+        // Not on this computer, whatever was kept
+        assert_eq!(
+            tile_shown(Summary::Hidden, false, Some(&says("NVIDIA's own driver."))),
+            Summary::Hidden
+        );
     }
 
     #[test]

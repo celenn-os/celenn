@@ -29,13 +29,16 @@ pub fn toast<M: Send + 'static>(
 
 /// What a tool's tile on the toolbox says (tools.rs): nothing known yet
 /// (its usual caption), not shown (nothing to do on this computer), how
-/// things are, or something that needs attention
-#[derive(Clone, Debug, PartialEq)]
+/// things are, or something that needs attention. Pending: nothing at all
+/// yet (an empty line), while the toolbox reads it for the first time on
+/// this computer (the toolbox keeps what its tiles say, overview.rs)
+#[derive(Clone, Debug, PartialEq, serde::Deserialize, serde::Serialize)]
 pub enum Summary {
     Unknown,
     Hidden,
     Says(String),
     Warns(String),
+    Pending,
 }
 
 /// A tool's symbol in a round accent-colored button shape, as the dock's

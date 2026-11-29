@@ -219,6 +219,37 @@ login_frames() {
     fi
 }
 
+# Usage: window_frames <name> <seconds> <command>
+#   Opens a window as the test user while QEMU takes screenshots as fast as
+#   it can, from just before and for that long (tests/window-frames.py):
+#   once shown, the window must not change after standing still a moment.
+#   Tools' toolbox said one thing, then another, in its tiles as it read
+#   them. Keeps the window in each state it took, side by side, in
+#   ${SHOTS}/<name>.png. Warnings only.
+window_frames() {
+    local capture output late
+    python3 -I "${TESTS_DIR}/window-frames.py" "${WORK}/qmp.sock" "${WORK}/frames" \
+        "${OUT}/${SHOTS}/$1.png" "$2" >"${WORK}/window-frames.log" 2>&1 &
+    capture=$!
+    # (the screen without the window first)
+    sleep 1
+    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f $3 >/dev/null 2>&1 </dev/null" \
+        || warn "could not start $3"
+    if ! wait "${capture}"; then
+        warn "$1: no screenshots: $(cat "${WORK}/window-frames.log")"
+        return 0
+    fi
+    output="$(cat "${WORK}/window-frames.log")"
+    echo "${output}"
+    if grep -qx "shown none" <<<"${output}"; then
+        warn "$1: the window did not show"
+    fi
+    late="$(sed -n 's/^late changes //p' <<<"${output}")"
+    if (( ${late:-0} > 0 )); then
+        warn "$1: the window changed ${late} times after it showed"
+    fi
+}
+
 # Waits for SSH (a boot can take a few minutes)
 # Usage: vm_wait_ssh [name of the screenshot taken on timeout]
 vm_wait_ssh() {
@@ -570,6 +601,15 @@ desktop_tour() {
         vm "pkill -u ${DEMO_USER} -f '^(/usr/bin/)?${program}( |\$)'" || true
         sleep 3
     done
+
+    # Tools' toolbox opened again: from its first frame, its tiles say what
+    # they said when it was last read in full (opened above), so nothing
+    # changes as it reads them again
+    if vm "test -x /usr/libexec/celenn-tools"; then
+        window_frames 06-tools-overview-frames 8 /usr/libexec/celenn-tools
+        vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools'" || true
+        sleep 3
+    fi
 
     # Updates while a new version downloads: its progress bar, from a
     # progress file like the one bootc's download writes (update_progress.rs).
