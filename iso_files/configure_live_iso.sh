@@ -62,9 +62,11 @@ dnf install -y \
     libblockdev-btrfs \
     libblockdev-dm \
     libblockdev-lvm
-# Same Firefox defaults as the installed system's flatpak
+# Same Firefox defaults as the installed system's flatpak, which sees
+# /usr/share/celenn/firefox as /app/etc/firefox (the Celenn theme's path)
 mkdir -p /etc/firefox/policies
-ln -sf /usr/share/celenn/firefox/policies/policies.json /etc/firefox/policies/policies.json
+sed 's|file:///app/etc/firefox/|file:///usr/share/celenn/firefox/|' \
+    /usr/share/celenn/firefox/policies/policies.json > /etc/firefox/policies/policies.json
 
 # Profile matched on os-release (ID=fedora, VARIANT_ID=celenn or
 # celenn-nvidia, the image name)
