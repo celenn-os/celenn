@@ -15,7 +15,7 @@ use crate::common::{ToastAsk, dim_caption, label, row_title, toast, tool_icon};
 use crate::i18n::{fill, tr};
 use crate::webapp_folder::{restart_app_library, update_folder};
 use crate::webapp_icons::{
-    cache_icons, cache_paths, cached_icon, icon_missing, install_icon, set_icon, site_icons,
+    cache_icon, cache_paths, cached_icon, icon_missing, install_icon, set_icon, site_icons,
 };
 use crate::webapp_launcher::{
     WebApp, app_id, desktop_entry, firefox_installed, host, icon_file, icon_paths, installed,
@@ -108,8 +108,8 @@ pub enum Message {
     Remove(String),
     Launch(String),
     Toast(ToastAsk<Message>),
-    /// The popular sites' icons are in the cache
-    IconsCached,
+    /// A popular site's icon is in the cache (its place in SITES)
+    IconCached(usize),
 }
 
 pub struct Page {
@@ -120,8 +120,8 @@ pub struct Page {
     adding: Vec<String>,
     /// The popular sites' icons (from the cache), in the order of SITES
     site_icons: Vec<Option<PathBuf>>,
-    /// Their icons are being fetched
-    caching: bool,
+    /// Their icons being fetched
+    caching: usize,
 }
 
 impl Page {
@@ -132,7 +132,7 @@ impl Page {
             dock: false,
             adding: Vec::new(),
             site_icons: site_icons(),
-            caching: false,
+            caching: 0,
         }
     }
 
@@ -143,19 +143,25 @@ impl Page {
         self.apps = installed();
         // (the image's screenshot test asks for no fetching: the tiles then
         // show the web symbol, whatever the sites answer)
-        if self.caching
-            || crate::common::preview("offline")
-            || !SITES.iter().any(|(_, url, _)| icon_missing(url))
-        {
+        if self.caching > 0 || crate::common::preview("offline") {
             return Task::none();
         }
-        self.caching = true;
-        Task::perform(
-            async {
-                let _ = tokio::task::spawn_blocking(cache_icons).await;
-            },
-            |()| cosmic::Action::App(Message::IconsCached),
-        )
+        // Each site on its own: its tile shows its logo as soon as it came
+        let tasks: Vec<Task<Message>> = SITES
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, url, _))| icon_missing(url))
+            .map(|(index, &(_, url, _))| {
+                Task::perform(
+                    async move {
+                        let _ = tokio::task::spawn_blocking(move || cache_icon(url)).await;
+                    },
+                    move |()| cosmic::Action::App(Message::IconCached(index)),
+                )
+            })
+            .collect();
+        self.caching = tasks.len();
+        Task::batch(tasks)
     }
 
     /// What its tile says
@@ -284,9 +290,13 @@ impl Page {
                 crate::common::spawn("gio", &["launch", &file.to_string_lossy()]);
                 Task::none()
             }
-            Message::IconsCached => {
-                self.caching = false;
-                self.site_icons = site_icons();
+            Message::IconCached(index) => {
+                self.caching = self.caching.saturating_sub(1);
+                if let (Some(slot), Some((_, url, _))) =
+                    (self.site_icons.get_mut(index), SITES.get(index))
+                {
+                    *slot = cached_icon(url);
+                }
                 Task::none()
             }
             // (tools.rs shows it)
@@ -529,8 +539,8 @@ fn remove(id: &str) {
 /// framed icons, the site's own logo when the cache now has it;
 /// 3 = the grid sites without a logo are asked again (a new way to get it);
 /// 4 = the App Library starts again once, to show a folder written while it
-/// ran
-const WEB_APPS_VERSION: &str = "4";
+/// ran; 5 = the grid sites' logos fetched again (quick icons first)
+const WEB_APPS_VERSION: &str = "5";
 
 /// Brings web apps made by an older version up to date: launcher with the
 /// folder's category and the current keys, framed icon (the site's cached
@@ -542,10 +552,11 @@ pub fn update_older() {
     let apps = installed();
     let restart = !done && !apps.is_empty();
     if !done {
-        for (_, url, _) in SITES {
-            if let Some([_, _, none]) = cache_paths(url) {
-                let _ = std::fs::remove_file(none);
-            }
+        // (logos and "no logo" marks of an older version)
+        if let Some([png, _, _]) = SITES.first().and_then(|(_, url, _)| cache_paths(url))
+            && let Some(cache) = png.parent()
+        {
+            let _ = std::fs::remove_dir_all(cache);
         }
         for app in &apps {
             let file = launcher(&app.id);
