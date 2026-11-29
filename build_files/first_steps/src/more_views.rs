@@ -272,7 +272,9 @@ impl Page {
 
     /// Dark or light, the layout, the panel and dock, more in Settings
     pub(super) fn look(&self, state: &State) -> Element<'_, Message> {
-        let space_s = theme::spacing().space_s;
+        let cosmic_theme::Spacing {
+            space_xxs, space_s, ..
+        } = theme::spacing();
         // The two layouts drawn small under the row's text, lined up with it
         let layout = widget::column::with_capacity(2)
             .push(
@@ -292,7 +294,7 @@ impl Page {
                     Message::Layout,
                     200,
                 ))
-                .padding([0, space_s, space_s, space_s + 36]),
+                .padding([space_xxs, space_s, space_s, space_s + 36]),
             );
         let mut look = settings::section()
             .add(self.row(
