@@ -561,7 +561,9 @@ test -f /usr/share/icons/hicolor/scalable/apps/celenn-welcome.svg
 # in the Celenn OS icon theme (its layer, Tela) or hicolor
 for icon in celenn-welcome celenn-tour-store celenn-tour-computer \
     celenn-tour-keyboard celenn-tour-bearings celenn-tour-try celenn-tour-tips \
-    celenn-tour-files celenn-tour-accessibility celenn-tour-passwords org.gnome.DejaDup; do
+    celenn-tour-files celenn-tour-accessibility celenn-tour-passwords org.gnome.DejaDup \
+    celenn-update celenn-parental-controls celenn-tools com.system76.CosmicStore \
+    webapp-manager org.mozilla.firefox steam cs-tiling org.gnome.Terminal; do
     [[ -n "$(find /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff \
         /usr/share/icons/hicolor -name "${icon}.svg" -print -quit)" ]] \
         || { echo "Tour icon ${icon} not found" >&2; exit 1; }

@@ -114,6 +114,42 @@ pub(super) fn test_sound() -> Option<&'static [&'static str]> {
         .find(|command| in_path(command[0]) && Path::new(command[1]).is_file())
 }
 
+/// The live tour's highlights: cards in two columns, each with its color
+/// icon, title and caption. They only show (no button, no arrow), all the
+/// same height so that the columns line up.
+pub(super) fn highlights_view<'a>(highlights: &'a [Highlight]) -> Element<'a, Message> {
+    let cosmic_theme::Spacing {
+        space_xs, space_s, ..
+    } = theme::spacing();
+    let cards = highlights
+        .iter()
+        .map(|highlight| {
+            widget::row::with_capacity(2)
+                .spacing(space_s)
+                .align_y(Alignment::Center)
+                .push(widget::icon::from_name(highlight.icon).size(32))
+                .push(
+                    widget::column::with_capacity(2)
+                        .spacing(2)
+                        .push(text::heading(tr(highlight.title)))
+                        .push(with_keys(tr(highlight.caption)))
+                        .width(Length::Fill),
+                )
+                .apply(widget::container)
+                .padding([space_xs, space_s])
+                .center_y(Length::Fixed(HIGHLIGHT_HEIGHT))
+                .width(Length::Fill)
+                .class(theme::Container::List)
+                .into()
+        })
+        .collect();
+    apps::grid(cards)
+}
+
+/// A highlight card's height: its title and two lines of caption (or one
+/// line of keys and one of words), in every language
+const HIGHLIGHT_HEIGHT: f32 = 80.0;
+
 pub(super) fn heading<'a>(label: &'static str) -> Element<'a, Message> {
     text::heading(tr(label)).width(Length::Fill).into()
 }
@@ -194,16 +230,7 @@ impl<T: Tour> App<T> {
             Body::Ready => return self.ready_view(space_s),
             Body::Readiness => return self.readiness_view(space_s),
             Body::Install => return self.install_view(space_s),
-            Body::Features(rows) => rows
-                .iter()
-                .map(|(title, subtitle)| {
-                    settings::item_row(vec![two_lines(
-                        text::heading(tr(title)).into(),
-                        tr(subtitle),
-                    )])
-                    .into()
-                })
-                .collect(),
+            Body::Highlights(highlights) => return highlights_view(highlights),
             Body::Rows(rows) => rows.iter().map(|row| self.row(row, space_s)).collect(),
         };
         section(rows)
