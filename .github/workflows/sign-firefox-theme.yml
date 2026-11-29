@@ -25,6 +25,8 @@ on:
       - firefox-theme-signed
     paths:
       - 'branding/firefox-theme/**'
+      - '.github/workflows/sign-firefox-theme.yml'
+      - '.github/scripts/amo-signed-file.py'
   workflow_dispatch:
 
 permissions:
@@ -75,14 +77,29 @@ jobs:
             exit 1
           fi
           npx --yes "web-ext@${WEB_EXT_VERSION}" lint --source-dir theme --self-hosted
-          npx --yes "web-ext@${WEB_EXT_VERSION}" sign --channel unlisted \
-              --source-dir theme --artifacts-dir signed
+          id="$(jq -r .browser_specific_settings.gecko.id theme/manifest.json)"
+          version="$(jq -r .version theme/manifest.json)"
+          mkdir -p signed
+          if ! npx --yes "web-ext@${WEB_EXT_VERSION}" sign --channel unlisted \
+              --source-dir theme --artifacts-dir signed; then
+            # Mozilla signs each version once: if an earlier run got this
+            # version signed, take that file
+            echo "::warning::Signing failed, looking for a signed ${version} on addons.mozilla.org"
+            python3 .github/scripts/amo-signed-file.py "${id}" "${version}" "signed/${version}.xpi"
+          fi
           shopt -s nullglob
           signed=(signed/*.xpi)
           [[ ${#signed[@]} -eq 1 ]] || { echo "::error::Expected one signed file, got: ${signed[*]}"; exit 1; }
+          if ! python3 branding/firefox-theme/build.py --check "${signed[0]}"; then
+            # Show how Mozilla's file differs, to make build.py match it
+            # (with a new version) or report it
+            unzip -l "${signed[0]}"
+            unzip -p "${signed[0]}" manifest.json > signed-manifest.json
+            diff -u theme/manifest.json signed-manifest.json || true
+            exit 1
+          fi
           mkdir -p "out/$(dirname "${XPI}")"
           cp "${signed[0]}" "out/${XPI}"
-          python3 branding/firefox-theme/build.py --check "out/${XPI}"
 
       - name: Push the firefox-theme-signed branch
         if: steps.build.outputs.signed != 'true'
