@@ -92,7 +92,7 @@ index 855b78e..1597abc 100644
 +switch-user = Trocar de usuário
 +switch-user-shortcut = Super + Ctrl + Esc
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
-index 1860fd3..66a9c39 100644
+index 1860fd3..b73e870 100644
 --- a/cosmic-applet-power/src/lib.rs
 +++ b/cosmic-applet-power/src/lib.rs
 @@ -32,6 +32,8 @@ use zbus::Connection;
@@ -130,7 +130,7 @@ index 1860fd3..66a9c39 100644
              },
              Task::none(),
          )
-@@ -124,6 +131,8 @@ impl cosmic::Application for Power {
+@@ -124,19 +131,26 @@ impl cosmic::Application for Power {
                          p,
                      ));
                  } else {
@@ -139,7 +139,26 @@ index 1860fd3..66a9c39 100644
                      return cosmic::surface::surface_task(cosmic::surface::action::app_popup(
                          |_| Default::default(),
                          |app: &mut Power| {
-@@ -175,6 +184,14 @@ impl cosmic::Application for Power {
+                             let new_id = window::Id::unique();
+                             app.popup.replace(new_id);
+ 
+-                            let popup_settings = app.core.applet.get_popup_settings(
++                            let mut popup_settings = app.core.applet.get_popup_settings(
+                                 app.core.main_window_id().unwrap(),
+                                 new_id,
+                                 None,
+                                 None,
+                                 None,
+                             );
++                            // Celenn OS: wider with "Switch user"
++                            if app.switch_user {
++                                popup_settings.positioner.size_limits =
++                                    switch_user::popup_limits(1080.0);
++                            }
+                             popup_settings
+                         },
+                         None,
+@@ -175,6 +189,14 @@ impl cosmic::Application for Power {
                  }
                  a => return a.perform(),
              },
@@ -154,7 +173,7 @@ index 1860fd3..66a9c39 100644
              Message::Zbus(result) => {
                  if let Err(e) = result {
                      eprintln!("cosmic-applet-power ERROR: '{e}'");
-@@ -227,7 +244,7 @@ impl cosmic::Application for Power {
+@@ -227,7 +249,7 @@ impl cosmic::Application for Power {
          if matches!(self.popup, Some(p) if p == id) {
              let settings = menu_button(text::body(fl!("settings"))).on_press(Message::OpenSettings);
  
@@ -163,7 +182,7 @@ index 1860fd3..66a9c39 100644
                  menu_button(
                      row![
                          text_icon("system-lock-screen-symbolic", 24),
-@@ -239,6 +256,24 @@ impl cosmic::Application for Power {
+@@ -239,6 +261,25 @@ impl cosmic::Application for Power {
                      .spacing(space_xxs)
                  )
                  .on_press(Message::Action(PowerAction::Lock)),
@@ -174,8 +193,9 @@ index 1860fd3..66a9c39 100644
 +                    menu_button(
 +                        row![
 +                            icon::icon(switch_user::ICON.clone()).size(24),
-+                            text::body(fl!("switch-user")),
-+                            space::horizontal().width(Length::Fill),
++                            // The label takes the room left by the shortcut,
++                            // which is never cut in two
++                            text::body(fl!("switch-user")).width(Length::Fill),
 +                            text::body(fl!("switch-user-shortcut")),
 +                        ]
 +                        .align_y(Alignment::Center)
@@ -188,7 +208,7 @@ index 1860fd3..66a9c39 100644
                  menu_button(
                      row![
                          text_icon("system-log-out-symbolic", 24),
-@@ -247,10 +282,10 @@ impl cosmic::Application for Power {
+@@ -247,10 +288,10 @@ impl cosmic::Application for Power {
                          text::body(fl!("log-out-shortcut")),
                      ]
                      .align_y(Alignment::Center)
@@ -201,12 +221,27 @@ index 1860fd3..66a9c39 100644
  
              let power = row![
                  power_buttons(
+@@ -279,7 +320,13 @@ impl cosmic::Application for Power {
+             .align_x(Alignment::Start)
+             .padding([8, 0]);
+ 
+-            self.core.applet.popup_container(content).into()
++            let popup = self.core.applet.popup_container(content);
++            // Celenn OS: wider with "Switch user"
++            if self.switch_user {
++                popup.limits(switch_user::popup_limits(1000.0)).into()
++            } else {
++                popup.into()
++            }
+         } else {
+             //panic!("no view for window {}", id.0)
+             widget::text("").into()
 diff --git a/cosmic-applet-power/src/switch_user.rs b/cosmic-applet-power/src/switch_user.rs
 new file mode 100644
-index 0000000..2fbc534
+index 0000000..6c26cd8
 --- /dev/null
 +++ b/cosmic-applet-power/src/switch_user.rs
-@@ -0,0 +1,69 @@
+@@ -0,0 +1,85 @@
 +// Celenn OS: "Switch user" in the power menu, between locking and logging
 +// out, with at least two accounts that can log in: it runs
 +// /usr/libexec/celenn-switch-user, which locks this session (it stays open
@@ -214,12 +249,28 @@ index 0000000..2fbc534
 +// screen offers it too (Celenn OS's cosmic-greeter patch). Upstream COSMIC
 +// has none (https://github.com/pop-os/cosmic-greeter/issues/465).
 +
-+use cosmic::widget::icon;
++use cosmic::{iced::Limits, widget::icon};
 +use std::path::Path;
 +use std::sync::LazyLock;
 +
 +/// Locks this session and shows a login screen for another account
 +const SWITCH_USER: &str = "/usr/libexec/celenn-switch-user";
++
++/// The menu's width with "Switch user", whose shortcut has one key more than
++/// the others: COSMIC's popups are 360 wide, which leaves a row 310 (its
++/// padding and the icon's, label's and shortcut's gaps), and French needs 315
++/// there ("Changer d'utilisateur", "Super + Ctrl + Échap"), Spanish 314
++const WIDTH: f32 = 384.0;
++
++/// The size limits of the menu with "Switch user" (those of COSMIC's popups,
++/// wider), up to the given height
++pub fn popup_limits(max_height: f32) -> Limits {
++    Limits::NONE
++        .min_height(1.0)
++        .min_width(WIDTH)
++        .max_width(WIDTH)
++        .max_height(max_height)
++}
 +
 +/// Two people, as on the lock screen
 +pub static ICON: LazyLock<icon::Handle> = LazyLock::new(|| {
