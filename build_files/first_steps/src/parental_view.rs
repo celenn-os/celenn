@@ -734,39 +734,48 @@ impl App {
                 ])
                 .spacing(space_s)
             };
-            for (id, secs) in apps {
-                // In the applications list, or another launcher of the
-                // system (the tour, a window without a menu entry)
-                let app = self
-                    .apps
-                    .iter()
-                    .flatten()
-                    .chain(&self.launchers)
-                    .find(|app| app.matches(id));
-                let icon = match app.map(|app| app.icon.as_str()) {
-                    Some(icon) if icon.starts_with('/') => widget::icon::from_path(icon.into()),
-                    Some(icon) if !icon.is_empty() => {
-                        widget::icon::from_name(icon).size(24).handle()
-                    }
-                    _ => widget::icon::from_name("application-x-executable")
-                        .size(24)
-                        .handle(),
-                };
-                // No launcher: the last part of its id (org.kde.krita: Krita)
-                let name = app.map_or_else(|| pretty_id(id), |app| app.name.clone());
-                section = section.add(row(icon, name, secs));
-            }
+            let mut rows: Vec<(widget::icon::Handle, String, u64)> = apps
+                .into_iter()
+                .map(|(id, secs)| {
+                    // In the applications list, or another launcher of the
+                    // system (the tour, a window without a menu entry)
+                    let app = self
+                        .apps
+                        .iter()
+                        .flatten()
+                        .chain(&self.launchers)
+                        .find(|app| app.matches(id));
+                    let icon = match app.map(|app| app.icon.as_str()) {
+                        Some(icon) if icon.starts_with('/') => widget::icon::from_path(icon.into()),
+                        Some(icon) if !icon.is_empty() => {
+                            widget::icon::from_name(icon).size(24).handle()
+                        }
+                        _ => widget::icon::from_name("application-x-executable")
+                            .size(24)
+                            .handle(),
+                    };
+                    // No launcher: the last part of its id (org.kde.krita:
+                    // Krita)
+                    let name = app.map_or_else(|| pretty_id(id), |app| app.name.clone());
+                    (icon, name, secs)
+                })
+                .collect();
             // No window in front (the desktop, the panel's and dock's
             // menus, the App Library), the applications in front less
             // than a minute or after the first five, the "more time" window
             if rest > 0 {
-                section = section.add(row(
+                rows.push((
                     widget::icon::from_name("video-display-symbolic")
                         .size(24)
                         .handle(),
                     tr("Desktop, menus and other applications").to_owned(),
                     rest,
                 ));
+            }
+            // From the longest to the shortest, the rest among them
+            rows.sort_by_key(|(_, _, secs)| std::cmp::Reverse(*secs));
+            for (icon, name, secs) in rows {
+                section = section.add(row(icon, name, secs));
             }
             column = column.push(section);
         }
