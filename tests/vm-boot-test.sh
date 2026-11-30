@@ -9,6 +9,10 @@
 #
 # Usage: tests/vm-boot-test.sh <image> <output dir>
 #   <image> must be in the root (sudo) podman storage.
+#   BOOT_TEST=short: stops once the test user has a session, without the
+#   desktop tour and the checks after it. For celenn-nvidia in pull requests
+#   (build.yml): the same system with a driver added, whose tour would repeat
+#   the one of celenn.
 # Needs: podman, qemu-system-x86_64, OVMF, socat, openssh-client, jq, KVM.
 set -euo pipefail
 trap 'echo "::error::Command failed at line ${LINENO}: ${BASH_COMMAND}"' ERR
@@ -207,11 +211,20 @@ vm 'flatpak remote-add --system flatpark /usr/share/celenn/flatpak/flatpark.flat
     || flatpark_problem "celenn-flatpark-off.service failed"
 [[ -z "$(flatpark_state --system)" ]] || flatpark_problem "celenn-flatpark-off.service left it on"
 
-# Let the login screen draw, then take a picture of it
-sleep 20
+# A picture of the login screen (up for minutes by now: the system only
+# counts as started once the first-boot apps are installed)
+sleep 5
 screenshot login-screen
 
-if (( errors == 0 )); then
+if (( errors == 0 )) && [[ "${BOOT_TEST:-full}" == short ]]; then
+    desktop_login || { echo "::error::The test user could not log in to a COSMIC session"; errors=1; }
+    for problem in "${DESKTOP_PROBLEMS[@]}"; do
+        echo "::error::${problem}"
+        errors=1
+    done
+    vm_check_crashes boot || errors=1
+    demo_journal
+elif (( errors == 0 )); then
     disks_prepare || errors=1
     desktop_tour || { echo "::error::The test user could not log in to a COSMIC session"; errors=1; }
     # A new account: its first login and Firefox must be right (vm-lib.sh)

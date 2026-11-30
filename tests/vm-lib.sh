@@ -189,12 +189,23 @@ sys.exit(1)
 EOF_PANEL
 }
 
+# Usage: screenshot <name>
+#   The screen as ${OUT}/<name>.png. QEMU may still be writing the file when
+#   the monitor answers: waits until it is whole (a PNG ends with its IEND
+#   chunk), 2 seconds at most, rather than 2 seconds every time (a boot test
+#   takes about 45 screenshots).
 screenshot() {
-    local name="$1"
+    local name="$1" i
+    rm -f "${OUT}/${name}.png"
     echo "screendump ${OUT}/${name}.png -f png" | socat - UNIX-CONNECT:"${WORK}/monitor.sock" >/dev/null || true
-    sleep 2
+    for (( i = 0; i < 20; i++ )); do
+        [[ "$(tail -c 8 "${OUT}/${name}.png" 2>/dev/null | od -An -tx1 | tr -d ' \n')" == 49454e44ae426082 ]] \
+            && return 0
+        sleep 0.1
+    done
     if [[ ! -s "${OUT}/${name}.png" ]]; then
         echo "screendump ${OUT}/${name}.ppm" | socat - UNIX-CONNECT:"${WORK}/monitor.sock" >/dev/null || true
+        sleep 2
     fi
 }
 
@@ -438,6 +449,41 @@ wait_for() {
     done
 }
 warn() { echo "::warning::Desktop screenshots: $*"; }
+# Usage: still_watch; <start a program>; still_wait
+#   The wait between starting a program and its screenshot: until its window
+#   has opened and the screen stands still (tests/wait-still.py, which says
+#   what it waited for), 6 seconds at least and 12 at most after the start.
+#   12 seconds is what the fixed wait was. A page that fills late after
+#   standing still (from the network, or from a service that has to start)
+#   keeps that fixed wait instead. still_cancel: when the program did not
+#   start.
+still_watch() {
+    python3 -I "${TESTS_DIR}/wait-still.py" "${WORK}/qmp.sock" "${WORK}/frames" 7 3 13 \
+        > "${WORK}/still.log" 2>&1 &
+    STILL_PID=$!
+    # (its first frame is the screen without the window)
+    sleep 1
+}
+still_wait() {
+    if wait "${STILL_PID}"; then
+        cat "${WORK}/still.log"
+    else
+        echo "no frames ($(tr '\n' ' ' < "${WORK}/still.log")): waiting 12 s"
+        sleep 12
+    fi
+}
+still_cancel() {
+    kill "${STILL_PID}" 2>/dev/null || true
+    wait "${STILL_PID}" 2>/dev/null || true
+}
+# Usage: close_app <pattern of the whole command line, as pkill -f reads it>
+#   Stops a program of the test user, waits until it is gone (3 seconds at
+#   most), then a moment for its window to leave the screen.
+close_app() {
+    vm "pkill -u ${DEMO_USER} -f '$1'
+        for i in \$(seq 30); do pgrep -u ${DEMO_USER} -f '$1' >/dev/null || break; sleep 0.1; done" || true
+    sleep 1
+}
 # A problem the boot test fails on but the update test only warns about (its
 # account was made by the previous image): what a new account gets at its
 # first login (COSMIC's first-run assistant, Celenn OS's tour) and the
@@ -504,6 +550,20 @@ demo_login() {
     DEMO_ENV="XDG_RUNTIME_DIR=${run_dir} WAYLAND_DISPLAY=${wayland} DBUS_SESSION_BUS_ADDRESS=unix:path=${run_dir}/bus"
 }
 
+# The start of the tour only: the test user logs in at the login screen and
+# gets a COSMIC session, with a screenshot of each. For an image the whole
+# tour does not run on (vm-boot-test.sh, BOOT_TEST=short). Returns 1 without
+# a session.
+desktop_login() {
+    mkdir -p "${OUT}/${SHOTS}"
+    demo_user || return 1
+    screenshot "${SHOTS}/01-login-screen"
+    demo_login 02-login-failed || return 1
+    # The session starts its programs, and the tour opens (a new account)
+    sleep 30
+    screenshot "${SHOTS}/02-first-login"
+}
+
 # The whole tour: login screen, first login, desktop, App Library, a few apps
 # and the lock screen
 desktop_tour() {
@@ -560,7 +620,7 @@ desktop_tour() {
     # Keyboard shortcuts
     # (Celenn OS's own apps; images before them skip them). A command may
     # start with VARIABLE=value settings.
-    local entry name cmd program settings
+    local entry name cmd program settings fixed
     for entry in "05-files|cosmic-files /home/${DEMO_USER}" "06-settings|cosmic-settings appearance" "06-store|cosmic-store" \
         "06-tools-overview|/usr/libexec/celenn-tools" \
         "06-tools-space|/usr/libexec/celenn-tools --tool space" \
@@ -590,12 +650,29 @@ desktop_tour() {
         if [[ "${program}" == /* ]] && ! vm "test -x ${program}"; then
             continue
         fi
+        # The screenshot once the window is there and filled (still_watch).
+        # A fixed wait for the pages that fill late after standing still:
+        # COSMIC Store (it reads the app catalogs), the toolbox opened for the
+        # first time (its tiles wait for rpm-ostree, flatpak and fwupd, which
+        # has to start) and the Web apps logos (from the network).
+        fixed=false
+        case "${name}" in
+            06-store|06-tools-overview|06-tools-web-apps-logos) fixed=true ;;
+        esac
+        [[ "${fixed}" == true ]] || still_watch
         if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV}${settings} \
                 setsid -f ${cmd} >/dev/null 2>&1 </dev/null"; then
             warn "could not start ${cmd}"
+            [[ "${fixed}" == true ]] || still_cancel
             continue
         fi
-        sleep 12
+        if [[ "${fixed}" == true ]]; then
+            sleep 12
+        else
+            # (not in a subshell, which could not wait for the watcher)
+            echo -n "${name}: "
+            still_wait
+        fi
         # (Files opens in list view: Ctrl+2 shows the folders as a grid of
         # big icons. Files keeps the choice for this account)
         if [[ "${name}" == 05-files ]]; then
@@ -607,8 +684,7 @@ desktop_tour() {
         # cosmic-settings-daemon (COSMIC 1.12's session does not start it again,
         # and every app then misses setting changes), "cosmic-files" the
         # Files applet
-        vm "pkill -u ${DEMO_USER} -f '^(/usr/bin/)?${program}( |\$)'" || true
-        sleep 3
+        close_app "^(/usr/bin/)?${program}( |\$)"
     done
 
     # Tools' toolbox opened again: from its first frame, its tiles say what
@@ -616,8 +692,7 @@ desktop_tour() {
     # changes as it reads them again
     if vm "test -x /usr/libexec/celenn-tools"; then
         window_frames 06-tools-overview-frames 8 /usr/libexec/celenn-tools
-        vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools'" || true
-        sleep 3
+        close_app '^/usr/libexec/celenn-tools'
     fi
 
     # Web apps: an address typed or pasted in Another site
@@ -637,8 +712,7 @@ desktop_tour() {
                 setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
             sleep 12
             screenshot "${SHOTS}/06-updates-progress"
-            vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-updates'" || true
-            sleep 3
+            close_app '^/usr/libexec/celenn-updates'
         fi
         vm "rm -f ${progress}" || true
     fi
@@ -668,8 +742,7 @@ desktop_tour() {
                 setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
             sleep 12
             screenshot "${SHOTS}/06-updates"
-            vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-updates'" || true
-            sleep 3
+            close_app '^/usr/libexec/celenn-updates'
         fi
         vm "rm -f ${ready}" || true
     else
@@ -686,8 +759,7 @@ desktop_tour() {
                 setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
             sleep 12
             screenshot "${SHOTS}/06-updates-light"
-            vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-updates'" || true
-            sleep 3
+            close_app '^/usr/libexec/celenn-updates'
         fi
         vm "runuser -u ${DEMO_USER} -- sh -c 'printf true > ${mode_dir}/is_dark'" \
             || warn "could not switch back to the dark theme"

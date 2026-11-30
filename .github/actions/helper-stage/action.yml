@@ -33,6 +33,12 @@ inputs:
       for new Fedora libraries)
     required: false
     default: 'false'
+  lookup-only:
+    description: >-
+      'true' to only build and save the stage when the cache does not have
+      it, without downloading it when it does (helpers-cache.yml)
+    required: false
+    default: 'false'
 runs:
   using: composite
   steps:
@@ -42,6 +48,7 @@ runs:
       with:
         path: ${{ inputs.dir }}/${{ inputs.stage }}
         key: ${{ inputs.key }}
+        lookup-only: ${{ inputs.lookup-only }}
 
     - name: Cargo cache key of the ${{ inputs.stage }} stage
       id: cargo
@@ -78,7 +85,14 @@ runs:
         DIR: ${{ inputs.dir }}
         STAGE: ${{ inputs.stage }}
         HELPERS_CARGO_CACHE: ${{ steps.cargo.outputs.dir }}
-      run: just build-helpers "${DIR}" "${STAGE}"
+      # The time it took goes to the run summary: the stages are steps of
+      # another action (helper-stages), whose time shows as a whole
+      run: |
+        set -euo pipefail
+        start="${SECONDS}"
+        just build-helpers "${DIR}" "${STAGE}"
+        took=$(( SECONDS - start ))
+        echo "Helper stage \`${STAGE}\`: not in the cache, built in $(( took / 60 )) min $(( took % 60 )) s." >> "${GITHUB_STEP_SUMMARY}"
 
     - name: Size of the compiled Rust dependencies
       if: steps.cargo.outcome == 'success'
