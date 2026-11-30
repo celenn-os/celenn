@@ -110,6 +110,15 @@ if [[ "$(vm_booted_digest)" != "${to_digest}" ]]; then
     vm 'journalctl -b -1 --no-pager -u ostree-finalize-staged.service -u ostree-finalize-staged-hold.service; journalctl -b -1 --no-pager -n 60' || true
 fi
 vm_check_system after-update || errors=1
+# The defaults migration at the update's first boot: what it reset in the
+# test user's account, and the panel and dock settings the account still has
+# of its own
+log "Defaults migration: $(vm 'journalctl -b --no-pager -o cat -u celenn-migrate-defaults.service' \
+    | tr '\n' ';' | cut -c1-3000)"
+log "Account panel and dock settings: $(vm "cd ~${DEMO_USER}/.config/cosmic 2>/dev/null \
+    && for f in com.system76.CosmicPanel*/v1/* com.system76.CosmicAppList/v1/*; do \
+    [ -f \"\$f\" ] && printf '%s = %s | ' \"\$f\" \"\$(tr -d '\n' <\"\$f\")\"; done; \
+    ls ~${DEMO_USER}/.local/state/celenn" | cut -c1-4000)"
 # Older images turned FlatPark on by themselves: an update that brings
 # celenn-flatpark-off turns it off (no app was installed from it)
 if vm 'test -e /usr/libexec/celenn-flatpark-off' \
