@@ -7,8 +7,9 @@
 //           its sessions is the one on screen, not locked; and the same
 //           time by application in front, as the session's agent says.
 //           A session that says it is locked (logind's LockedHint, which
-//           its owner can set) is locked for real once, and its time still
-//           counts when its lock screen does not run;
+//           its owner can set) is locked for real once, and again once
+//           its lock screen runs again after being stopped; its time still
+//           counts while the lock screen does not run;
 //         - closes the sessions of an account when its time is up or at
 //           bedtime (the session agent warns 10, 5 and 1 minutes before,
 //           see `celenn-parental-controls --agent`);
@@ -323,21 +324,21 @@ struct Applied {
 }
 
 impl Applied {
-    /// Locks for real, once, the sessions on screen that say they are
-    /// locked: a no-op for a session the lock screen locked, the lock screen
-    /// for one whose owner only set the LockedHint
-    fn check_locks(&mut self, user: &str, sessions: &[Session]) {
+    /// The sessions to lock for real: those on screen that say they are
+    /// locked, once per lock while the lock screen runs (a no-op for a
+    /// session the lock screen locked, the lock screen for one whose owner
+    /// only set the LockedHint). While it does not run (stopped), they are
+    /// not marked: once it runs again, they are locked for real.
+    fn sessions_to_lock(&mut self, sessions: &[Session], locker: bool) -> Vec<String> {
+        let mut ids = Vec::new();
         for session in sessions.iter().filter(|s| s.shown && s.locked) {
-            if self.lock_checked.insert(session.id.clone()) {
-                println!(
-                    "{user}: session {} says it is locked: locking it",
-                    session.id
-                );
-                if !run_quiet("loginctl", &["lock-session", &session.id]) {
-                    eprintln!("{user}: could not lock the session {}", session.id);
-                }
+            if !locker {
+                self.lock_checked.remove(&session.id);
+            } else if self.lock_checked.insert(session.id.clone()) {
+                ids.push(session.id.clone());
             }
         }
+        ids
     }
 
     /// Forgets the sessions no longer locked, or gone
@@ -420,13 +421,18 @@ fn tick(now: &Now, elapsed: u64, applied: &mut Applied) {
             filtered.insert(uid);
         }
         let mine = sessions(&user);
-        applied.check_locks(&user, &mine);
+        let locker = mine.iter().any(|s| s.shown && s.locked) && locker_running(uid);
+        for id in applied.sessions_to_lock(&mine, locker) {
+            println!("{user}: session {id} says it is locked: locking it");
+            if !run_quiet("loginctl", &["lock-session", &id]) {
+                eprintln!("{user}: could not lock the session {id}");
+            }
+        }
         locked.extend(
             mine.iter()
                 .filter(|s| s.shown && s.locked)
                 .map(|s| s.id.clone()),
         );
-        let locker = mine.iter().any(|s| s.shown && s.locked) && locker_running(uid);
         let on_screen = counts(&mine, locker);
         if applied.on_screen.get(&user) != Some(&on_screen) {
             println!(
@@ -890,5 +896,25 @@ mod tests {
             &[test_session(false, false), test_session(true, false)],
             true
         ));
+    }
+
+    /// A session that says it is locked is locked for real once per lock,
+    /// and again once its lock screen runs again after being stopped
+    #[test]
+    fn locks_for_real_while_the_lock_screen_runs() {
+        let mut applied = Applied::default();
+        let locked = [test_session(true, true)];
+        assert_eq!(applied.sessions_to_lock(&locked, true), ["2"]);
+        assert!(applied.sessions_to_lock(&locked, true).is_empty());
+        // The lock screen stopped, then running again
+        assert!(applied.sessions_to_lock(&locked, false).is_empty());
+        assert_eq!(applied.sessions_to_lock(&locked, true), ["2"]);
+        // Unlocked, then locked again
+        applied.forget_locks(&BTreeSet::new());
+        assert_eq!(applied.sessions_to_lock(&locked, true), ["2"]);
+        // Not on screen, or not locked
+        let mut applied = Applied::default();
+        let others = [test_session(false, true), test_session(true, false)];
+        assert!(applied.sessions_to_lock(&others, true).is_empty());
     }
 }

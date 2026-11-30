@@ -1498,8 +1498,9 @@ PARENTAL_CHILD=lea
 # A child's session that only says it is locked (logind's LockedHint, which
 # the session's owner can set: busctl ... SetLockedHint) is locked for real by
 # the service, and its time still counts while its lock screen does not run
-# (stopped). Part of parental_checks (problem), with the test user as a
-# child on screen; leaves its session unlocked.
+# (stopped), then is locked for real again once it runs again. Part of
+# parental_checks (problem), with the test user as a child on screen; leaves
+# its session unlocked.
 fake_lock_checks() {
     local session object used before
     session="$(vm "loginctl show-user ${DEMO_USER} -p Display --value")" || session=""
@@ -1538,8 +1539,15 @@ fake_lock_checks() {
     echo "Screen time with a LockedHint and a stopped lock screen: ${before:-?} s, then ${used:-?} s"
     ((${used:-0} >= ${before:-0} + 15)) \
         || problem "the time stops counting when the session only says it is locked (${before:-?} s, then ${used:-?} s)"
+    # The lock screen running again: the session is locked for real again
     vm "pkill -CONT -u ${DEMO_USER} -x cosmic-greeter" || true
-    sleep 5
+    if wait_for 40 "[ \"\$(journalctl -b -q --no-pager -o cat -u celenn-parental-controls.service \
+            -g '${DEMO_USER}: session ${session} says it is locked: locking it' | wc -l)\" -ge 2 ]"; then
+        sleep 5
+        screenshot "${SHOTS}/09-parental-fake-lock-again"
+    else
+        problem "the service did not lock the session again once its lock screen ran again"
+    fi
     unlocked
 }
 
