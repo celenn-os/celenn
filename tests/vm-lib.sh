@@ -749,7 +749,21 @@ vm_check_crashes() {
             echo "::warning::${label}: ${name} crashed (${line})"
         fi
     done <<< "${crashes}"
-    [[ -z "${crashes}" ]] || printf '%s\n' "${crashes}" > "${OUT}/crashes-${label}.log"
+    if [[ -n "${crashes}" ]]; then
+        printf '%s\n' "${crashes}" > "${OUT}/crashes-${label}.log"
+        # When each program crashed and with which signal, then the top of
+        # each crashed thread's stack (the first one listed), in the run's
+        # annotations: the artifacts are not always at hand
+        log "${label}: crashes: $(vm 'coredumpctl list --no-pager --no-legend' 2>/dev/null | tr -s ' ' | tr '\n' ';')"
+        awk '/^Process [0-9]+ \(/ { if (out) print out; out = $2 " " $3 ":"; frames = -1; next }
+            /Stack trace of thread/ { frames = (frames == -1) ? 0 : 99; next }
+            frames >= 0 && frames < 12 && /^ *#[0-9]+ / { sub(/^ +/, ""); out = out " " $0 " |"; frames++ }
+            END { if (out) print out }' <<< "${crashes}" | while IFS= read -r line; do
+            log "${label}: stack of ${line:0:1800}"
+        done
+        # A Rust program says why it panicked before it aborts
+        log "${label}: panics: $(vm "journalctl -b --no-pager -o short-precise | grep -A3 'panicked at' | head -n 24" 2>/dev/null | tr '\n' ';' | cut -c1-3000)"
+    fi
     return "${errors}"
 }
 
