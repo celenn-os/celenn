@@ -967,7 +967,6 @@ EOF_COLOR
 WEB_APPS_FIELD=(740 516)
 WEB_APPS_ADD=(865 508)
 WEB_APPS_MENU_PASTE=(35 91)
-WEB_APPS_WAYLAND_LOG=/tmp/celenn-tools-wayland.log
 
 # active_window_corner <screenshot>
 #   The top left corner of the active window, as "x y": where its accent
@@ -1036,7 +1035,7 @@ web_apps_address_checks() {
     # starts with a profile of its own that asks nothing at its first start
     # (else its welcome, terms of use and translation panels take the keys),
     # and stays open: the clipboard is the window's that copied.
-    local firefox=0 copied profile="/home/${DEMO_USER}/.var/app/${FIREFOX}/data/celenn-test-copy"
+    local firefox=0 i copied profile="/home/${DEMO_USER}/.var/app/${FIREFOX}/data/celenn-test-copy"
     vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p ${profile} && cat > ${profile}/user.js'" <<'EOF_PREFS' || true
 user_pref("browser.aboutwelcome.enabled", false);
 user_pref("browser.preonboarding.enabled", false);
@@ -1049,10 +1048,22 @@ user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("browser.translations.automaticallyPopup", false);
 user_pref("browser.translations.enable", false);
 EOF_PREFS
+    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" >/dev/null 2>&1 || true
     if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f flatpak run ${FIREFOX} \
-            --no-remote --profile ${profile} https://www.laposte.fr/ >/dev/null 2>&1 </dev/null"; then
+            --profile ${profile} https://www.laposte.fr/ >/tmp/firefox-copy.log 2>&1 </dev/null"; then
         firefox=1
-        sleep 20
+        # (its window, the only one then: a new profile can take a while)
+        for (( i = 0; i < 20; i++ )); do
+            screenshot firefox-window
+            for shot in "${OUT}/firefox-window.png" "${OUT}/firefox-window.ppm"; do
+                [[ -s "${shot}" ]] && break
+            done
+            active_window_corner "${shot}" >/dev/null 2>&1 && break
+            sleep 2
+        done
+        rm -f "${OUT}"/firefox-window.*
+        (( i < 20 )) || echo "Web apps: no Firefox window after 40 s: $(vm 'tail -n 5 /tmp/firefox-copy.log' 2>&1)"
+        sleep 8
         monitor "sendkey esc"
         sleep 1
         monitor "sendkey ctrl-l"
@@ -1077,10 +1088,8 @@ EOF_PREFS
         warn "could not start Firefox to copy an address"
     fi
 
-    # (with what it says to COSMIC and hears from it about the clipboard, for
-    # a failure below)
-    if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_TOOLS_PREVIEW=offline WAYLAND_DEBUG=1 \
-            setsid -f /usr/libexec/celenn-tools --tool web-apps >/dev/null 2>${WEB_APPS_WAYLAND_LOG} </dev/null"; then
+    if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_TOOLS_PREVIEW=offline \
+            setsid -f /usr/libexec/celenn-tools --tool web-apps >/dev/null 2>&1 </dev/null"; then
         desktop_problem "Web apps: could not open the page"
         return 0
     fi
@@ -1143,8 +1152,6 @@ EOF_PREFS
 
     # (what reads the keyboard in the session, for a failure above)
     vm "pgrep -a -u ${DEMO_USER} -f 'ibus|fcitx|input-method'" || echo "Web apps: no input method running in the session"
-    echo "Web apps: the clipboard as Tools saw it (Wayland messages):"
-    vm "grep -aE 'data_device|data_offer|data_source|wl_keyboard[@#][0-9]+\\.(enter|leave)|primary_selection' ${WEB_APPS_WAYLAND_LOG} | head -n 300" || true
     vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools( |\$)'" || true
     (( firefox )) && { vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true; }
     pointer 0 0
