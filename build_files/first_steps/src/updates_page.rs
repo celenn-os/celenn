@@ -39,7 +39,9 @@ use crate::common::{Standing, ToastAsk, fill, row_title, standing_icon, state_ic
 use crate::failure::{self, Card, CardAction, CardMessage, Failed, Outcome};
 use crate::i18n::tr;
 use crate::update_progress::{self, Progress};
-use crate::updates_status::{Channel, Deployment, Status, Summary, read_status, stable_tags};
+use crate::updates_status::{
+    Channel, Deployment, Status, Summary, read_status, shown_version, stable_tags,
+};
 use cosmic::app::Task;
 use cosmic::iced::{Alignment, Length, Subscription};
 use cosmic::widget::{self, settings, text};
@@ -663,7 +665,11 @@ impl Page {
             settings::item_row(vec![
                 state_icon("emblem-ok-symbolic", true),
                 two_lines(
-                    row_title(fill(tr("Current version: {}"), &status.booted.version)).into(),
+                    row_title(fill(
+                        tr("Current version: {}"),
+                        &status.booted.shown_version(),
+                    ))
+                    .into(),
                     channel_text.to_owned(),
                 ),
                 check,
@@ -696,8 +702,11 @@ impl Page {
                 settings::item_row(vec![
                     state_icon("software-update-available-symbolic", false),
                     two_lines(
-                        row_title(fill(tr("Ready for the next restart: {}"), &staged.version))
-                            .into(),
+                        row_title(fill(
+                            tr("Ready for the next restart: {}"),
+                            &staged.shown_version(),
+                        ))
+                        .into(),
                         tr("Downloaded and checked. It takes effect at the next restart.")
                             .to_owned(),
                     ),
@@ -873,7 +882,7 @@ impl Page {
                         row_title(tr("Takes effect at the next restart")).into(),
                         fill(
                             tr("Version {} is downloaded and checked. You can restart now or later."),
-                            &staged.version,
+                            &staged.shown_version(),
                         ),
                     ),
                     widget::button::suggested(tr("Restart"))

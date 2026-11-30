@@ -18,7 +18,7 @@ use crate::common::{
 use crate::failure::{self, Failed};
 use crate::i18n::tr;
 use crate::maintenance::{self, Disk};
-use crate::updates_status::Summary as System;
+use crate::updates_status::{Summary as System, shown_version};
 use crate::{GROUPS, Tool};
 use cosmic::app::Task;
 use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
@@ -391,7 +391,10 @@ impl Page {
                     Summary::Warns(fill(tr("{} devices have an update."), &devices.to_string()))
                 }
                 // (technical details shown: with the version's number)
-                _ if details => Summary::Says(fill(tr("Up to date, version {}"), &system.version)),
+                _ if details => Summary::Says(fill(
+                    tr("Up to date, version {}"),
+                    &shown_version(&system.version),
+                )),
                 _ => Summary::Says(tr("Up to date").to_owned()),
             },
             Some(Err(_)) => Summary::Warns(tr("Could not read the version.").to_owned()),
@@ -893,7 +896,7 @@ mod tests {
             .collect();
         captions.extend([
             ("Up to date", ""),
-            ("Up to date, version {}", "45.20261128.1"),
+            ("Up to date, version {}", "F45.20261128.1"),
             ("Version of {}", "28 de fevereiro"),
             ("Last backup yesterday.", ""),
             ("Ready at the next restart.", ""),

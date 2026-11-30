@@ -9,7 +9,7 @@ or Bluefin.
 It is an atomic (bootc) system: updates are applied in the background, take
 effect on the next reboot, and can be rolled back.
 
-[![Celenn OS desktop with a terminal open](https://celenn-os.github.io/celenn/img/screenshots/terminal.webp?v=45.20261128.1)](https://celenn-os.github.io/celenn/screenshots/)
+[![Celenn OS desktop with a terminal open](https://celenn-os.github.io/celenn/img/screenshots/terminal.webp?v=45.20261130.1)](https://celenn-os.github.io/celenn/screenshots/)
 
 It comes with its own apps: a guided tour at first login, parental controls,
 Celenn OS Tools (system tools and extra software, without a terminal) and
@@ -18,10 +18,10 @@ Updates. See [why Celenn OS](https://celenn-os.github.io/celenn/why/).
 ## Versions
 
 <!-- versions:start (written by release-notes.yml on each stable release) -->
-In the current `stable` image (Celenn OS 45.20261128.1):
+In the current `stable` image (Celenn OS F45.20261130.1):
 
 ![Fedora 45](https://img.shields.io/badge/Fedora-45-4f8dff)
-![Kernel 7.3.4](https://img.shields.io/badge/Kernel-7.3.4-4f8dff)
+![Kernel 7.3.6](https://img.shields.io/badge/Kernel-7.3.6-4f8dff)
 ![COSMIC 1.12.0](https://img.shields.io/badge/COSMIC-1.12.0-4f8dff)
 ![Mesa 26.2.8](https://img.shields.io/badge/Mesa-26.2.8-4f8dff)
 ![NVIDIA 620.73.04](https://img.shields.io/badge/NVIDIA-620.73.04-4f8dff)

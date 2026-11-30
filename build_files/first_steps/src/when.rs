@@ -60,10 +60,14 @@ pub fn version_day(version: &str) -> Option<String> {
 }
 
 /// "Version of November 27", or the version's number when it has no date
+/// (as Celenn OS shows it: F45.1)
 pub fn version(version: &str) -> String {
     match version_day(version) {
         Some(day) => fill(tr("Version of {}"), &day),
-        None => fill(tr("Version {}"), version),
+        None => fill(
+            tr("Version {}"),
+            &crate::updates_status::shown_version(version),
+        ),
     }
 }
 
@@ -76,7 +80,7 @@ mod tests {
         if crate::i18n::language().is_none() {
             assert_eq!(version_day("45.20261127.1").as_deref(), Some("November 27"));
             assert_eq!(version("45.20261201"), "Version of December 1");
-            assert_eq!(version("45.1"), "Version 45.1");
+            assert_eq!(version("45.1"), "Version F45.1");
         }
         assert!(version_day("45.20261327.1").is_none());
         assert!(version_day("45.2026112").is_none());

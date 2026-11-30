@@ -124,9 +124,9 @@ ujust toggle-updates enable    # turn them back on later</code></pre>
         <button type="button" class="copy" data-copy>Copy</button>
       </div>
       <h3>Go back further</h3>
-      <p>Every build has its own version, like <code>44.20261110</code>: <code>sudo bootc status</code> shows yours, and the <a href="https://github.com/celenn-os/celenn/releases">releases page</a> lists the weekly ones. You can install one of them, and come back to the normal updates later. On the NVIDIA image, write <code>celenn-nvidia</code> instead of <code>Celenn OS</code>.</p>
+      <p>Every build has its own version, like <code>F45.20261130</code>: Fedora 45, built on 30 November 2026. The <strong>Updates</strong> app shows yours, and the <a href="https://github.com/celenn-os/celenn/releases">releases page</a> lists the weekly ones. You can install one of them, and come back to the normal updates later: write its version without the F. On the NVIDIA image, write <code>celenn-nvidia</code> instead of <code>celenn</code>.</p>
       <div class="code">
-        <pre><code>sudo bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/celenn:44.20261110   # stay on this version
+        <pre><code>sudo bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/celenn:45.20261130   # stay on this version
 sudo bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/celenn:stable        # back to the weekly updates</code></pre>
         <button type="button" class="copy" data-copy>Copy</button>
       </div>

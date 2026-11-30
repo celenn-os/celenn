@@ -177,7 +177,8 @@ def main():
     parser.add_argument("--nvidia", help="EVR of the NVIDIA driver in the NVIDIA image")
     parser.add_argument("--nvidia-old", help="EVR of the NVIDIA driver before")
     parser.add_argument("--versions-block", help="Write the README versions block here")
-    parser.add_argument("--version", help="Celenn OS version, for the versions block")
+    parser.add_argument("--version",
+                        help="Celenn OS version as shown (F45.20261130.1), for the versions block")
     args = parser.parse_args()
 
     new = read_packages(args.new)

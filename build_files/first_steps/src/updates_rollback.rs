@@ -9,7 +9,10 @@ use super::*;
 pub(super) fn back_to(version: &str) -> String {
     match crate::when::version_day(version) {
         Some(day) => fill(tr("Back to the version of {} at the next restart"), &day),
-        None => fill(tr("Back to {} at the next restart"), version),
+        None => fill(
+            tr("Back to {} at the next restart"),
+            &shown_version(version),
+        ),
     }
 }
 
@@ -17,7 +20,7 @@ pub(super) fn back_to(version: &str) -> String {
 fn set_aside(version: &str) -> String {
     match crate::when::version_day(version) {
         Some(day) => fill(tr("The version of {} is set aside"), &day),
-        None => fill(tr("Version {} is set aside"), version),
+        None => fill(tr("Version {} is set aside"), &shown_version(version)),
     }
 }
 
