@@ -293,6 +293,12 @@ test "$(find /usr/share/backgrounds -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_
 test ! -e /usr/share/backgrounds/cosmic
 test -z "$(find /usr/share/backgrounds -type f -exec sha256sum {} + | cut -d' ' -f1 | sort | uniq -d)"
 grep -q '^LOGO=celenn-logo$' /usr/lib/os-release
+# The version as people read it, with F for Fedora (F45.20261130.1); the
+# machine identifiers keep the numbers alone (40-image-info.sh)
+grep -qE '^PRETTY_NAME="Celenn OS F[0-9]+\.[0-9]{8}' /usr/lib/os-release
+grep -qE '^VERSION="F[0-9]+\.[0-9]{8}' /usr/lib/os-release
+grep -qE '^IMAGE_VERSION="[0-9]+\.[0-9]{8}' /usr/lib/os-release
+grep -qE '^VERSION_ID="?[0-9]+"?$' /usr/lib/os-release
 # Links to the repository, also from celenn-nvidia
 grep -qx 'HOME_URL="https://github.com/celenn-os/celenn"' /usr/lib/os-release
 grep -qx 'BUG_REPORT_URL="https://github.com/celenn-os/celenn/issues"' /usr/lib/os-release

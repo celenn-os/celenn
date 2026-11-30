@@ -39,7 +39,9 @@ use crate::common::{ToastAsk, fill, row_title, state_icon, two_lines};
 use crate::failure::{self, Card, CardAction, CardMessage, Failed, Outcome};
 use crate::i18n::tr;
 use crate::update_progress::{self, Progress};
-use crate::updates_status::{Channel, Deployment, Status, Summary, read_status, stable_tags};
+use crate::updates_status::{
+    Channel, Deployment, Status, Summary, read_status, shown_version, stable_tags,
+};
 use cosmic::app::Task;
 use cosmic::iced::{Alignment, Length, Subscription};
 use cosmic::widget::{self, settings, text};
@@ -599,7 +601,11 @@ impl Page {
             settings::item_row(vec![
                 state_icon("emblem-ok-symbolic", true),
                 two_lines(
-                    row_title(fill(tr("Current version: {}"), &status.booted.version)).into(),
+                    row_title(fill(
+                        tr("Current version: {}"),
+                        &status.booted.shown_version(),
+                    ))
+                    .into(),
                     channel_text.to_owned(),
                 ),
                 check,
@@ -617,7 +623,10 @@ impl Page {
                     settings::item_row(vec![
                         state_icon("system-reboot-symbolic", false),
                         two_lines(
-                            row_title(fill(tr("Back to {} at the next restart"), &previous.version))
+                            row_title(fill(
+                                tr("Back to {} at the next restart"),
+                                &previous.shown_version(),
+                            ))
                                 .into(),
                             tr("Your files and settings stay as they are. The version you leave will not be installed again: updates start again with the next one.").to_owned(),
                         ),
@@ -636,8 +645,11 @@ impl Page {
                 settings::item_row(vec![
                     state_icon("software-update-available-symbolic", false),
                     two_lines(
-                        row_title(fill(tr("Ready for the next restart: {}"), &staged.version))
-                            .into(),
+                        row_title(fill(
+                            tr("Ready for the next restart: {}"),
+                            &staged.shown_version(),
+                        ))
+                        .into(),
                         tr("Downloaded and checked. It takes effect at the next restart.")
                             .to_owned(),
                     ),
@@ -688,7 +700,10 @@ impl Page {
                     settings::item_row(vec![
                         state_icon("system-reboot-symbolic", false),
                         two_lines(
-                            row_title(fill(tr("Back to {} at the next restart"), &previous.version))
+                            row_title(fill(
+                                tr("Back to {} at the next restart"),
+                                &previous.shown_version(),
+                            ))
                                 .into(),
                             tr("Your files and settings stay as they are. The version you leave will not be installed again: updates start again with the next one.").to_owned(),
                         ),
@@ -706,7 +721,7 @@ impl Page {
                 settings::item_row(vec![
                     state_icon("media-playback-pause-symbolic", false),
                     two_lines(
-                        row_title(fill(tr("Version {} is set aside"), held)).into(),
+                        row_title(fill(tr("Version {} is set aside"), &shown_version(held))).into(),
                         tr("You went back from it, so it will not be installed again. Updates start again with the next version.").to_owned(),
                     ),
                 ])
@@ -726,7 +741,7 @@ impl Page {
                 settings::item_row(vec![
                     state_icon("edit-undo-symbolic", false),
                     two_lines(
-                        row_title(fill(tr("Previous version: {}"), &previous.version)).into(),
+                        row_title(fill(tr("Previous version: {}"), &previous.shown_version())).into(),
                         tr("Something wrong since the last update? Go back to this version. Your files and settings stay as they are.").to_owned(),
                     ),
                     button,
@@ -854,7 +869,7 @@ impl Page {
                         row_title(tr("Takes effect at the next restart")).into(),
                         fill(
                             tr("Version {} is downloaded and checked. You can restart now or later."),
-                            &staged.version,
+                            &staged.shown_version(),
                         ),
                     ),
                     widget::button::suggested(tr("Restart"))
