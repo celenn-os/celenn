@@ -70,7 +70,7 @@ jobs:
       pull-requests: read
     env:
       # Updated by Renovate (see .github/renovate.json5)
-      RENOVATE_VERSION: "44.264.1"
+      RENOVATE_VERSION: "45.1.2"
     steps:
       # Only when the pull request changes the config, or this workflow (a new
       # Node.js or Renovate version for the validator itself); the job is
