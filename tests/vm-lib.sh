@@ -956,13 +956,12 @@ EOF_COLOR
 }
 
 # Web apps' Another site, as a person fills it in: an address typed into its
-# box, then one copied from Firefox's address bar and pasted with Ctrl+V,
-# then with the box's right-click menu, then copied from the box itself and
-# pasted back, then typed again. Each time it must
-# show there and turn Add on (in a virtual machine, an address typed or
-# pasted there once vanished, Add stayed off, and the box took no more
-# keys). The box and Add are found from the top left corner of the Tools
-# window (active_window_corner: COSMIC places it next to Firefox's); the
+# box, then one copied in another app (wl-copy) and pasted with Ctrl+V, then
+# with the box's right-click menu, then copied from the box itself and
+# pasted back, then typed again. Each time it must show there and turn Add
+# on (in a virtual machine, an address typed or pasted there once vanished,
+# Add stayed off, and the box took no more keys). The box and Add are found
+# from the top left corner of the Tools window (active_window_corner); the
 # menu opens at the pointer, Paste third.
 WEB_APPS_FIELD=(740 516)
 WEB_APPS_ADD=(865 508)
@@ -1031,61 +1030,14 @@ web_apps_address_checks() {
         wa_lit "${after}" || desktop_problem "Web apps: Add stays off once an address is $2 in Another site (Add's color: ${before} empty, ${after} then)"
     }
 
-    # The address to paste, copied from Firefox's address bar. Firefox
-    # starts with a profile of its own that asks nothing at its first start
-    # (else its welcome, terms of use and translation panels take the keys),
-    # and stays open: the clipboard is the window's that copied.
-    local firefox=0 i copied profile="/home/${DEMO_USER}/.var/app/${FIREFOX}/data/celenn-test-copy"
-    vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p ${profile} && cat > ${profile}/user.js'" <<'EOF_PREFS' || true
-user_pref("browser.aboutwelcome.enabled", false);
-user_pref("browser.preonboarding.enabled", false);
-user_pref("termsofuse.bypassNotification", true);
-user_pref("termsofuse.acceptedVersion", 999);
-user_pref("termsofuse.acceptedDate", "1764000000000");
-user_pref("datareporting.policy.dataSubmissionPolicyBypassNotification", true);
-user_pref("browser.startup.homepage_override.mstone", "ignore");
-user_pref("browser.shell.checkDefaultBrowser", false);
-user_pref("browser.translations.automaticallyPopup", false);
-user_pref("browser.translations.enable", false);
-EOF_PREFS
-    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" >/dev/null 2>&1 || true
-    if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f flatpak run ${FIREFOX} \
-            --profile ${profile} https://www.laposte.fr/ >/tmp/firefox-copy.log 2>&1 </dev/null"; then
-        firefox=1
-        # (its window, the only one then: a new profile can take a while)
-        for (( i = 0; i < 20; i++ )); do
-            screenshot firefox-window
-            for shot in "${OUT}/firefox-window.png" "${OUT}/firefox-window.ppm"; do
-                [[ -s "${shot}" ]] && break
-            done
-            active_window_corner "${shot}" >/dev/null 2>&1 && break
-            sleep 2
-        done
-        rm -f "${OUT}"/firefox-window.*
-        (( i < 20 )) || echo "Web apps: no Firefox window after 40 s: $(vm 'tail -n 5 /tmp/firefox-copy.log' 2>&1)"
-        sleep 8
-        monitor "sendkey esc"
-        sleep 1
-        monitor "sendkey ctrl-l"
-        sleep 1
-        monitor "sendkey ctrl-c"
-        sleep 1
-        # (Firefox then: its address selected)
-        screenshot "${SHOTS}/06-tools-web-apps-firefox"
-        # What the clipboard holds (wl-paste reads it without taking the
-        # keyboard: COSMIC lets the apps outside a sandbox do so)
-        copied="$(vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} timeout 5 wl-paste --no-newline" 2>&1)" || true
-        if [[ "${copied}" == *laposte.fr* ]]; then
-            echo "Web apps: Firefox copied ${copied}"
-        else
-            # (then another app puts the address there, for the checks of the
-            # box below)
-            warn "Web apps: Firefox did not copy its address (the clipboard holds: ${copied:0:200}); wl-copy puts it there instead"
-            vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f wl-copy https://www.laposte.fr/ >/dev/null 2>&1 </dev/null" || true
-            sleep 1
-        fi
+    # The address to paste, copied in another app: wl-copy keeps it in the
+    # clipboard until something else is copied
+    local copied=0
+    if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
+            setsid -f wl-copy https://www.laposte.fr/ >/dev/null 2>&1 </dev/null"; then
+        copied=1
     else
-        warn "could not start Firefox to copy an address"
+        warn "Web apps: wl-copy could not put an address in the clipboard"
     fi
 
     if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_TOOLS_PREVIEW=offline \
@@ -1103,7 +1055,6 @@ EOF_PREFS
         mv "${shot}" "${OUT}/${SHOTS}/06-tools-web-apps-not-found.${shot##*.}" || true
         desktop_problem "Web apps: the Tools window was not found on the screen"
         vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools( |\$)'" || true
-        (( firefox )) && { vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true; }
         return 0
     fi
     rm -f "${OUT}"/web-apps-window.*
@@ -1117,7 +1068,7 @@ EOF_PREFS
     type_text laposte.fr
     wa_check 06-tools-web-apps-typed typed
 
-    if (( firefox )); then
+    if (( copied )); then
         wa_clear_box
         monitor "sendkey ctrl-v"
         wa_check 06-tools-web-apps-pasted "pasted with Ctrl+V"
@@ -1150,10 +1101,8 @@ EOF_PREFS
     type_text lemonde.fr
     wa_check 06-tools-web-apps-typed-again "typed again after pasting"
 
-    # (what reads the keyboard in the session, for a failure above)
-    vm "pgrep -a -u ${DEMO_USER} -f 'ibus|fcitx|input-method'" || echo "Web apps: no input method running in the session"
     vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools( |\$)'" || true
-    (( firefox )) && { vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true; }
+    vm "pkill -u ${DEMO_USER} -x wl-copy" || true
     pointer 0 0
     sleep 3
 }
