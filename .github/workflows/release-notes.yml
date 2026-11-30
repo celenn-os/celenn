@@ -225,15 +225,20 @@ jobs:
           # as in the image's os-release, build_files/40-image-info.sh); the
           # README's screenshot addresses keep the number alone
           shown="${VERSION:+F${VERSION}}"
+          # Its release's name (build_files/release-names): Celenn OS Polaris
+          name=""
+          if [[ -n "${VERSION}" ]]; then
+            name="$(awk -v fedora="${VERSION%%.*}" '$1 == fedora { print $2 }' build_files/release-names)"
+          fi
           if [[ "${GITHUB_EVENT_NAME}" == pull_request ]]; then
-            title="Preview: testing${shown:+ (${shown})} compared with stable"
+            title="Preview: testing${shown:+ (${name:+${name}, }${shown})} compared with stable"
             ref="${image}:testing"
           else
-            # stable-20261117 -> Celenn OS F45.20261110 (stable 2026-11-17)
+            # stable-20261117 -> Celenn OS Polaris (F45.20261110, stable 2026-11-17)
             date="${RELEASE_TAG#stable-}"
             date="${date:0:4}-${date:4:2}-${date:6:2}"
             if [[ -n "${shown}" ]]; then
-              title="Celenn OS ${shown} (stable ${date})"
+              title="Celenn OS ${name:+${name} }(${shown}, stable ${date})"
             else
               title="Celenn OS stable ${date}"
             fi
@@ -242,7 +247,7 @@ jobs:
           eval "args=($(< "${out}/args"))"
           python3 -I .github/scripts/release-notes.py "${args[@]}" \
             --title "${title}" --image "${ref}" \
-            --versions-block "${out}/versions.md" --version "${shown}" \
+            --versions-block "${out}/versions.md" --version "${name:+${name}, }${shown}" \
             > "${out}/notes.md"
           cat "${out}/notes.md" >> "${GITHUB_STEP_SUMMARY}"
           # Check the README block can be replaced, and preview it

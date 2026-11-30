@@ -42,6 +42,18 @@ mapfile -t roots < <(printf '%s\n' "${roots[@]}" | sort -u)
 echo "rustfmt: ${#roots[@]} crate roots"
 rustfmt --edition 2024 --check "${roots[@]}"
 
+# The Fedora release the image is built on has a Celenn OS release name, and
+# each name is one word without accents (build_files/release-names)
+fedora="$(sed -n 's/^ARG BASE_TAG="\([0-9]*\)"$/\1/p' Containerfile)"
+if ! awk -v fedora="${fedora}" '$1 == fedora { found = 1 } END { exit !found }' build_files/release-names; then
+    echo "No release name for Fedora ${fedora} in build_files/release-names: add one"
+    exit 1
+fi
+if grep -v '^#' build_files/release-names | grep -vxE '[0-9]+ [A-Z][a-z]+'; then
+    echo "build_files/release-names: one line per Fedora release, its number and one word (Polaris)"
+    exit 1
+fi
+
 # A source file stays short enough to be read in one go: past 1,000 lines, a
 # part of it moves to a file of its own (as tools.rs did with tool_list.rs
 # and tools_view.rs)

@@ -41,6 +41,8 @@ pub struct State {
     pub(super) storage: Option<crate::maintenance::Disk>,
     /// The version of Celenn OS that runs (os-release)
     pub(super) version: Option<String>,
+    /// The name of its release ("Polaris", os-release)
+    pub(super) release: Option<String>,
 }
 
 /// The tools whose tile depends on the computer, known before the first
@@ -257,6 +259,7 @@ pub fn read_state() -> State {
         brew: Path::new(devtools::BREW).exists(),
         storage: crate::maintenance::disk(),
         version: crate::edition::image_version(),
+        release: crate::edition::release_name(),
     }
 }
 
