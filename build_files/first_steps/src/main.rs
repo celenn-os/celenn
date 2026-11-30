@@ -26,8 +26,8 @@
 // No notifications: the tour stays in the app library.
 //
 // Text is in English, translated to the session language from the PO files
-// of po/ (see LANGUAGES). The layout follows cosmic-initial-setup's
-// App::view (src/main.rs of its epoch-<version> tag).
+// of po/ (i18n.rs). The layout follows cosmic-initial-setup's App::view
+// (src/main.rs of its epoch-<version> tag).
 
 use cosmic::app::{Core, Settings, Task};
 use cosmic::iced::core::text::Wrapping;
@@ -39,27 +39,17 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-mod apps;
-mod devtools;
-mod edition;
-mod failure;
-// The live session's hardware check reads the same details as Tools'
-// Computer page (celenn-tools), not all of them
-#[allow(dead_code)]
-mod hardware;
-mod i18n;
-mod layout;
-mod network;
-mod process;
+// What the apps share (lib.rs), reached from this program's own modules as
+// crate::failure, crate::i18n...
+use celenn_apps::{
+    apps, devtools, failure, hardware, i18n, layout, process, style, system, toggle, units,
+};
+
 mod readiness;
 mod shortcuts;
-mod style;
-mod system;
-mod toggle;
 mod tour_keys;
 mod tour_pages;
 mod tour_view;
-mod units;
 use apps::{CATEGORIES, DEVELOPMENT};
 use devtools::{
     BITWARDEN, BITWARDEN_EXTENSION, DevTool, ToolKind, brew_install, brew_installed, dev_tools,
@@ -94,23 +84,6 @@ const LOCALSEND_QR: &str = "/usr/share/celenn/localsend-qr.svg";
 
 /// One shortcut per line (the Settings button next to it opens the rest)
 const ACCESSIBILITY: &str = "Screen reader: Super + Alt + S\nZoom: Super + = and Super + -";
-
-/// Translations, one gettext PO file per language in po/ (copies of
-/// po/celenn-tour.pot). To add a language, add its file here: pt_BR is
-/// a regional variant, also used for the other variants of its language when
-/// they have no file of their own.
-pub(crate) const LANGUAGES: &[(&str, &str)] = &[
-    ("de", include_str!("../po/de.po")),
-    ("es", include_str!("../po/es.po")),
-    ("fr", include_str!("../po/fr.po")),
-    ("it", include_str!("../po/it.po")),
-    ("pt_BR", include_str!("../po/pt_BR.po")),
-];
-pub(crate) const TEMPLATE: &str = include_str!("../po/celenn-tour.pot");
-
-/// Where the PO files are, for the messages of the translation check
-pub(crate) const PO_DIR: &str = "po";
-pub(crate) const TEMPLATE_NAME: &str = "celenn-tour.pot";
 
 #[derive(Clone, Debug, PartialEq)]
 enum Mode {
@@ -191,9 +164,11 @@ fn all_texts() -> Vec<&'static str> {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    i18n::init(&i18n::TOUR);
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--check") {
-        std::process::exit(if i18n::check(&all_texts()) { 0 } else { 1 });
+        let checked = i18n::check(&i18n::TOUR, &all_texts());
+        std::process::exit(if checked { 0 } else { 1 });
     }
     // The image's tests: every shortcut of the sheet is one COSMIC has
     // (its defaults and our custom shortcuts, the files given)

@@ -23,9 +23,6 @@
 //
 // An account without a rules file has no limits.
 
-// (Each program uses its part)
-#![allow(dead_code)]
-
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;

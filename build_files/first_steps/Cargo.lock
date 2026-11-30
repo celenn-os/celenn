@@ -679,9 +679,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "celenn-core"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "celenn-pam-parental"
+version = "0.1.0"
+
+[[package]]
 name = "celenn-tour"
 version = "0.1.0"
 dependencies = [
+ "celenn-core",
  "image",
  "libcosmic",
  "ron",

@@ -44,29 +44,11 @@ use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
 mod exec_events;
-#[allow(dead_code)] // (the translation check is the app's)
-mod i18n;
-mod parental_apps;
-mod parental_rules;
-mod parental_sites;
-use i18n::tr;
-use parental_rules::{Block, Now, Rules, Usage};
-use parental_sites::TABLE;
-
-// The texts of the login check are the app's (po/parental)
-pub(crate) const LANGUAGES: &[(&str, &str)] = &[
-    ("de", include_str!("../po/parental/de.po")),
-    ("es", include_str!("../po/parental/es.po")),
-    ("fr", include_str!("../po/parental/fr.po")),
-    ("it", include_str!("../po/parental/it.po")),
-    ("pt_BR", include_str!("../po/parental/pt_BR.po")),
-];
-#[allow(dead_code)]
-pub(crate) const TEMPLATE: &str = include_str!("../po/parental/celenn-parental-controls.pot");
-#[allow(dead_code)]
-pub(crate) const PO_DIR: &str = "po/parental";
-#[allow(dead_code)]
-pub(crate) const TEMPLATE_NAME: &str = "celenn-parental-controls.pot";
+// (celenn_core, core.rs: no libcosmic in this program, which runs as root)
+use celenn_core::i18n::{self, tr};
+use celenn_core::parental_apps;
+use celenn_core::parental_rules::{self, Block, Now, Rules, Usage};
+use celenn_core::parental_sites::{self, TABLE};
 
 const TICK: Duration = Duration::from_secs(15);
 /// The web filter of a child account (dnsmasq, see
@@ -87,6 +69,8 @@ const LOG_MAX: u64 = 1024 * 1024;
 const RESOLVE_SOCKET: &str = "/run/systemd/resolve/io.systemd.Resolve";
 
 fn main() {
+    // The texts of the login check are the app's (po/parental)
+    i18n::init(&i18n::PARENTAL);
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("run") => run(),

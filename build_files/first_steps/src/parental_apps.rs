@@ -6,9 +6,6 @@
 // An application is a launcher (.desktop file) of the system or of a system
 // Flatpak, named by its id (the file name without ".desktop").
 
-// (Each program uses its part)
-#![allow(dead_code)]
-
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 

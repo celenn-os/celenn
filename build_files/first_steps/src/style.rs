@@ -3,9 +3,6 @@
 // its caption dimmed, as in COSMIC Settings. Also their symbols, looked up
 // in the icon theme once.
 
-// (Each program uses its part)
-#![allow(dead_code)]
-
 use cosmic::theme;
 use cosmic::widget::{self, text};
 use std::borrow::Cow;

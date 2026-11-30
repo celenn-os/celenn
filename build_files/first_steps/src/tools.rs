@@ -67,31 +67,22 @@ const TOUR: &str = "/usr/libexec/celenn-tour";
 /// The Parental controls app (its own window: the toolbox's tile opens it)
 const PARENTAL: &str = "/usr/libexec/celenn-parental-controls";
 
-mod apps;
+// What the apps share (lib.rs), reached from this program's own modules as
+// crate::failure, crate::i18n...
+use celenn_apps::{
+    apps, devtools, edition, failure, hardware, i18n, layout, network, process, style, system,
+    toggle, units,
+};
+
 mod common;
-mod devtools;
 mod disks;
-mod edition;
-mod failure;
-mod hardware;
 mod help;
 mod housekeeping;
-mod i18n;
-mod layout;
 mod maintenance;
 mod more;
-mod network;
 mod overview;
-mod process;
 mod quick;
-mod style;
-// What the tour reads from the system; Tools uses the settings folder and
-// the first-boot apps (transfer.rs)
-#[allow(dead_code)]
-mod system;
-mod toggle;
 mod transfer;
-mod units;
 mod update_progress;
 mod updates_page;
 mod webapp_folder;
@@ -100,17 +91,6 @@ mod webapp_launcher;
 mod webapp_site;
 mod webapps;
 use i18n::tr;
-
-pub(crate) const LANGUAGES: &[(&str, &str)] = &[
-    ("de", include_str!("../po/tools/de.po")),
-    ("es", include_str!("../po/tools/es.po")),
-    ("fr", include_str!("../po/tools/fr.po")),
-    ("it", include_str!("../po/tools/it.po")),
-    ("pt_BR", include_str!("../po/tools/pt_BR.po")),
-];
-pub(crate) const TEMPLATE: &str = include_str!("../po/tools/celenn-tools.pot");
-pub(crate) const PO_DIR: &str = "po/tools";
-pub(crate) const TEMPLATE_NAME: &str = "celenn-tools.pot";
 
 /// The window's own texts and the tools'; each page lists its own
 const TEXTS: &[&str] = &[
@@ -475,6 +455,7 @@ fn switch_user_failed() -> i32 {
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    i18n::init(&i18n::TOOLS);
     let args: Vec<String> = std::env::args().collect();
     let options = &args[1..];
     if options.iter().any(|arg| arg == "--check") {
@@ -500,7 +481,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         sorted.extend(apps::texts());
         sorted.sort_unstable();
         sorted.dedup();
-        std::process::exit(if i18n::check(&sorted) { 0 } else { 1 });
+        let checked = i18n::check(&i18n::TOOLS, &sorted);
+        std::process::exit(if checked { 0 } else { 1 });
     }
     if options.iter().any(|arg| arg == "--quick") {
         return quick::run();

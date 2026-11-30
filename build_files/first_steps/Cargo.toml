@@ -9,9 +9,24 @@ publish = false
 # cosmic-initial-setup's epoch-<COSMIC version> Cargo.lock, trimmed by cargo to
 # our dependencies (Containerfile.helpers builds with --locked);
 # check-cosmic-version.yml refreshes it with each COSMIC version.
-# celenn-tour (src/main.rs) is the package's own program; Tools (with
-# its Updates page) is a second one, and Parental controls a third, sharing
-# the translation code (src/i18n.rs) and the look
+#
+# Three packages, whose sources are all in src/:
+# - this one: the three apps with a window, celenn-tour (src/main.rs),
+#   celenn-tools (src/tools.rs, with its Updates page) and
+#   celenn-parental-controls (src/parental.rs), and the library of what they
+#   share (celenn_apps, src/lib.rs), compiled once
+# - core/: what needs no window (celenn_core, src/core.rs: the translations,
+#   the parental controls' rules) and the service that applies those rules
+#   as root (src/parental_daemon.rs), built without libcosmic
+# - pam/: the login screen's check (src/pam_parental.rs)
+[workspace]
+members = ["core", "pam"]
+default-members = [".", "core", "pam"]
+
+[lib]
+name = "celenn_apps"
+path = "src/lib.rs"
+
 [[bin]]
 name = "celenn-tour"
 path = "src/main.rs"
@@ -20,24 +35,13 @@ path = "src/main.rs"
 name = "celenn-tools"
 path = "src/tools.rs"
 
-# Parental controls: the app (window, warnings in a child's session) and the
-# service that applies the rules as root (src/parental_daemon.rs, without
-# libcosmic), sharing src/parental_rules.rs
+# Parental controls: the app (window, warnings in a child's session)
 [[bin]]
 name = "celenn-parental-controls"
 path = "src/parental.rs"
 
-[[bin]]
-name = "celenn-parental-daemon"
-path = "src/parental_daemon.rs"
-
-# The login screen's check (PAM module pam_celenn_parental.so)
-[lib]
-name = "pam_celenn_parental"
-path = "src/pam_parental.rs"
-crate-type = ["cdylib"]
-
 [dependencies]
+celenn-core = { path = "core" }
 # Account pictures cut as rounded squares (style.rs), and the icons of web
 # apps (webapps.rs: sites' PNG and ICO icons); already in the tree through
 # libcosmic

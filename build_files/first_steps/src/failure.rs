@@ -88,7 +88,6 @@ impl<M> Failed<M> {
     }
 
     /// The same for the window, whose message carries the page's
-    #[allow(dead_code)] // (Tools only: its pages)
     pub fn map<N>(self, wrap: impl FnOnce(M) -> N) -> Failed<N> {
         Failed {
             title: self.title,
@@ -292,7 +291,6 @@ pub fn local(error: &str) -> Failure {
 
 /// A failure whose reason is known and told as it is (translated, in
 /// sentences): not a bug to report
-#[allow(dead_code)] // (Tools only)
 pub fn known(reason: String) -> Failure {
     Failure {
         cause: Cause::Known(reason),
@@ -516,7 +514,6 @@ impl<J: Clone> Card<J> {
     /// when the system version cannot be read), so without Close: the
     /// icon, then the title with the technical details at its end, the
     /// reason and the buttons
-    #[allow(dead_code)] // (Tools only)
     pub fn view<'a, M: Clone + 'static>(
         &'a self,
         map: impl Fn(CardMessage) -> M + 'a,

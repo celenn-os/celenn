@@ -24,13 +24,14 @@ mapfile -t scripts < <(
 echo "shellcheck: ${#scripts[@]} scripts"
 shellcheck --severity=warning "${scripts[@]}"
 
-# Rust: the crate roots (rustfmt follows their modules); no build needed
+# Rust: the crate roots (rustfmt follows their modules); no build needed.
+# A package may keep its sources next to another's (path = "../src/...").
 mapfile -t crates < <(git ls-files 'build_files/*/Cargo.toml')
 roots=()
 for manifest in "${crates[@]}"; do
     dir="${manifest%/Cargo.toml}"
     while IFS= read -r root; do
-        roots+=("${dir}/${root}")
+        roots+=("$(realpath -m --relative-to=. "${dir}/${root}")")
     done < <(sed -n 's/^path = "\(.*\.rs\)"$/\1/p' "${manifest}")
     if [[ -f "${dir}/src/main.rs" ]]; then
         roots+=("${dir}/src/main.rs")

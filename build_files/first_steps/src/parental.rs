@@ -44,39 +44,20 @@ use cosmic::{Application, ApplicationExt, Apply, Element, cosmic_theme, executor
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-// What did not work shows as in Celenn OS Tools and the tour; this app starts
-// no other program and writes no setting of the session, so not all of it
-#[allow(dead_code)]
-mod failure;
-mod i18n;
-mod network;
+// What the apps share (lib.rs), reached from this program's own modules as
+// crate::failure, crate::i18n...
+use celenn_apps::{failure, i18n, parental_apps, parental_rules, parental_sites, style, units};
+
 mod parental_accounts;
 mod parental_agent;
-mod parental_apps;
 mod parental_focus;
-mod parental_rules;
-mod parental_sites;
 mod parental_view;
-mod process;
-mod style;
-mod units;
 use failure::{Card, CardAction, CardMessage, Outcome};
 use i18n::{fill, tr};
 use parental_accounts::{Account, accounts, user_from_name};
 use parental_agent::*;
 use parental_rules::{Now, Rules, Usage};
 use parental_view::*;
-
-pub(crate) const LANGUAGES: &[(&str, &str)] = &[
-    ("de", include_str!("../po/parental/de.po")),
-    ("es", include_str!("../po/parental/es.po")),
-    ("fr", include_str!("../po/parental/fr.po")),
-    ("it", include_str!("../po/parental/it.po")),
-    ("pt_BR", include_str!("../po/parental/pt_BR.po")),
-];
-pub(crate) const TEMPLATE: &str = include_str!("../po/parental/celenn-parental-controls.pot");
-pub(crate) const PO_DIR: &str = "po/parental";
-pub(crate) const TEMPLATE_NAME: &str = "celenn-parental-controls.pot";
 
 const HELPER: &str = "/usr/libexec/celenn-parental-helper";
 const EXTEND: &str = "/usr/libexec/celenn-parental-extend";
@@ -391,10 +372,12 @@ const TEXTS: &[&str] = &[
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    i18n::init(&i18n::PARENTAL);
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--check") {
         let texts: Vec<&str> = [TEXTS, failure::TEXTS, units::TEXTS].concat();
-        std::process::exit(if i18n::check(&texts) { 0 } else { 1 });
+        let checked = i18n::check(&i18n::PARENTAL, &texts);
+        std::process::exit(if checked { 0 } else { 1 });
     }
     if args.iter().any(|arg| arg == "--agent") {
         agent();

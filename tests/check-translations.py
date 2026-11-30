@@ -30,6 +30,11 @@ TR = re.compile(r'\btr\(\s*"((?:[^"\\]|\\.)*)"\s*\)', re.S)
 MOD = re.compile(
     r'^\s*(?:#\[path\s*=\s*"([^"]+)"\]\s*)?(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;', re.M
 )
+# The modules a program takes from the libraries the programs share
+# (celenn_apps: lib.rs, celenn_core: core.rs): `use celenn_apps::{a, b};`,
+# `use celenn_core::a::...;`, and the modules those use (crate::a)
+SHARED_LIST = re.compile(r"\bcelenn_(?:apps|core)::\{([^}]*)\}")
+SHARED_ONE = re.compile(r"\b(?:celenn_(?:apps|core)|crate)::(\w+)")
 MSGID = re.compile(r'^msgid "((?:[^"\\]|\\.)*)"\n((?:"(?:[^"\\]|\\.)*"\n)*)', re.M)
 ENTRY = re.compile(
     r'^msgid "((?:[^"\\]|\\.)*)"\n((?:"(?:[^"\\]|\\.)*"\n)*)'
@@ -130,11 +135,17 @@ for lang in languages:
 for root, pot in PROGRAMS.items():
     known = template(CRATE / pot)
     # The program's modules, and theirs (src/ is flat: a module's own
-    # modules are files next to it, or the file its #[path] names)
+    # modules are files next to it, or the file its #[path] names), and
+    # the modules of the shared libraries that it uses, and theirs
     files = [CRATE / root]
     for file in files:
-        for path, name in MOD.findall(file.read_text()):
-            module = CRATE / "src" / (path or f"{name}.rs")
+        source = file.read_text()
+        names = [path or f"{name}.rs" for path, name in MOD.findall(source)]
+        for listed in SHARED_LIST.findall(source):
+            names += [f"{name.strip()}.rs" for name in listed.split(",") if name.strip()]
+        names += [f"{name}.rs" for name in SHARED_ONE.findall(source)]
+        for name in names:
+            module = CRATE / "src" / name
             if module.exists() and module not in files:
                 files.append(module)
     for file in files:
