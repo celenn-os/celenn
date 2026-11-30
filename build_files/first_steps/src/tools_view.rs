@@ -6,6 +6,32 @@
 use super::*;
 
 impl App {
+    /// Escape (once the dialog of what did not work is closed), Alt + Left
+    /// and the mouse's back button: one step back. On a tool, what the tool
+    /// has open first (its question, its field, its list), then the toolbox;
+    /// on the toolbox, the search emptied.
+    pub(super) fn back(&mut self) -> Task<Message> {
+        let back = match self.tool {
+            None => self.overview.back().map(Message::Overview),
+            Some(Tool::WebApps) => self.webapps.back().map(Message::WebApps),
+            // (the other tools: only the questions of more.rs)
+            Some(tool) => {
+                let part = match tool {
+                    Tool::Inside => Some(more::Part::Inside),
+                    Tool::Apps => Some(more::Part::Apps),
+                    _ => None,
+                };
+                self.more.back(part).map(Message::More)
+            }
+        };
+        match back {
+            Back::Page(message) => self.handle(message),
+            Back::Wait => Task::none(),
+            Back::Leave if self.tool.is_some() => self.handle(Message::Open(None)),
+            Back::Leave => Task::none(),
+        }
+    }
+
     /// A tool's rows: the parts of the pages it shows
     pub(super) fn tool_view(&self, tool: Tool) -> Element<'_, Message> {
         let space_s = theme::spacing().space_s;

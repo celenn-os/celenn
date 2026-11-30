@@ -41,6 +41,28 @@ pub enum Summary {
     Pending,
 }
 
+/// What Escape, Alt + Left or the mouse's back button does on a tool's page
+/// (tools_view.rs): something of the page first (a question taken back, a
+/// field closed, a list of apps closed), nothing while a change runs in a
+/// dialog, else back to the toolbox
+#[derive(Clone, Debug)]
+pub enum Back<M> {
+    Page(M),
+    Wait,
+    Leave,
+}
+
+impl<M> Back<M> {
+    /// The page's message wrapped in the window's
+    pub fn map<N>(self, wrap: impl FnOnce(M) -> N) -> Back<N> {
+        match self {
+            Back::Page(message) => Back::Page(wrap(message)),
+            Back::Wait => Back::Wait,
+            Back::Leave => Back::Leave,
+        }
+    }
+}
+
 /// A tool's symbol in a round accent-colored button shape, as the dock's
 /// icons of Celenn OS: on the toolbox's tiles and at the top of a tool
 pub fn tool_icon<'a, M: 'static>(name: &'static str, size: u16) -> Element<'a, M> {

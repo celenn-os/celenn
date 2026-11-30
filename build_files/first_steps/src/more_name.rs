@@ -63,6 +63,16 @@ impl NameView {
             saving: false,
         }
     }
+
+    /// Whether the field is open (Rename pressed)
+    pub fn is_open(&self) -> bool {
+        self.typed.is_some()
+    }
+
+    /// Whether the new name is being saved (the password prompt)
+    pub fn is_saving(&self) -> bool {
+        self.saving
+    }
 }
 
 fn field_id() -> widget::Id {

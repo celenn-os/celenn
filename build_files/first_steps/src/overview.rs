@@ -12,7 +12,7 @@
 // what it tells changed, rather than going from its usual words to how
 // things are as each part is read.
 
-use crate::common::{Summary, dim_caption, fill, label, row_title, state_icon, tool_icon};
+use crate::common::{Back, Summary, dim_caption, fill, label, row_title, state_icon, tool_icon};
 use crate::failure::{self, Failed};
 use crate::i18n::tr;
 use crate::maintenance::{self, Disk};
@@ -117,6 +117,8 @@ pub enum Message {
     /// Devices with a firmware update; None: fwupd did not answer
     Firmware(Option<usize>),
     Search(String),
+    /// Enter in the search: opens what it found first
+    Submit,
     /// Opens a tool (handled by the window, tools.rs)
     Go(Tool),
     Backups,
@@ -278,6 +280,11 @@ impl Page {
             Message::Facts(facts) => self.facts = Some(*facts),
             Message::Firmware(devices) => self.firmware = Some(devices),
             Message::Search(query) => self.query = query,
+            Message::Submit => {
+                if let Some(&(_, tool)) = search(&self.query).first() {
+                    return Task::done(cosmic::Action::App(Message::Go(tool)));
+                }
+            }
             Message::Backups => {
                 return failure::launch(
                     DEJA_DUP,
@@ -315,6 +322,16 @@ impl Page {
     /// What did not work, for the window's dialog (tools.rs)
     pub fn take_failed(&mut self) -> Option<Failed<Message>> {
         self.failed.take()
+    }
+
+    /// What Escape or the back button does on the toolbox: empties the
+    /// search (tools_view.rs)
+    pub fn back(&self) -> Back<Message> {
+        if self.query.is_empty() {
+            Back::Leave
+        } else {
+            Back::Page(Message::Search(String::new()))
+        }
     }
 
     /// What Update's tile says: the system (from the Update tool,
@@ -474,7 +491,9 @@ impl Page {
             .push(widget::space::vertical().height(STATUS_HEIGHT))
             .push(status);
         let search = widget::search_input(tr("Search a tool"), self.query.as_str())
+            .id(search_id())
             .on_input(Message::Search)
+            .on_submit(|_| Message::Submit)
             .on_clear(Message::Search(String::new()))
             .width(Length::Fixed(360.0));
         // The group headings sit close to their tiles, so that every tile
@@ -567,6 +586,11 @@ impl Page {
     }
 }
 
+/// The search, focused by Ctrl + F (tools.rs)
+pub fn search_id() -> widget::Id {
+    widget::Id::new("toolbox-search")
+}
+
 /// In the warning color
 fn warning<'a>(element: Element<'a, Message>) -> Element<'a, Message> {
     element
@@ -598,6 +622,12 @@ const ROOMY_LINES: usize = 5;
 fn tile<'a>(tool: Tool, summary: &Summary, height: f32) -> Element<'a, Message> {
     let cosmic_theme::Spacing { space_s, .. } = theme::spacing();
     let (title, _, usual) = tool.texts();
+    // (also what a screen reader says after the tile's name)
+    let said = match summary {
+        Summary::Warns(caption) | Summary::Says(caption) => caption.clone(),
+        Summary::Unknown | Summary::Hidden => tr(usual).to_owned(),
+        Summary::Pending => String::new(),
+    };
     let caption: Element<'a, Message> = match summary {
         Summary::Warns(caption) => {
             warning(text::caption(caption.clone()).ellipsize(ONE_LINE).into())
@@ -626,6 +656,8 @@ fn tile<'a>(tool: Tool, summary: &Summary, height: f32) -> Element<'a, Message> 
         .padding(0)
         .width(Length::Fill)
         .height(Length::Fixed(height))
+        .name(tr(title))
+        .description(said)
         .on_press(Message::Go(tool))
         .into()
 }

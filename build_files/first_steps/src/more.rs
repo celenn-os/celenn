@@ -33,7 +33,7 @@
 // shows its card in a dialog (failure.rs, tools.rs).
 
 use crate::apps::{self, CATEGORIES, DEVELOPMENT, PASSWORDS};
-use crate::common::{Summary, ToastAsk, fill, label, open_title, spawn, state_icon};
+use crate::common::{Back, Summary, ToastAsk, fill, label, open_title, spawn, state_icon};
 use crate::devtools::{self, ToolKind};
 use crate::failure::{self, Failed, Outcome};
 use crate::hardware::Boot;
@@ -659,9 +659,36 @@ impl Page {
         self.question().or_else(|| self.restore_dialog())
     }
 
-    /// A question waits for its answer (Escape takes it back, tools.rs)
-    pub fn asks(&self) -> bool {
-        self.asking.is_some()
+    /// What Escape or the back button does first on one of these tools
+    /// (tools_view.rs): takes the question back, closes the settings file
+    /// being taken back, the name's field, the list of apps open; waits
+    /// while one of them is at work; else goes back to the toolbox
+    pub fn back(&self, part: Option<Part>) -> Back<Message> {
+        if self.asking.is_some() {
+            return Back::Page(Message::Cancel);
+        }
+        match &self.restore {
+            Some(transfer_view::Step::Working) => return Back::Wait,
+            Some(_) => return Back::Page(Message::Transfer(TransferMessage::Close)),
+            None => {}
+        }
+        match part {
+            Some(Part::Inside) if self.name.is_open() => {
+                if self.name.is_saving() {
+                    Back::Wait
+                } else {
+                    Back::Page(Message::Name(NameMessage::Cancel))
+                }
+            }
+            Some(Part::Apps) if self.open.is_some() => {
+                if self.applying.is_some() {
+                    Back::Wait
+                } else {
+                    Back::Page(Message::ListOpen(None))
+                }
+            }
+            _ => Back::Leave,
+        }
     }
 
     /// One tool (tools.rs gives it its title and frame)

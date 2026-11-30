@@ -29,6 +29,10 @@
 // Each button runs the same program as the matching `ujust` command, so the
 // terminal and the window do the same thing. Changes that need root go
 // through small helpers run with pkexec (an administrator password).
+// From the keyboard: Tab goes through the tiles (each one named, with what
+// it says, for screen readers), Enter in the search opens what it found
+// first, Ctrl + F goes to the search, and Escape, Alt + Left or the mouse's
+// back button step back (tools_view.rs).
 // No notifications about updates: the system looks after itself, this is
 // for when people want to look or act. The one notification is a disk almost
 // full (housekeeping.rs), which people have to act on.
@@ -55,7 +59,7 @@
 //
 // Text is in English, translated from the PO files of po/tools/.
 
-use common::{Summary, ToastAsk, dim_caption, fill};
+use common::{Back, Summary, ToastAsk, dim_caption, fill};
 use cosmic::app::{Core, Settings, Task};
 use cosmic::iced::core::text::Wrapping;
 use cosmic::iced::{Alignment, Length, Limits};
@@ -232,6 +236,9 @@ pub enum Message {
     WebApps(webapps::Message),
     /// A tool, or the toolbox (None)
     Open(Option<Tool>),
+    /// Alt + Left or the mouse's back button: one step back
+    /// (tools_view.rs)
+    Back,
     /// The documentation of a tool, or of the toolbox (None)
     Docs(Option<Tool>),
     /// A tool's command, to the clipboard
@@ -377,6 +384,7 @@ impl App {
                 self.shown(from)
             }
             Message::Overview(overview::Message::Go(tool)) => self.route(Message::Open(Some(tool))),
+            Message::Back => self.on_escape(),
             Message::Docs(tool) => {
                 let path = tool.map_or("docs/", Tool::docs);
                 failure::launch(
@@ -647,28 +655,51 @@ impl Application for App {
         self.more.dialog().map(|dialog| dialog.map(Message::More))
     }
 
-    /// Escape closes the dialog of what did not work, or takes a question
-    /// back (Web apps', a tool's before a change)
+    /// Escape closes the dialog of what did not work; else it steps back:
+    /// takes a question back (Web apps', a tool's before a change), closes
+    /// what the tool has open, goes back to the toolbox, empties the search
+    /// (tools_view.rs)
     fn on_escape(&mut self) -> Task<Message> {
         if !self.cards.is_empty() {
             self.cards.remove(0);
             Task::none()
-        } else if self.tool == Some(Tool::WebApps) {
-            self.handle(Message::WebApps(webapps::Message::Keep))
-        } else if self.more.asks() {
-            self.handle(Message::More(more::Message::Cancel))
         } else {
-            Task::none()
+            self.back()
         }
     }
 
+    /// Ctrl + F: the toolbox's search, from any tool
+    fn on_search(&mut self) -> Task<Message> {
+        let back = if self.tool.is_some() {
+            self.handle(Message::Open(None))
+        } else {
+            Task::none()
+        };
+        Task::batch([back, widget::text_input::focus(overview::search_id())])
+    }
+
     fn subscription(&self) -> cosmic::iced::Subscription<Message> {
+        use cosmic::iced::{Event, event, keyboard, mouse};
         let shown = match self.tool {
             Some(Tool::Update) => Some(updates_page::Part::Main),
             Some(Tool::Advanced) => Some(updates_page::Part::Advanced),
             _ => None,
         };
-        self.updates.subscription(shown).map(Message::Updates)
+        // Back as in a web browser: Alt + Left (not when a field has it), the
+        // mouse's back button
+        let back = event::listen_with(|event, status, _| match event {
+            Event::Keyboard(keyboard::Event::KeyPressed {
+                key: keyboard::Key::Named(keyboard::key::Named::ArrowLeft),
+                modifiers,
+                ..
+            }) if modifiers.alt() && status == event::Status::Ignored => Some(Message::Back),
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Back)) => Some(Message::Back),
+            _ => None,
+        });
+        cosmic::iced::Subscription::batch([
+            self.updates.subscription(shown).map(Message::Updates),
+            back,
+        ])
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -815,11 +846,54 @@ mod tests {
             more::Job::ResetConfig,
         ] {
             let _ = page.update(more::Message::Ask(job));
-            assert!(page.asks(), "{job:?} does not ask");
+            assert!(
+                matches!(page.back(None), Back::Page(more::Message::Cancel)),
+                "{job:?} does not ask"
+            );
             assert!(page.dialog().is_some(), "{job:?} has no dialog");
             let _ = page.update(more::Message::Cancel);
-            assert!(!page.asks());
+            assert!(matches!(page.back(None), Back::Leave));
             assert!(page.dialog().is_none());
         }
+    }
+
+    /// Escape, Alt + Left and the mouse's back button step back: what a
+    /// tool has open closes first (the list of apps, the name's field, the
+    /// address typed), then the tool; on the toolbox, the search empties
+    #[test]
+    fn steps_back_one_thing_at_a_time() {
+        let (mut page, _) = more::Page::new();
+        let _ = page.update(more::Message::ListOpen(Some(0)));
+        assert!(matches!(
+            page.back(Some(more::Part::Apps)),
+            Back::Page(more::Message::ListOpen(None))
+        ));
+        // (a list left open on another tool's page is not this one's)
+        assert!(matches!(page.back(None), Back::Leave));
+        let _ = page.update(more::Message::ListOpen(None));
+        assert!(matches!(page.back(Some(more::Part::Apps)), Back::Leave));
+        let _ = page.update(more::Message::Name(more::NameMessage::Open));
+        assert!(matches!(
+            page.back(Some(more::Part::Inside)),
+            Back::Page(more::Message::Name(more::NameMessage::Cancel))
+        ));
+        let _ = page.update(more::Message::Name(more::NameMessage::Cancel));
+        assert!(matches!(page.back(Some(more::Part::Inside)), Back::Leave));
+
+        let mut page = webapps::Page::new();
+        assert!(matches!(page.back(), Back::Leave));
+        let _ = page.update(webapps::Message::Address("laposte".to_owned()));
+        assert!(matches!(
+            page.back(),
+            Back::Page(webapps::Message::Address(address)) if address.is_empty()
+        ));
+
+        let (mut page, _) = overview::Page::new();
+        assert!(matches!(page.back(), Back::Leave));
+        let _ = page.update(overview::Message::Search("wifi".to_owned()));
+        assert!(matches!(
+            page.back(),
+            Back::Page(overview::Message::Search(query)) if query.is_empty()
+        ));
     }
 }
