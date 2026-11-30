@@ -5,6 +5,17 @@ use std::path::Path;
 
 const IMAGE_INFO: &str = "/usr/share/ublue-os/image-info.json";
 
+/// The version of Celenn OS that runs ("45.20261128.1", IMAGE_VERSION of
+/// os-release), None when unknown
+pub fn image_version() -> Option<String> {
+    std::fs::read_to_string("/usr/lib/os-release")
+        .ok()?
+        .lines()
+        .find_map(|line| line.strip_prefix("IMAGE_VERSION="))
+        .map(|version| version.trim_matches('"').to_owned())
+        .filter(|version| !version.is_empty())
+}
+
 /// "celenn" or "celenn-nvidia", the image names (empty when unknown)
 pub fn image_name() -> String {
     std::fs::read_to_string(IMAGE_INFO)

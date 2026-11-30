@@ -226,22 +226,10 @@ msgstr ""
 msgid "Find answers, ask a question, or tell us what goes wrong."
 msgstr ""
 
-msgid "Documentation"
-msgstr ""
-
-msgid "Updates, software, commands and tips"
-msgstr ""
-
 msgid "Ask a question"
 msgstr ""
 
-msgid "Other Celenn OS users and its makers answer, on GitHub."
-msgstr ""
-
 msgid "Report a problem"
-msgstr ""
-
-msgid "Opens the bug report form with the details of this computer filled in. They hold no personal data. A GitHub account is needed."
 msgstr ""
 
 msgid "Show the details"
@@ -754,10 +742,10 @@ msgstr ""
 msgid "Restore these settings"
 msgstr ""
 
-msgid "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use Déjà Dup or LocalSend for them."
+msgid "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them."
 msgstr ""
 
-msgid "Saved on {}. Tick what you want back. Your files are not in this file: use Déjà Dup or LocalSend for them."
+msgid "Saved on {}. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them."
 msgstr ""
 
 msgid "Look"
@@ -1065,7 +1053,7 @@ msgstr ""
 msgid "Version {}"
 msgstr ""
 
-msgid "Its name, what it is made of, and how it starts."
+msgid "What it is made of, its name, and how it starts."
 msgstr ""
 
 msgid "What's inside"
@@ -1804,4 +1792,58 @@ msgid "The version of {} is set aside"
 msgstr ""
 
 msgid "The one before the last update."
+msgstr ""
+
+msgid "Your computer is up to date"
+msgstr ""
+
+msgid "Checked today at {}."
+msgstr ""
+
+msgid "Checked yesterday at {}."
+msgstr ""
+
+msgid "Last checked on {}."
+msgstr ""
+
+msgid "The latest changes, in a few lines."
+msgstr ""
+
+msgid "Read"
+msgstr ""
+
+msgid "Your apps"
+msgstr ""
+
+msgid "Read the guide"
+msgstr ""
+
+msgid "Updates, software, tips: most answers are there."
+msgstr ""
+
+msgid "The guided tour of the first start."
+msgstr ""
+
+msgid "Talk to someone"
+msgstr ""
+
+msgid "Other users and the makers of Celenn OS answer. Needs a free GitHub account."
+msgstr ""
+
+msgid "Prepares a report with the details of this computer, without personal data. Needs a GitHub account."
+msgstr ""
+
+msgid "Open Files"
+msgstr ""
+
+msgid "Storage"
+msgstr ""
+
+msgid "{}, {} free"
+msgstr ""
+
+msgid "Development tools"
+msgstr ""
+
+msgid "Code editors, languages and containers, in Install apps."
 msgstr ""

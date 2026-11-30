@@ -39,6 +39,8 @@ pub enum TransferMessage {
     Done(Report, Option<bool>),
     Close,
     OpenLocalSend,
+    /// Without LocalSend: Files, to copy them to a USB drive
+    OpenFiles,
 }
 
 /// The dialog's steps
@@ -328,6 +330,14 @@ impl Page {
                     Message::Transfer(TransferMessage::OpenLocalSend),
                 );
             }
+            TransferMessage::OpenFiles => {
+                return self.launch(
+                    "cosmic-files",
+                    &[],
+                    tr("Open Files"),
+                    Message::Transfer(TransferMessage::OpenFiles),
+                );
+            }
         }
         Task::none()
     }
@@ -348,14 +358,16 @@ impl Page {
         let restore = widget::button::standard(tr("Restore…"))
             .on_press_maybe((!busy).then_some(Message::Transfer(TransferMessage::Open)))
             .into();
-        // LocalSend is a first-boot app; without it, the caption still says
-        // what to do
+        // LocalSend is a first-boot app; without it, Files, to copy them to
+        // a USB drive
         let localsend = if state.localsend {
             widget::button::standard(tr("Open LocalSend"))
                 .on_press(Message::Transfer(TransferMessage::OpenLocalSend))
                 .into()
         } else {
-            widget::space::horizontal().width(0).into()
+            widget::button::standard(tr("Open Files"))
+                .on_press(Message::Transfer(TransferMessage::OpenFiles))
+                .into()
         };
         settings::section()
             .add(self.row(
@@ -388,7 +400,7 @@ impl Page {
                 let body = if restore.computer.is_empty() {
                     fill(
                         tr(
-                            "Saved on {}. Tick what you want back. Your files are not in this file: use Déjà Dup or LocalSend for them.",
+                            "Saved on {}. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them.",
                         ),
                         &restore.date,
                     )
@@ -396,7 +408,7 @@ impl Page {
                     fill(
                         &fill(
                             tr(
-                                "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use Déjà Dup or LocalSend for them.",
+                                "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them.",
                             ),
                             &restore.date,
                         ),

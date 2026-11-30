@@ -4,7 +4,6 @@
 // numbers; then how it works.
 
 use super::*;
-use crate::common::{Standing, standing_icon};
 
 /// "Back to the version of 27 November at the next restart"
 pub(super) fn back_to(version: &str) -> String {

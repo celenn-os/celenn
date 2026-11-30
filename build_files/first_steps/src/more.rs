@@ -126,6 +126,10 @@ pub const TEXTS: &[&str] = &[
     "Follow the steps below on the blue screen.",
     "Linux's own driver works with this card.",
     "No NVIDIA graphics card in this computer: its open driver is already the right one.",
+    "Storage",
+    "{}, {} free",
+    "Development tools",
+    "Code editors, languages and containers, in Install apps.",
     "Firmware settings (BIOS/UEFI)",
     "Restart into the computer's own settings: boot order, virtualization, Secure Boot…",
     "Restart",
@@ -223,6 +227,9 @@ pub enum Message {
     ListOpen(Option<usize>),
     /// The web apps tile: opens the Web apps tool (the window does, tools.rs)
     WebApps,
+    /// For experienced users' Development tools: Install apps, its list of
+    /// developer tools open (the window does, tools.rs)
+    DevTools,
     Tick(usize, usize, bool),
     ListApply(usize),
     ListDone(usize, Outcome),
@@ -535,7 +542,7 @@ impl Page {
                 );
             }
             // The window shows them (tools.rs)
-            Message::Toast(_) | Message::WebApps => {}
+            Message::Toast(_) | Message::WebApps | Message::DevTools => {}
             Message::Failed(failed) => self.failed = Some(*failed),
             Message::FontsLicense => {
                 return self.launch(

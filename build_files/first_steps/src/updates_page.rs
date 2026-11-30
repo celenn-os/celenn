@@ -35,7 +35,7 @@
 //
 // The look is the tours' (main.rs): same banner, title, rows and buttons.
 
-use crate::common::{ToastAsk, fill, row_title, state_icon, two_lines};
+use crate::common::{Standing, ToastAsk, fill, row_title, standing_icon, state_icon, two_lines};
 use crate::failure::{self, Card, CardAction, CardMessage, Failed, Outcome};
 use crate::i18n::tr;
 use crate::update_progress::{self, Progress};
@@ -43,7 +43,7 @@ use crate::updates_status::{Channel, Deployment, Status, Summary, read_status, s
 use cosmic::app::Task;
 use cosmic::iced::{Alignment, Length, Subscription};
 use cosmic::widget::{self, settings, text};
-use cosmic::{Apply, Element, cosmic_theme, theme};
+use cosmic::{Element, cosmic_theme, theme};
 use std::time::{Duration, Instant};
 
 // Go back: the previous version, its button and how it works
@@ -82,6 +82,13 @@ pub const TEXTS: &[&str] = &[
     "Read the system version",
     "Apps from COSMIC Store update by themselves too.",
     "What's new",
+    "Your computer is up to date",
+    "Checked today at {}.",
+    "Checked yesterday at {}.",
+    "Last checked on {}.",
+    "The latest changes, in a few lines.",
+    "Read",
+    "Your apps",
     "An older version",
     "Choose the stable version of a past week. The system then stays on it, without updates, until you resume them.",
     "Choose…",
@@ -543,23 +550,6 @@ impl Page {
                 }
             },
         }
-        if part == Part::Main {
-            content = content.push(
-                widget::row::with_capacity(2)
-                    .spacing(space_xxs)
-                    .align_y(Alignment::Center)
-                    .push(text::caption(tr(
-                        "Apps from COSMIC Store update by themselves too.",
-                    )))
-                    .push(
-                        widget::button::link(tr("What's new"))
-                            .trailing_icon(true)
-                            .on_press(Message::OpenReleases),
-                    )
-                    .apply(widget::container)
-                    .center_x(Length::Fill),
-            );
-        }
         content.into()
     }
 
@@ -600,7 +590,30 @@ impl Page {
                 .on_press_maybe((idle && self.progress.is_none()).then_some(Message::CheckNow))
                 .into()
         };
-        section = section.add(
+        // Nothing to wait for: said in words, with the version's day and
+        // the last check, rather than with the version's number
+        let up_to_date = status.staged.is_none()
+            && !status.rollback_queued
+            && self.progress.is_none()
+            && matches!(
+                status.booted.channel(),
+                Some(Channel::Stable | Channel::Testing | Channel::Dev)
+            );
+        section = section.add(if up_to_date {
+            let mut caption = format!("{}.", crate::when::version(&status.booted.version));
+            if status.booted.channel() != Some(Channel::Stable) {
+                caption = format!("{caption} {channel_text}.");
+            }
+            if let Some(checked) = status.checked.as_ref().and_then(checked_text) {
+                caption = format!("{caption} {checked}");
+            }
+            settings::item_row(vec![
+                standing_icon(Standing::Good),
+                two_lines(row_title(tr("Your computer is up to date")).into(), caption),
+                check,
+            ])
+            .spacing(space_s)
+        } else {
             settings::item_row(vec![
                 state_icon("emblem-ok-symbolic", true),
                 two_lines(
@@ -609,8 +622,8 @@ impl Page {
                 ),
                 check,
             ])
-            .spacing(space_s),
-        );
+            .spacing(space_s)
+        });
 
         if let Some(row) = self.progress_row(space_xxs, space_s) {
             section = section.add(row);
@@ -632,10 +645,7 @@ impl Page {
                     .spacing(space_s),
                 );
             }
-            return section.into();
-        }
-
-        if let Some(staged) = &status.staged {
+        } else if let Some(staged) = &status.staged {
             section = section.add(
                 settings::item_row(vec![
                     state_icon("software-update-available-symbolic", false),
@@ -653,7 +663,33 @@ impl Page {
             );
         }
 
-        section.into()
+        // What changed, and the apps, which update on their own
+        section
+            .add(
+                settings::item_row(vec![
+                    state_icon("starred-symbolic", false),
+                    two_lines(
+                        row_title(tr("What's new")).into(),
+                        tr("The latest changes, in a few lines.").to_owned(),
+                    ),
+                    widget::button::link(tr("Read"))
+                        .trailing_icon(true)
+                        .on_press(Message::OpenReleases)
+                        .into(),
+                ])
+                .spacing(space_s),
+            )
+            .add(
+                settings::item_row(vec![
+                    state_icon("software-store-symbolic", false),
+                    two_lines(
+                        row_title(tr("Your apps")).into(),
+                        tr("Apps from COSMIC Store update by themselves too.").to_owned(),
+                    ),
+                ])
+                .spacing(space_s),
+            )
+            .into()
     }
 
     /// The download under way, with its progress bar (None: no download)
@@ -761,6 +797,7 @@ impl Page {
         };
         let mut section = settings::section().add(
             settings::item_row(vec![
+                state_icon("applications-science-symbolic", false),
                 two_lines(
                     row_title(tr("Get new features early")).into(),
                     caption.to_owned(),
@@ -814,6 +851,7 @@ impl Page {
         let current = status.staged.as_ref().unwrap_or(&status.booted).tag();
         let mut section = settings::section().add(
             settings::item_row(vec![
+                state_icon("document-open-recent-symbolic", false),
                 two_lines(
                     row_title(tr("An older version")).into(),
                     tr("Choose the stable version of a past week. The system then stays on it, without updates, until you resume them.").to_owned(),
@@ -843,6 +881,18 @@ impl Page {
 }
 
 /// "stable-20261119" as a date in the session language
+/// When the system last looked for an update: "Checked today at 14:05."
+fn checked_text(checked: &crate::updates_checked::Checked) -> Option<String> {
+    Some(match checked.days_ago {
+        ..=0 => fill(tr("Checked today at {}."), &checked.time),
+        1 => fill(tr("Checked yesterday at {}."), &checked.time),
+        _ => fill(
+            tr("Last checked on {}."),
+            &crate::when::day(checked.month, checked.day)?,
+        ),
+    })
+}
+
 fn date(tag: &str) -> String {
     let digits = tag.trim_start_matches("stable-");
     if digits.len() != 8 {

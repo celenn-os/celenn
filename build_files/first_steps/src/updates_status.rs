@@ -100,6 +100,8 @@ pub struct Status {
     pub rollback_queued: bool,
     /// Version left behind by the last rollback
     pub held: Option<String>,
+    /// The last check for an update that went well (updates_checked.rs)
+    pub checked: Option<crate::updates_checked::Checked>,
 }
 
 impl Status {
@@ -156,7 +158,9 @@ pub fn read_status() -> Result<Status, String> {
             String::from_utf8_lossy(&output.stdout).into_owned()
         }
     };
-    parse_status(&json, std::fs::read_to_string(HOLD).ok().as_deref())
+    let mut status = parse_status(&json, std::fs::read_to_string(HOLD).ok().as_deref())?;
+    status.checked = crate::updates_checked::last();
+    Ok(status)
 }
 
 /// The status from rpm-ostree's JSON and from the note the last rollback
@@ -191,6 +195,7 @@ fn parse_status(json: &str, hold: Option<&str>) -> Result<Status, String> {
         booted,
         rollback_queued,
         held,
+        checked: None,
     })
 }
 

@@ -79,7 +79,7 @@ const SETTINGS: &[(&str, &str, Tool)] = &[
     ("The Celenn OS look", "", Tool::Repair),
     ("All desktop settings", "COSMIC", Tool::Repair),
     ("Apps that come with Celenn OS", "", Tool::Repair),
-    ("Documentation", "", Tool::Help),
+    ("Read the guide", "", Tool::Help),
     ("Ask a question", "", Tool::Help),
     ("Report a problem", "", Tool::Help),
 ];

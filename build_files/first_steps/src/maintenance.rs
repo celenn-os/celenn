@@ -15,7 +15,9 @@
 //     installed them.
 //   - Firmware updates: opens GNOME Firmware.
 
-use crate::common::{ToastAsk, dim_caption, fill, label, row_title, state_icon, two_lines};
+use crate::common::{
+    Standing, ToastAsk, dim_caption, fill, label, row_title, standing_icon, state_icon, two_lines,
+};
 use crate::failure::{self, Failed, Outcome};
 use crate::housekeeping;
 use crate::i18n::tr;
@@ -516,8 +518,13 @@ impl Page {
                 ),
             }
         };
+        // All there: a green tick
         let mut apps_row = vec![
-            state_icon("view-app-grid-symbolic", false),
+            standing_icon(if state.missing.is_empty() {
+                Standing::Good
+            } else {
+                Standing::Plain("view-app-grid-symbolic")
+            }),
             label(tr("Apps that come with Celenn OS"), caption),
         ];
         if self.busy == Some(Busy::Reinstalling) {

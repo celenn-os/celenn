@@ -228,23 +228,11 @@ msgstr "Abrir"
 msgid "Find answers, ask a question, or tell us what goes wrong."
 msgstr "Encontrar respostas, fazer uma pergunta ou nos contar o que dá errado."
 
-msgid "Documentation"
-msgstr "Documentação"
-
-msgid "Updates, software, commands and tips"
-msgstr "Atualizações, programas, comandos e dicas"
-
 msgid "Ask a question"
 msgstr "Fazer uma pergunta"
 
-msgid "Other Celenn OS users and its makers answer, on GitHub."
-msgstr "Outros usuários do Celenn OS e seus autores respondem, no GitHub."
-
 msgid "Report a problem"
 msgstr "Relatar um problema"
-
-msgid "Opens the bug report form with the details of this computer filled in. They hold no personal data. A GitHub account is needed."
-msgstr "Abre o formulário de relato de erro com os detalhes deste computador já preenchidos. Eles não contêm dados pessoais. É preciso uma conta do GitHub."
 
 msgid "Show the details"
 msgstr "Ver os detalhes"
@@ -756,11 +744,11 @@ msgstr "celenn-configuracoes"
 msgid "Restore these settings"
 msgstr "Recuperar estas configurações"
 
-msgid "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use Déjà Dup or LocalSend for them."
-msgstr "Salvas em {} em “{}”. Marque o que deseja recuperar. Seus arquivos não estão neste arquivo: use o Déjà Dup ou o LocalSend para eles."
+msgid "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them."
+msgstr "Salvas em {} em “{}”. Marque o que deseja recuperar. Seus arquivos não estão neste arquivo: use o app Backups ou o LocalSend para eles."
 
-msgid "Saved on {}. Tick what you want back. Your files are not in this file: use Déjà Dup or LocalSend for them."
-msgstr "Salvas em {}. Marque o que deseja recuperar. Seus arquivos não estão neste arquivo: use o Déjà Dup ou o LocalSend para eles."
+msgid "Saved on {}. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them."
+msgstr "Salvas em {}. Marque o que deseja recuperar. Seus arquivos não estão neste arquivo: use o app Backups ou o LocalSend para eles."
 
 msgid "Look"
 msgstr "Aparência"
@@ -1067,8 +1055,8 @@ msgstr "Útil quando você sabe o que está fazendo. Cada uma também é um coma
 msgid "Version {}"
 msgstr "Versão {}"
 
-msgid "Its name, what it is made of, and how it starts."
-msgstr "O nome dele, do que ele é feito e como ele inicia."
+msgid "What it is made of, its name, and how it starts."
+msgstr "Do que ele é feito, o nome dele e como ele inicia."
 
 msgid "What's inside"
 msgstr "O que há dentro"
@@ -1807,3 +1795,57 @@ msgstr "A versão de {} foi deixada de lado"
 
 msgid "The one before the last update."
 msgstr "A de antes da última atualização."
+
+msgid "Your computer is up to date"
+msgstr "Seu computador está atualizado"
+
+msgid "Checked today at {}."
+msgstr "Verificado hoje às {}."
+
+msgid "Checked yesterday at {}."
+msgstr "Verificado ontem às {}."
+
+msgid "Last checked on {}."
+msgstr "Última verificação em {}."
+
+msgid "The latest changes, in a few lines."
+msgstr "As últimas mudanças, em poucas linhas."
+
+msgid "Read"
+msgstr "Ler"
+
+msgid "Your apps"
+msgstr "Seus aplicativos"
+
+msgid "Read the guide"
+msgstr "Ler o guia"
+
+msgid "Updates, software, tips: most answers are there."
+msgstr "Atualizações, programas, dicas: a maioria das respostas está lá."
+
+msgid "The guided tour of the first start."
+msgstr "O tour guiado do primeiro início."
+
+msgid "Talk to someone"
+msgstr "Falar com alguém"
+
+msgid "Other users and the makers of Celenn OS answer. Needs a free GitHub account."
+msgstr "Outros usuários e os autores do Celenn OS respondem. Precisa de uma conta gratuita do GitHub."
+
+msgid "Prepares a report with the details of this computer, without personal data. Needs a GitHub account."
+msgstr "Prepara um relatório com os detalhes deste computador, sem dados pessoais. Precisa de uma conta do GitHub."
+
+msgid "Open Files"
+msgstr "Abrir Arquivos"
+
+msgid "Storage"
+msgstr "Armazenamento"
+
+msgid "{}, {} free"
+msgstr "{}, {} livres"
+
+msgid "Development tools"
+msgstr "Ferramentas de desenvolvimento"
+
+msgid "Code editors, languages and containers, in Install apps."
+msgstr "Editores de código, linguagens e contêineres, em Instalar aplicativos."

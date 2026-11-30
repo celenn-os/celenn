@@ -146,7 +146,7 @@ impl Tool {
             ),
             Tool::Inside => (
                 "What's inside",
-                "Its name, what it is made of, and how it starts.",
+                "What it is made of, its name, and how it starts.",
                 "Name, processor, memory",
             ),
             Tool::Battery => (

@@ -6,7 +6,8 @@
 use super::*;
 
 impl Page {
-    /// The computer's name, what it is made of, and how it starts
+    /// What the computer is made of, its version of Celenn OS, how it
+    /// starts, and its name
     pub(super) fn inside<'a>(&'a self, state: &'a State) -> Element<'a, Message> {
         let hw = crate::hardware::hardware();
         // What it is made of: always there, so the page is never empty
@@ -45,8 +46,20 @@ impl Page {
             Boot::Uefi(Some(false)) => "UEFI, Secure Boot off",
             Boot::Uefi(None) => "UEFI",
         };
+        // The disk the files are on: its size, and what is free
+        let storage = match &state.storage {
+            Some(disk) if disk.total > 0 => fill(
+                &fill(tr("{}, {} free"), &crate::units::size(disk.total)),
+                &crate::units::size(disk.free),
+            ),
+            _ => tr("Unknown").to_owned(),
+        };
+        let system = state
+            .version
+            .as_deref()
+            .map_or_else(|| tr("Unknown").to_owned(), crate::when::version);
+        // What it is made of first, then its name
         settings::section()
-            .add(self.name_row(&state.name))
             .add(info_row("computer-symbolic", "Model", model))
             .add(info_row(
                 "power-profile-performance-symbolic",
@@ -58,11 +71,20 @@ impl Page {
                 "Graphics card",
                 graphics,
             ))
+            .add(info_row("drive-harddisk-symbolic", "Storage", storage))
+            .add(
+                settings::item_row(vec![
+                    state_icon("celenn-logo-symbolic", false),
+                    two_lines(row_title("Celenn OS".to_owned()).into(), system),
+                ])
+                .spacing(theme::spacing().space_s),
+            )
             .add(info_row(
                 "system-shutdown-symbolic",
                 "Startup",
                 tr(startup).to_owned(),
             ))
+            .add(self.name_row(&state.name))
             .into()
     }
 
@@ -202,6 +224,16 @@ impl Page {
                 "virt-manager, to run Windows or another Linux in a window.",
                 self.install(state.vms, Job::Vms),
             ))
+            .add(
+                self.row(
+                    "utilities-terminal-symbolic",
+                    "Development tools",
+                    "Code editors, languages and containers, in Install apps.",
+                    widget::button::standard(tr("Show"))
+                        .on_press(Message::DevTools)
+                        .into(),
+                ),
+            )
             .add(self.row(
                 "software-store-symbolic",
                 "FlatPark",

@@ -93,6 +93,7 @@ mod tools_status;
 mod tools_view;
 mod transfer;
 mod update_progress;
+mod updates_checked;
 mod updates_page;
 mod updates_status;
 mod webapp_folder;
@@ -448,6 +449,15 @@ impl App {
             Message::More(more::Message::Toast(ask)) => self.toast(ask, Message::More),
             // Install apps' web apps tile
             Message::More(more::Message::WebApps) => self.route(Message::Open(Some(Tool::WebApps))),
+            // For experienced users' Development tools: Install apps, its
+            // list of developer tools open
+            Message::More(more::Message::DevTools) => {
+                let open = self.route(Message::Open(Some(Tool::Apps)));
+                let list = self.route(Message::More(more::Message::ListOpen(Some(
+                    apps::DEVELOPMENT,
+                ))));
+                Task::batch([open, list])
+            }
             Message::WebApps(webapps::Message::Toast(ask)) => self.toast(ask, Message::WebApps),
             Message::Help(help::Message::Toast(ask)) => self.toast(ask, Message::Help),
             Message::WebApps(message) => self

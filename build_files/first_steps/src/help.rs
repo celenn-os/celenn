@@ -1,18 +1,19 @@
-// The Help page of Celenn OS Tools (tools.rs): the documentation, a place
-// to ask questions, and the bug report of `ujust report-bug`, as buttons.
+// The Help page of Celenn OS Tools (tools.rs): the guide first, the first
+// steps again, then a place to ask questions and the bug report of `ujust
+// report-bug`, as buttons.
 // "Report a problem" runs /usr/libexec/celenn-report-bug, the same
 // script as `ujust report-bug`: it opens the bug report form with the system
 // details filled in (celenn-system-info: no personal data). The page
 // shows those details first, and can copy them. A page or a form that does
 // not open is handed to the window, which shows its card (tools.rs).
 
-use crate::common::{ToastAsk, label, open_title, state_icon};
+use crate::common::{ToastAsk, label, state_icon};
 use crate::failure::{self, Failed};
 use crate::i18n::tr;
 use cosmic::app::Task;
 use cosmic::iced::{Alignment, Length};
 use cosmic::widget::{self, settings, text};
-use cosmic::{Element, cosmic_theme, theme};
+use cosmic::{Apply, Element, cosmic_theme, theme};
 
 const DOCS: &str = "/usr/bin/celenn-docs";
 const QUESTIONS: &str = "https://github.com/celenn-os/celenn/discussions/categories/q-a";
@@ -21,13 +22,16 @@ const SYSTEM_INFO: &str = "/usr/libexec/celenn-system-info";
 
 pub const TEXTS: &[&str] = &[
     "Find answers, ask a question, or tell us what goes wrong.",
-    "Documentation",
-    "Updates, software, commands and tips",
+    "Read the guide",
+    "Updates, software, tips: most answers are there.",
     "Open",
+    "First steps again",
+    "The guided tour of the first start.",
+    "Talk to someone",
     "Ask a question",
-    "Other Celenn OS users and its makers answer, on GitHub.",
+    "Other users and the makers of Celenn OS answer. Needs a free GitHub account.",
     "Report a problem",
-    "Opens the bug report form with the details of this computer filled in. They hold no personal data. A GitHub account is needed.",
+    "Prepares a report with the details of this computer, without personal data. Needs a GitHub account.",
     "Show the details",
     "Hide the details",
     "Report",
@@ -38,6 +42,8 @@ pub const TEXTS: &[&str] = &[
 #[derive(Clone, Debug)]
 pub enum Message {
     Docs,
+    /// First steps, the tour of the first start
+    Tour,
     Questions,
     /// Show or hide the system details
     Details,
@@ -87,8 +93,17 @@ impl Page {
                 return failure::launch(
                     DOCS,
                     &[],
-                    open_title(tr("Documentation")),
+                    tr("Read the guide"),
                     Message::Docs,
+                    Message::Failed,
+                );
+            }
+            Message::Tour => {
+                return failure::launch(
+                    crate::TOUR,
+                    &[],
+                    tr("First steps again"),
+                    Message::Tour,
                     Message::Failed,
                 );
             }
@@ -165,17 +180,24 @@ impl Page {
                 .into()
         };
 
-        let mut report = settings::section().add(
+        let mut report = settings::section()
+            .add(row(
+                "dialog-question-symbolic",
+                tr("Ask a question"),
+                "Other users and the makers of Celenn OS answer. Needs a free GitHub account.",
+                open(Message::Questions),
+            ))
+            .add(
             settings::item_row(vec![
                 state_icon("mail-message-new-symbolic", false),
                 label(
                     tr("Report a problem"),
-                    tr("Opens the bug report form with the details of this computer filled in. They hold no personal data. A GitHub account is needed.").to_owned(),
+                    tr("Prepares a report with the details of this computer, without personal data. Needs a GitHub account.").to_owned(),
                 ),
                 widget::column::with_capacity(2)
                     .spacing(space_xxs)
                     .align_x(Alignment::End)
-                    .push(widget::button::suggested(tr("Report")).on_press(Message::Report))
+                    .push(widget::button::standard(tr("Report")).on_press(Message::Report))
                     .push(
                         widget::button::link(tr(if self.details.is_some() {
                             "Hide the details"
@@ -202,23 +224,31 @@ impl Page {
             );
         }
 
-        let content = widget::column::with_capacity(3)
+        let content = widget::column::with_capacity(4)
             .spacing(space_s)
             .align_x(Alignment::Center)
             .push(
                 settings::section()
                     .add(row(
                         "help-contents-symbolic",
-                        tr("Documentation"),
-                        "Updates, software, commands and tips",
-                        open(Message::Docs),
+                        tr("Read the guide"),
+                        "Updates, software, tips: most answers are there.",
+                        widget::button::suggested(tr("Open"))
+                            .on_press(Message::Docs)
+                            .into(),
                     ))
                     .add(row(
-                        "dialog-question-symbolic",
-                        tr("Ask a question"),
-                        "Other Celenn OS users and its makers answer, on GitHub.",
-                        open(Message::Questions),
+                        "starred-symbolic",
+                        tr("First steps again"),
+                        "The guided tour of the first start.",
+                        open(Message::Tour),
                     )),
+            )
+            .push(
+                text::heading(tr("Talk to someone"))
+                    .width(Length::Fill)
+                    .apply(widget::container)
+                    .padding([space_xxs, 0, 0, 0]),
             )
             .push(report);
         content.into()
