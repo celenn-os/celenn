@@ -194,7 +194,7 @@ mod tests {
             long.as_str(),
         ] {
             let user = free_user_name(name, |_| false);
-            assert!(accepted(&user), "{name:?} -> {user:?}");
+            assert!(accepted(&user), "the name made from {name:?} is refused");
         }
     }
 }
