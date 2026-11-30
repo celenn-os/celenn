@@ -337,6 +337,14 @@ const TEXTS: &[&str] = &[
     "Program blocked",
     "«{}» cannot run on this account: downloaded programs are not allowed.",
     "«{}» cannot run on this account: scripts are not allowed.",
+    // What a new child account gets
+    "To start with",
+    "{weekdays} a day ({weekend} at the weekend), no computer from {start} to {end}, unsuitable websites blocked, only the usual applications. Everything can be changed afterwards.",
+    // A terminal, in the list of applications and on the child's page
+    "Can run commands that the rules do not check.",
+    "A terminal is allowed",
+    "{} can run commands in it that the rules do not check.",
+    "Block it",
     // The - and + buttons of times (their tooltip and name for screen readers)
     "Less time",
     "More time",
@@ -484,6 +492,8 @@ enum Message {
     AppsEnabled(bool),
     /// An application ticked or unticked
     Allow(String, bool),
+    /// "Block it": the terminals allowed, unticked
+    BlockTerminals,
     /// "Allow all" (true) or "Block all": the applications the search finds
     AllowAll(bool),
     /// A toast's Undo: the allowed applications as they were
@@ -619,6 +629,26 @@ impl App {
             Page::Child(user) | Page::Apps(user) => Some(user),
             _ => None,
         }
+    }
+
+    /// The applications ticked at first: those of the usual kinds, not the
+    /// terminals, system tools and the like
+    fn usual_apps(&self) -> BTreeSet<String> {
+        self.apps
+            .iter()
+            .flatten()
+            .filter(|app| app.ticked_first())
+            .map(|app| app.id.clone())
+            .collect()
+    }
+
+    /// The terminals among the applications a child may use
+    fn allowed_terminals(&self, rules: &Rules) -> Vec<&parental_apps::App> {
+        self.apps
+            .iter()
+            .flatten()
+            .filter(|app| app.is_terminal() && rules.allowed_apps.contains(&app.id))
+            .collect()
     }
 
     /// The rules of the child account shown
@@ -760,6 +790,10 @@ impl Application for App {
                     .get(self.accounts.len() * 7 % self.faces.len().max(1))
                     .map(|(face, _)| face.clone());
                 self.page = Page::Add;
+                // The usual applications are ticked for the new account
+                if self.apps.is_none() {
+                    return load_apps();
+                }
             }
             Message::Rules(rules) => {
                 let Some(user) = self.shown_user().map(str::to_owned) else {
@@ -802,7 +836,8 @@ impl Application for App {
             Message::TogglePassword => self.password_hidden = !self.password_hidden,
             Message::Create => {
                 let name = self.name.trim().to_owned();
-                if name.is_empty() || self.password.is_empty() || self.busy {
+                // Once the applications are read (the usual ones are ticked)
+                if name.is_empty() || self.password.is_empty() || self.busy || self.apps.is_none() {
                     return Task::none();
                 }
                 let taken: Vec<String> = self.accounts.iter().map(|a| a.user.clone()).collect();
@@ -817,7 +852,8 @@ impl Application for App {
                 if let Some(face) = &self.face {
                     args.push(face.to_string_lossy().into_owned());
                 }
-                let input = format!("{}\n{}", self.password, Rules::default().to_json());
+                let rules = Rules::new_child(self.usual_apps());
+                let input = format!("{}\n{}", self.password, rules.to_json());
                 self.card = None;
                 return Task::perform(failure::run("pkexec", args, Some(input)), move |result| {
                     cosmic::Action::App(Message::Created(user.clone(), result))
@@ -958,16 +994,9 @@ impl Application for App {
                     return Task::none();
                 };
                 rules.apps_enabled = on;
-                // The first time: the usual applications ticked, not the
-                // terminal, system tools and the like
+                // The first time: the usual applications ticked
                 if on && rules.allowed_apps.is_empty() {
-                    rules.allowed_apps = self
-                        .apps
-                        .iter()
-                        .flatten()
-                        .filter(|app| app.ticked_first())
-                        .map(|app| app.id.clone())
-                        .collect();
+                    rules.allowed_apps = self.usual_apps();
                 }
                 return self.update(Message::Rules(rules));
             }
@@ -978,6 +1007,20 @@ impl Application for App {
                 if on {
                     rules.allowed_apps.insert(id);
                 } else {
+                    rules.allowed_apps.remove(&id);
+                }
+                return self.update(Message::Rules(rules));
+            }
+            Message::BlockTerminals => {
+                let Some(mut rules) = self.shown_rules() else {
+                    return Task::none();
+                };
+                let terminals: Vec<String> = self
+                    .allowed_terminals(&rules)
+                    .into_iter()
+                    .map(|app| app.id.clone())
+                    .collect();
+                for id in terminals {
                     rules.allowed_apps.remove(&id);
                 }
                 return self.update(Message::Rules(rules));

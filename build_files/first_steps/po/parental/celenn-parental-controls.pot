@@ -281,6 +281,24 @@ msgstr ""
 msgid "«{}» cannot run on this account: scripts are not allowed."
 msgstr ""
 
+msgid "To start with"
+msgstr ""
+
+msgid "{weekdays} a day ({weekend} at the weekend), no computer from {start} to {end}, unsuitable websites blocked, only the usual applications. Everything can be changed afterwards."
+msgstr ""
+
+msgid "Can run commands that the rules do not check."
+msgstr ""
+
+msgid "A terminal is allowed"
+msgstr ""
+
+msgid "{} can run commands in it that the rules do not check."
+msgstr ""
+
+msgid "Block it"
+msgstr ""
+
 msgid "Allow all"
 msgstr ""
 

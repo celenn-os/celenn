@@ -281,6 +281,24 @@ msgstr "“{}” não pode abrir nesta conta: programas baixados não são permi
 msgid "«{}» cannot run on this account: scripts are not allowed."
 msgstr "“{}” não pode abrir nesta conta: scripts não são permitidos."
 
+msgid "To start with"
+msgstr "No início"
+
+msgid "{weekdays} a day ({weekend} at the weekend), no computer from {start} to {end}, unsuitable websites blocked, only the usual applications. Everything can be changed afterwards."
+msgstr "{weekdays} por dia ({weekend} no fim de semana), sem computador das {start} às {end}, sites inadequados bloqueados, só os aplicativos de costume. Tudo pode ser mudado depois."
+
+msgid "Can run commands that the rules do not check."
+msgstr "Pode executar comandos que as regras não controlam."
+
+msgid "A terminal is allowed"
+msgstr "Um terminal está permitido"
+
+msgid "{} can run commands in it that the rules do not check."
+msgstr "{} pode executar nele comandos que as regras não controlam."
+
+msgid "Block it"
+msgstr "Bloquear"
+
 msgid "Allow all"
 msgstr "Permitir todos"
 
