@@ -84,10 +84,17 @@ impl App {
                 .is_some_and(|name| name.to_string_lossy().eq_ignore_ascii_case(&app_id))
     }
 
-    /// Ticked by default when a parent turns the option on
+    /// Ticked by default when a parent turns the option on, or for a new
+    /// child account
     pub fn ticked_first(&self) -> bool {
         let has = |list: &[&str]| self.categories.iter().any(|c| list.contains(&c.as_str()));
         has(TICKED_FIRST) || !has(NOT_TICKED_FIRST)
+    }
+
+    /// A terminal: the commands typed in it run whatever the rules of the
+    /// applications (a parent is warned before ticking one)
+    pub fn is_terminal(&self) -> bool {
+        self.categories.iter().any(|c| c == "TerminalEmulator")
     }
 }
 

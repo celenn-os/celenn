@@ -69,6 +69,43 @@ pub(super) fn two_lines<'a>(first: impl Into<String>, caption: String) -> Elemen
         .into()
 }
 
+/// The rules a new child account gets, in a sentence
+fn starting_rules() -> String {
+    let rules = Rules::default();
+    tr("{weekdays} a day ({weekend} at the weekend), no computer from {start} to {end}, unsuitable websites blocked, only the usual applications. Everything can be changed afterwards.")
+        .replace("{weekdays}", &duration(u64::from(rules.weekdays) * 60))
+        .replace("{weekend}", &duration(u64::from(rules.weekend) * 60))
+        .replace("{start}", &parental_rules::clock(rules.bedtime_start))
+        .replace("{end}", &parental_rules::clock(rules.bedtime_end))
+}
+
+/// A warning in a row: the caption in the theme's warning color
+pub(super) fn warning_caption<'a>(caption: String) -> Element<'a, Message> {
+    text::caption(caption)
+        .wrapping(Wrapping::Word)
+        .class(theme::Text::Custom(|theme| {
+            cosmic::iced::widget::text::Style {
+                color: Some(theme.cosmic().warning_color().into()),
+                ..Default::default()
+            }
+        }))
+        .width(Length::Fill)
+        .into()
+}
+
+/// The warning symbol, in the theme's warning color
+pub(super) fn warning_icon<'a>() -> Element<'a, Message> {
+    style::symbol("dialog-warning-symbolic", 20)
+        .apply(widget::container)
+        .class(theme::Container::custom(|theme| {
+            cosmic::iced::widget::container::Style {
+                icon_color: Some(theme.cosmic().warning_color().into()),
+                ..Default::default()
+            }
+        }))
+        .into()
+}
+
 pub(super) fn avatar<'a>(account: &Account, size: u16) -> Element<'a, Message> {
     match &account.avatar {
         Some(handle) => widget::image(handle.clone())
@@ -473,6 +510,22 @@ impl App {
                     ])
                     .spacing(space_s),
                 )
+                .add_maybe((!self.allowed_terminals(rules).is_empty()).then(|| {
+                    settings::item_row(vec![
+                        warning_icon(),
+                        two_lines(
+                            tr("A terminal is allowed"),
+                            fill(
+                                tr("{} can run commands in it that the rules do not check."),
+                                &account.name,
+                            ),
+                        ),
+                        widget::button::standard(tr("Block it"))
+                            .on_press(Message::BlockTerminals)
+                            .into(),
+                    ])
+                    .spacing(space_s)
+                }))
                 .add(settings::item_row(vec![
                     style::dim_caption(tr("Downloaded programs (AppImages, executable files) and scripts do not run on this account."))
                         .wrapping(Wrapping::Word)
@@ -555,7 +608,20 @@ impl App {
                 section = section.add(
                     settings::item_row(vec![
                         widget::icon(icon).size(32).into(),
-                        two_lines(app.name.clone(), app.comment.clone()),
+                        // A terminal: its warning, ticked or not, instead
+                        // of its description
+                        if app.is_terminal() {
+                            widget::column::with_capacity(2)
+                                .spacing(2)
+                                .push(style::row_title(app.name.clone()))
+                                .push(warning_caption(
+                                    tr("Can run commands that the rules do not check.").to_owned(),
+                                ))
+                                .width(Length::Fill)
+                                .into()
+                        } else {
+                            two_lines(app.name.clone(), app.comment.clone())
+                        },
                         widget::checkbox(allowed)
                             .on_toggle(move |on| Message::Allow(id.clone(), on))
                             .into(),
@@ -795,7 +861,12 @@ impl App {
     pub(super) fn add(&self) -> Element<'_, Message> {
         let space_s = theme::spacing().space_s;
         let space_m = theme::spacing().space_m;
-        let ready = !self.name.trim().is_empty() && !self.password.is_empty() && !self.busy;
+        // Once the applications are read: the usual ones are ticked for the
+        // new account
+        let ready = !self.name.trim().is_empty()
+            && !self.password.is_empty()
+            && !self.busy
+            && self.apps.is_some();
         let create: Element<'_, Message> = if self.busy {
             widget::progress_bar::indeterminate_circular().into()
         } else {
@@ -825,7 +896,7 @@ impl App {
             }
             pictures = pictures.push(row);
         }
-        let content = widget::column::with_capacity(4)
+        let content = widget::column::with_capacity(5)
             .spacing(space_m)
             .push(
                 settings::section()
@@ -860,6 +931,12 @@ impl App {
                     .align_x(Alignment::Center)
                     .width(Length::Fill),
             )
+            // What the account gets, so that a parent is not surprised that
+            // an application does not open
+            .push(settings::section().add(settings::item_row(vec![two_lines(
+                tr("To start with"),
+                starting_rules(),
+            )])))
             .push(
                 widget::row::with_capacity(2)
                     .spacing(space_s)

@@ -49,7 +49,8 @@ pub struct Rules {
 }
 
 impl Default for Rules {
-    /// What a new child account gets
+    /// The limits a new child account gets, and those of a rules file that
+    /// cannot be read; see Rules::new_child for the applications
     fn default() -> Self {
         Rules {
             limit_enabled: true,
@@ -66,6 +67,18 @@ impl Default for Rules {
 }
 
 impl Rules {
+    /// What a new child account gets: the default limits, and only the
+    /// usual applications (see App::ticked_first). Without them (the list
+    /// of applications could not be read), every application, as before a
+    /// parent turns the option on.
+    pub fn new_child(usual_apps: BTreeSet<String>) -> Self {
+        Rules {
+            apps_enabled: !usual_apps.is_empty(),
+            allowed_apps: usual_apps,
+            ..Rules::default()
+        }
+    }
+
     /// No limits at all: an account without a rules file
     pub fn none() -> Self {
         Rules {
@@ -707,6 +720,15 @@ mod tests {
         // Far back (a clock that was wrong): the days start again
         assert!(usage.roll(&day("2026-11-01")));
         assert_eq!(usage.today.seconds, 0);
+    }
+
+    #[test]
+    fn new_child() {
+        let usual: BTreeSet<String> = ["org.mozilla.firefox".to_owned()].into();
+        let rules = Rules::new_child(usual.clone());
+        assert!(rules.apps_enabled && rules.allowed_apps == usual);
+        assert!(rules.limit_enabled && rules.bedtime_enabled && rules.web_filter);
+        assert!(!Rules::new_child(BTreeSet::new()).apps_enabled);
     }
 
     #[test]
