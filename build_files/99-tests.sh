@@ -788,6 +788,13 @@ done
 grep -q '<allow_active>auth_admin</allow_active>' /usr/share/polkit-1/actions/io.github.celenn_os.parental.policy
 systemctl is-enabled celenn-parental-controls.service
 command -v dnsmasq nft setfacl notify-send >/dev/null
+# Each child's web filter: "Only allowed sites" needs dnsmasq's nftset option
+dnsmasq --version | grep -qw nftset || { echo "dnsmasq has no nftset support"; exit 1; }
+# ... and SELinux lets it fill the sets (build_files/26-parental-controls.sh)
+semodule -l | grep -qx celenn_parental_dns \
+    || { echo "The SELinux module for the web filter's nftables sets is missing"; exit 1; }
+test -f /usr/lib/systemd/system/celenn-family-dns@.service
+test ! -e /usr/lib/systemd/system/celenn-family-dns.service
 for service in cosmic-greeter greetd; do
     grep -qE '^account +required +pam_celenn_parental\.so$' \
         "/etc/pam.d/${service}"

@@ -69,6 +69,38 @@ pub(super) fn two_lines<'a>(first: impl Into<String>, caption: String) -> Elemen
         .into()
 }
 
+/// What a child's blocked sites are: "Social networks and 2 other sites"
+fn blocked_caption(rules: &Rules) -> String {
+    let count = rules.blocked_sites.len();
+    match (rules.block_social, count) {
+        (true, 0) => tr("Social networks").to_owned(),
+        (true, 1) => tr("Social networks and one other site").to_owned(),
+        (true, _) => fill(tr("Social networks and {} other sites"), &count.to_string()),
+        (false, 0) => tr("None").to_owned(),
+        (false, 1) => tr("One site").to_owned(),
+        (false, _) => fill(tr("{} sites"), &count.to_string()),
+    }
+}
+
+/// What a child's allowed sites are: the only ones it can open with "Only
+/// allowed sites", else those that open even if the filter blocks them
+fn allowed_caption(rules: &Rules, name: &str) -> String {
+    let count = rules.allowed_sites.len();
+    match (rules.only_allowed, count) {
+        (true, 0) => fill(tr("None: {} cannot open any site"), name),
+        (true, 1) => fill(tr("The only site {} can open"), name),
+        (true, _) => tr("The only sites {name} can open: {count}")
+            .replace("{name}", name)
+            .replace("{count}", &count.to_string()),
+        (false, 0) => tr("None").to_owned(),
+        (false, 1) => tr("One site, even if the filter blocks it").to_owned(),
+        (false, _) => fill(
+            tr("{} sites, even if the filter blocks them"),
+            &count.to_string(),
+        ),
+    }
+}
+
 /// The rules a new child account gets, in a sentence
 fn starting_rules() -> String {
     let rules = Rules::default();
@@ -441,7 +473,43 @@ impl App {
                 toggle(rules.web_filter, |r, v| r.web_filter = v).into(),
             ])
             .spacing(space_s),
+        )
+        .add(
+            settings::item_row(vec![
+                two_lines(
+                    tr("Only allowed sites"),
+                    fill(
+                        tr("For the youngest: {} only opens the sites of your list. Online games, video calls and VPNs do not work."),
+                        &account.name,
+                    ),
+                ),
+                toggle(rules.only_allowed, |r, v| r.only_allowed = v).into(),
+            ])
+            .spacing(space_s),
         );
+        // The lists, each on a page of its own; with "Only allowed sites",
+        // everything else is blocked
+        let modify = |list: SiteList| {
+            widget::button::standard(tr("Modify…"))
+                .on_press(Message::OpenSites(account.user.clone(), list))
+                .into()
+        };
+        let chosen = settings::section()
+            .title(tr("Chosen sites"))
+            .add_maybe((!rules.only_allowed).then(|| {
+                settings::item_row(vec![
+                    two_lines(tr("Blocked sites"), blocked_caption(&rules)),
+                    modify(SiteList::Blocked),
+                ])
+                .spacing(space_s)
+            }))
+            .add(
+                settings::item_row(vec![
+                    two_lines(tr("Allowed sites"), allowed_caption(&rules, &account.name)),
+                    modify(SiteList::Allowed),
+                ])
+                .spacing(space_s),
+            );
 
         // One tab at a time, so that the page fits without scrolling
         let tabs = widget::segmented_control::horizontal(&self.tabs)
@@ -451,7 +519,7 @@ impl App {
         content = match self.tabs.active_data::<Tab>().copied().unwrap_or(Tab::Time) {
             Tab::Time => content.push(screen).push(bedtime),
             Tab::Apps => content.push(self.apps_section(account, &rules)),
-            Tab::Internet => content.push(internet),
+            Tab::Internet => content.push(internet).push(chosen),
             Tab::Week => content.push(self.week(account, &rules)),
         };
         let (caption, _) = today(account);
@@ -641,6 +709,145 @@ impl App {
             .width(Length::Fill),
         );
         frame(avatar(account, 52), title, None, content.into())
+    }
+
+    /// A child's list of sites: blocked (with the social networks) or
+    /// allowed (with the sites refused lately, for "Only allowed sites")
+    pub(super) fn sites_page(&self, user: &str, list: SiteList) -> Element<'_, Message> {
+        let space_s = theme::spacing().space_s;
+        let space_m = theme::spacing().space_m;
+        let Some(account) = self.account(user) else {
+            return frame(
+                app_icon(),
+                user.to_owned(),
+                None,
+                widget::column::with_capacity(0).into(),
+            );
+        };
+        let rules = account.rules.clone().unwrap_or_else(Rules::none);
+        let blocked = list == SiteList::Blocked;
+        let (title, example, sites) = if blocked {
+            (
+                tr("Sites blocked for {}"),
+                tr("Add a site, for example games.com"),
+                &rules.blocked_sites,
+            )
+        } else {
+            (
+                tr("Sites allowed for {}"),
+                tr("Add a site, for example vikidia.org"),
+                &rules.allowed_sites,
+            )
+        };
+        let mut adding = widget::column::with_capacity(2).spacing(space_s).push(
+            widget::row::with_capacity(2)
+                .spacing(space_s)
+                .align_y(Alignment::Center)
+                .push(
+                    widget::text_input(example, &self.site)
+                        .on_input(Message::SiteInput)
+                        .on_submit(|_| Message::AddSite)
+                        .width(Length::Fill),
+                )
+                .push(
+                    widget::button::suggested(tr("Add"))
+                        .on_press_maybe((!self.site.trim().is_empty()).then_some(Message::AddSite)),
+                ),
+        );
+        if self.site_invalid {
+            adding = adding.push(warning_caption(
+                tr("This is not the address of a website.").to_owned(),
+            ));
+        }
+        let mut content = widget::column::with_capacity(5)
+            .spacing(space_m)
+            .push(settings::section().add(settings::item_row(vec![adding.into()])));
+        if blocked {
+            content = content.push(
+                settings::section().title(tr("Ready to use")).add(
+                    settings::item_row(vec![
+                        two_lines(
+                            tr("Social networks"),
+                            tr("TikTok, Instagram, Snapchat, Facebook, X, Discord, Reddit and others, websites and applications").to_owned(),
+                        ),
+                        widget::checkbox(rules.block_social)
+                            .on_toggle(Message::BlockSocial)
+                            .into(),
+                    ])
+                    .spacing(space_s),
+                ),
+            );
+        }
+        let mut yours = settings::section().title(tr("Your sites"));
+        if sites.is_empty() {
+            yours = yours.add(settings::item_row(vec![
+                style::dim_caption(tr("No site yet.")).into(),
+            ]));
+        }
+        for site in sites {
+            yours = yours.add(
+                settings::item_row(vec![
+                    text::body(site.clone())
+                        .wrapping(Wrapping::WordOrGlyph)
+                        .width(Length::Fill)
+                        .into(),
+                    widget::button::icon(widget::icon::from_name("window-close-symbolic"))
+                        .tooltip(tr("Remove from the list"))
+                        .name(fill(tr("Remove {}"), site))
+                        .on_press(Message::RemoveSite(site.clone()))
+                        .into(),
+                ])
+                .align_y(Alignment::Center)
+                .spacing(space_s),
+            );
+        }
+        content = content.push(yours);
+        // "Only allowed sites": the sites refused lately, to allow one at once
+        let refused: Vec<&(String, String)> = self
+            .refused
+            .iter()
+            .filter(|(site, _)| !rules.allowed_sites.contains(site))
+            .collect();
+        if !blocked && rules.only_allowed && !refused.is_empty() {
+            let mut section = settings::section().title(tr("Recently blocked"));
+            for (site, when) in refused {
+                section = section.add(
+                    settings::item_row(vec![
+                        text::body(site.clone())
+                            .wrapping(Wrapping::WordOrGlyph)
+                            .width(Length::Fill)
+                            .into(),
+                        style::dim_caption(when.clone()).into(),
+                        widget::button::text(tr("Allow"))
+                            .on_press(Message::AllowRefused(site.clone()))
+                            .into(),
+                    ])
+                    .align_y(Alignment::Center)
+                    .spacing(space_s),
+                );
+            }
+            content = content.push(section);
+        }
+        let note = match (blocked, rules.only_allowed) {
+            (true, _) => tr(
+                "A site is blocked with all its addresses: youtube.com also blocks m.youtube.com.",
+            ),
+            (false, false) => tr("These sites open even if the filter blocks them."),
+            (false, true) => tr(
+                "Only these sites open, with the fonts and libraries many sites load from elsewhere.",
+            ),
+        };
+        content = content.push(
+            text::caption(note)
+                .align_x(Alignment::Center)
+                .width(Length::Fill),
+        );
+        frame(
+            avatar(account, 52),
+            fill(title, &account.name),
+            None,
+            content.into(),
+        )
     }
 
     /// The screen time of the last seven days, as bars (always seven: a

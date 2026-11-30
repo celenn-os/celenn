@@ -8,13 +8,18 @@
 //       {"limit": {"enabled": true, "weekdays": 120, "weekend": 180},
 //        "bedtime": {"enabled": true, "start": 1230, "end": 420},
 //        "web_filter": true,
-//        "apps": {"enabled": false, "allowed": ["org.mozilla.firefox"]}}
+//        "apps": {"enabled": false, "allowed": ["org.mozilla.firefox"]},
+//        "sites": {"blocked": ["roblox.com"], "allowed": ["vikidia.org"],
+//                  "social": true, "only_allowed": false}}
 //       (minutes a day; start and end in minutes after midnight; apps:
-//       only the applications allowed can be used, see parental_apps.rs)
+//       only the applications allowed can be used, see parental_apps.rs;
+//       sites: see parental_sites.rs)
 //   /var/lib/celenn/parental-controls/<user>.json  the time used, kept
 //       by the service: today's, and the days before for the weekly chart
 //   /var/lib/celenn/parental-controls/<user>.extra more time granted
 //       by a parent: one "<unix time> <minutes>" line per grant
+//   /var/lib/celenn/parental-controls/<user>.refused the sites refused
+//       lately with "Only allowed sites" (readable by the parents only)
 //
 // An account without a rules file has no limits.
 
@@ -46,6 +51,14 @@ pub struct Rules {
     pub apps_enabled: bool,
     /// Launcher ids (see parental_apps.rs)
     pub allowed_apps: BTreeSet<String>,
+    /// Sites (see parental_sites::site): blocked, and allowed (even if the
+    /// family filter blocks them; the only ones with only_allowed)
+    pub blocked_sites: BTreeSet<String>,
+    pub allowed_sites: BTreeSet<String>,
+    /// The social networks blocked (parental_sites::SOCIAL)
+    pub block_social: bool,
+    /// Only the allowed sites can be reached
+    pub only_allowed: bool,
 }
 
 impl Default for Rules {
@@ -62,6 +75,10 @@ impl Default for Rules {
             web_filter: true,
             apps_enabled: false,
             allowed_apps: BTreeSet::new(),
+            blocked_sites: BTreeSet::new(),
+            allowed_sites: BTreeSet::new(),
+            block_social: false,
+            only_allowed: false,
         }
     }
 }
@@ -118,6 +135,10 @@ impl Rules {
                         .collect()
                 })
                 .unwrap_or_default(),
+            blocked_sites: sites(&value["sites"]["blocked"]),
+            allowed_sites: sites(&value["sites"]["allowed"]),
+            block_social: value["sites"]["social"].as_bool().unwrap_or(false),
+            only_allowed: value["sites"]["only_allowed"].as_bool().unwrap_or(false),
         })
     }
 
@@ -127,8 +148,20 @@ impl Rules {
             "bedtime": {"enabled": self.bedtime_enabled, "start": self.bedtime_start, "end": self.bedtime_end},
             "web_filter": self.web_filter,
             "apps": {"enabled": self.apps_enabled, "allowed": self.allowed_apps},
+            "sites": {
+                "blocked": self.blocked_sites,
+                "allowed": self.allowed_sites,
+                "social": self.block_social,
+                "only_allowed": self.only_allowed,
+            },
         })
         .to_string()
+    }
+
+    /// Whether the account's DNS goes through a filter of its own
+    /// (parental_sites.rs)
+    pub fn filters_web(&self) -> bool {
+        self.web_filter || self.only_allowed || self.block_social || !self.blocked_sites.is_empty()
     }
 
     /// The rules of an account, if it has any
@@ -176,6 +209,20 @@ pub fn valid_user(user: &str) -> bool {
         .is_some_and(|c| c.is_ascii_lowercase() || c == '_')
         && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
         && user.len() <= 32
+}
+
+/// A list of sites: only names as parental_sites::site writes them (the
+/// filter's options are made of them), at most MAX_SITES
+fn sites(value: &Value) -> BTreeSet<String> {
+    value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter(|name| crate::parental_sites::site(name).as_deref() == Some(*name))
+        .take(crate::parental_sites::MAX_SITES)
+        .map(str::to_owned)
+        .collect()
 }
 
 pub fn config_path(user: &str) -> PathBuf {
