@@ -1495,6 +1495,54 @@ name_checks() {
 }
 
 PARENTAL_CHILD=lea
+# A child's session that only says it is locked (logind's LockedHint, which
+# the session's owner can set: busctl ... SetLockedHint) is locked for real by
+# the service, and its time still counts while its lock screen does not run
+# (stopped). Part of parental_checks (problem), with the test user as a
+# child on screen; leaves its session unlocked.
+fake_lock_checks() {
+    local session object used before
+    session="$(vm "loginctl show-user ${DEMO_USER} -p Display --value")" || session=""
+    [[ -n "${session}" ]] || { problem "the test user has no graphical session"; return; }
+    object="$(vm "busctl call org.freedesktop.login1 /org/freedesktop/login1 \
+        org.freedesktop.login1.Manager GetSession s ${session}" | awk '{print $2}' | tr -d '"')" || object=""
+    hint() { # true|false: the LockedHint, set by the test user's own program
+        vm "runuser -u ${DEMO_USER} -- busctl call org.freedesktop.login1 ${object} \
+            org.freedesktop.login1.Session SetLockedHint b $1"
+    }
+    used() {
+        vm '/usr/libexec/celenn-parental-daemon status' 2>/dev/null \
+            | sed -n "s/^${DEMO_USER}: used \([0-9]*\)s.*/\1/p"
+    }
+    unlocked() {
+        vm "loginctl unlock-session ${session}" || true
+        wait_for 20 "loginctl show-session ${session} -p LockedHint --value | grep -qx no" \
+            || problem "the test user's session stays locked"
+    }
+    hint true || { problem "the test user could not set its session's LockedHint"; return; }
+    if wait_for 40 "journalctl -b --no-pager -u celenn-parental-controls.service \
+            -g '${DEMO_USER}: session ${session} says it is locked: locking it'"; then
+        sleep 5
+        screenshot "${SHOTS}/09-parental-fake-lock"
+    else
+        problem "the service did not lock a session that said it was locked"
+    fi
+    unlocked
+    # The lock screen stopped: the session says it is locked, the time counts
+    vm "pkill -STOP -u ${DEMO_USER} -x cosmic-greeter" \
+        || problem "no lock screen runs in the test user's session"
+    hint true || problem "the test user could not set its session's LockedHint again"
+    before="$(used)" || before=""
+    sleep 35
+    used="$(used)" || used=""
+    echo "Screen time with a LockedHint and a stopped lock screen: ${before:-?} s, then ${used:-?} s"
+    ((${used:-0} >= ${before:-0} + 15)) \
+        || problem "the time stops counting when the session only says it is locked (${before:-?} s, then ${used:-?} s)"
+    vm "pkill -CONT -u ${DEMO_USER} -x cosmic-greeter" || true
+    sleep 5
+    unlocked
+}
+
 parental_checks() {
     local parental_failed=0 rules state day json
     problem() { echo "::error::Parental controls: $*"; parental_failed=1; }
@@ -1649,6 +1697,9 @@ except OSError as error:
     state="$(vm '/usr/libexec/celenn-parental-daemon status' 2>&1)" || true
     echo "${state}"
     grep -q "^${DEMO_USER}: .*blocked no" <<<"${state}" || problem "the test user is blocked too early"
+    fake_lock_checks
+    # (back to the time used before them, for the more time window)
+    set_used 320
 
     # The more time window, and more time given (as a parent would)
     if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
