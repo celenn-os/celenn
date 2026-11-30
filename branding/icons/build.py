@@ -14,7 +14,8 @@
   and system-software-update, which the first steps tour shows, and the
   tour's commands and tiling pages get icons in the same style. The apps
   Celenn OS offers that Tela has no icon for get one too (OFFERED), so that
-  the App Library and the app lists all look alike.
+  the App Library and the app lists all look alike. Celenn OS Tools, the way
+  into everything Celenn OS adds, wears the logo mark.
 - actions: the symbolic icons of the suspend and restart buttons in the
   panel's power menu (Tela has none for restart, and its suspend icon is
   hard to read). They follow the style of Tela's shutdown icon, which stays.
@@ -399,9 +400,9 @@ def circle_arrow(r, start, end, opacity=None, head=6.2, width=5):
 # the lower one translucent
 UPDATE = tela_app(circle_arrow(13.5, 165, 40) + circle_arrow(13.5, 345, 220, ".45"))
 
-# Celenn OS Tools (the ujust commands as buttons): a wrench, with a
-# screwdriver behind it in translucent white
-TOOLS = tela_app(
+# A wrench, with a screwdriver behind it in translucent white: the
+# Maintenance page of Celenn OS Tools
+WRENCH = (
     '<g transform="translate(32 32) rotate(45)">'
     '<rect x="-2.6" y="-17" width="5.2" height="14" rx="1.2" fill="#fff" opacity=".45"/>'
     '<rect x="-4.2" y="-3" width="8.4" height="20" rx="4.2" fill="#fff" opacity=".45"/></g>'
@@ -411,6 +412,9 @@ TOOLS = tela_app(
     '<circle cx="0" cy="-12" r="8.6" fill="#fff"/>'
     '<rect x="-3.4" y="-8" width="6.8" height="25" rx="3.4" fill="#fff"/></g></g>'
 )
+# Celenn OS Tools, the way into everything Celenn OS adds (first in the
+# dock): the logo mark, as big as the disks of the other app icons
+TOOLS = svg(f'<g transform="translate(32 32) scale({27 / mark.R:.4f})">{mark.svg()}</g>')
 
 # The first steps tour's commands page: a prompt in a terminal window
 COMMANDS = tela_app(
@@ -504,8 +508,8 @@ TOOLS_SYMBOLIC = {
     # Two circling arrows (UPDATE)
     "updates": tools_symbolic(circle_arrow(13.5, 165, 40, width=4.6, head=6.6)
                               + circle_arrow(13.5, 345, 220, ".45", width=4.6, head=6.6)),
-    # The wrench and screwdriver (TOOLS)
-    "maintenance": tools_symbolic(TOOLS.split('url(#disk-fill)"/>', 1)[1].rsplit("</svg>", 1)[0]),
+    # The wrench and screwdriver
+    "maintenance": tools_symbolic(WRENCH),
     # A screen on its stand (TOUR_COMPUTER), the screen hollow
     "computer": tools_symbolic(
         '<path fill-rule="evenodd" d="M17.5 16h29a3.5 3.5 0 0 1 3.5 3.5v20a3.5 3.5 0 0 1-3.5 3.5h-29'
