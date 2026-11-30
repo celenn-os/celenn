@@ -262,10 +262,10 @@ BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:stable sha256:previous true
 
 # --- celenn-parental-helper -------------------------------------------------
 export UID_bob=1001 UID_admin=1000 GROUPS_admin=wheel UID_daemon=2
-rules='{"limit":{"enabled":true,"weekdays":5000,"weekend":-3.5},"bedtime":{"enabled":false,"start":1260,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox","a;b","../x",3,"org.mozilla.firefox"]},"sites":{"blocked":["roblox.com","Bad.com","a.com --server=1.2.3.4","x","-a.com",3],"allowed":["vikidia.org"],"social":true},"extra":"x"}'
+rules='{"limit":{"enabled":true,"weekdays":5000,"weekend":-3.5},"bedtime":{"enabled":false,"start":1260,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox","a;b","../x",3,"org.mozilla.firefox"]},"sites":{"blocked":["roblox.com","Bad.com","a.com --server=1.2.3.4","x","-a.com",3],"exceptions":["vikidia.org","a b.com"],"allowed":["lumni.fr"],"social":true},"extra":"x"}'
 printf '%s\n' "${rules}" > "${T}/input"
 INPUT="${T}/input" run celenn-parental-helper set bob
-want='{"limit":{"enabled":true,"weekdays":1440,"weekend":0},"bedtime":{"enabled":false,"start":1260,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox"]},"sites":{"blocked":["roblox.com"],"allowed":["vikidia.org"],"social":true,"only_allowed":false}}'
+want='{"limit":{"enabled":true,"weekdays":1440,"weekend":0},"bedtime":{"enabled":false,"start":1260,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox"]},"sites":{"blocked":["roblox.com"],"exceptions":["vikidia.org"],"allowed":["lumni.fr"],"social":true,"only_allowed":false}}'
 { [[ "${status}" == 0 && "$(cat "${T}/rules/bob.json")" == "${want}" ]] \
     && logged "usermod -aG celenn-children bob" && logged "systemctl start celenn-parental-controls.service"; } \
     && ok || fail "set bob: ${output} $(cat "${T}/rules/bob.json" 2>/dev/null)"

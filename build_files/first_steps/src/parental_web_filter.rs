@@ -211,22 +211,27 @@ impl Applied {
             return;
         }
         if changed {
-            println!(
-                "{user}: web filter {}, {} site(s) blocked{}, {} allowed{}",
-                if rules.web_filter { "on" } else { "off" },
-                rules.blocked_sites.len(),
-                if rules.block_social {
-                    " and social networks"
-                } else {
-                    ""
-                },
-                rules.allowed_sites.len(),
-                if rules.only_allowed {
-                    ", only those"
-                } else {
-                    ""
-                },
-            );
+            // The lists that count: the allowed sites with "Only allowed
+            // sites", else the blocked ones and the filter's exceptions
+            if rules.only_allowed {
+                println!(
+                    "{user}: web filter {}, only {} allowed site(s)",
+                    if rules.web_filter { "on" } else { "off" },
+                    rules.allowed_sites.len(),
+                );
+            } else {
+                println!(
+                    "{user}: web filter {}, {} site(s) blocked{}, {} exception(s) to the filter",
+                    if rules.web_filter { "on" } else { "off" },
+                    rules.blocked_sites.len(),
+                    if rules.block_social {
+                        " and social networks"
+                    } else {
+                        ""
+                    },
+                    rules.exception_sites.len(),
+                );
+            }
         }
         let env = Path::new(FILTER_DIR).join(format!("{uid}.env"));
         if let Err(error) = write_file(&env, &format!("DNSMASQ_ARGS={args}\n")) {

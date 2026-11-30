@@ -133,10 +133,13 @@ pub(super) const TEXTS: &[&str] = &[
     "None: {} cannot open any site",
     "The only site {} can open",
     "The only sites {name} can open: {count}",
+    "Filter exceptions",
+    "None. For a site the filter blocks by mistake.",
     "One site, even if the filter blocks it",
     "{} sites, even if the filter blocks them",
     // A child's list of sites
     "Sites blocked for {}",
+    "Filter exceptions for {}",
     "Sites allowed for {}",
     "Add a site, for example games.com",
     "Add a site, for example vikidia.org",

@@ -1654,9 +1654,11 @@ sites_checks() {
         echo "$3 ($1) for the child: ${answer}"
         [[ "${answer}" == "$2" ]]
     }
-    if set_sites '{"blocked":["example.org"],"social":true}' '/example.org/'; then
+    if set_sites '{"blocked":["example.org"],"exceptions":["example.net"],"social":true}' '/example.org/'; then
         resolves example.org noname "A blocked site" || problem "a blocked site is not blocked"
         resolves www.tiktok.com noname "A social network" || problem "the social networks are not blocked"
+        vm "grep -qF -- '--server=/example.net/' ${env}" \
+            || problem "an exception to the family filter still goes through it"
     fi
     if set_sites '{"allowed":["example.com"],"only_allowed":true}' '--address=/#/'; then
         resolves example.net noname "A site not allowed" || problem "a site not allowed answers with Only allowed sites"
