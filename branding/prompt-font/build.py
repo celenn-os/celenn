@@ -196,6 +196,7 @@ def logo_cells():
             x0, y0 = col * PX_W, row * LINE_PX
             x1, y1 = x0 + PX_W, y0 + LINE_PX
             inside = [area(clip(band, x0, y0, x1, y1)) for band in bands]
+            assert sorted(inside)[-2] == 0, f"cell {row} {col} holds two bands"
             band = max(range(len(bands)), key=inside.__getitem__)
             if inside[band] < 0.01:  # square pixels
                 cells.append(None)

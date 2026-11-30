@@ -14,7 +14,11 @@ import math
 R = 46.0
 # The two gaps: centre (x, y) and radius of the circle each one follows
 GAPS = (((0.0, 112.0), 122.0), ((0.0, 146.0), 122.0))
-GAP = 5.0          # gap width in the full-color mark
+# Gap widths (upper, lower) in the full-color mark. The upper gap borders the
+# palest blue, which spreads into the dark gap and makes it look thinner
+# than the lower one (irradiation): it is drawn a little wider, so both look
+# alike.
+GAP = (5.5, 4.9)
 GAP_SMALL = 9.0    # in one-color marks, which have nothing else to split the bands
 TILT = -12.0       # degrees, the right side up
 # Top (lightest) to bottom
@@ -37,10 +41,13 @@ def _intersections(c1, r1, c2, r2):
 
 def bands(gap=GAP):
     """The three bands, top to bottom, each a closed list of arcs
-    (centre, radius, start, end), drawn clockwise on screen (y down)."""
+    (centre, radius, start, end, clockwise), drawn clockwise on screen
+    (y down). gap is the width of both gaps, or of the upper and the lower
+    one."""
     disc = ((0.0, 0.0), R)
     (a, ra), (b, rb) = GAPS
-    a_out, a_in, b_out, b_in = ra + gap / 2, ra - gap / 2, rb + gap / 2, rb - gap / 2
+    upper, lower = gap if isinstance(gap, tuple) else (gap, gap)
+    a_out, a_in, b_out, b_in = ra + upper / 2, ra - upper / 2, rb + lower / 2, rb - lower / 2
     top_l, top_r = _intersections(*disc, a, a_out)
     mid_al, mid_ar = _intersections(*disc, a, a_in)
     mid_bl, mid_br = _intersections(*disc, b, b_out)
