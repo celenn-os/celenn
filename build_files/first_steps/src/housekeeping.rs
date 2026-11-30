@@ -64,7 +64,8 @@ fn setting(off: &str) -> bool {
     !config(off).exists()
 }
 
-fn set_setting(off: &str, on: bool) {
+/// (the error: the file and why, for the card that tells it did not work)
+fn set_setting(off: &str, on: bool) -> Result<(), String> {
     let path = config(off);
     let result = if on {
         match fs::remove_file(&path) {
@@ -76,25 +77,27 @@ fn set_setting(off: &str, on: bool) {
             .map_or(Ok(()), fs::create_dir_all)
             .and_then(|()| fs::write(&path, ""))
     };
-    if let Err(error) = result {
-        eprintln!("{}: {error}", path.display());
-    }
+    result.map_err(|error| {
+        let error = format!("{}: {error}", path.display());
+        eprintln!("{error}");
+        error
+    })
 }
 
 pub fn trash_auto() -> bool {
     setting("keep-trash")
 }
 
-pub fn set_trash_auto(on: bool) {
-    set_setting("keep-trash", on);
+pub fn set_trash_auto(on: bool) -> Result<(), String> {
+    set_setting("keep-trash", on)
 }
 
 pub fn disk_warning() -> bool {
     setting("no-disk-warning")
 }
 
-pub fn set_disk_warning(on: bool) {
-    set_setting("no-disk-warning", on);
+pub fn set_disk_warning(on: bool) -> Result<(), String> {
+    set_setting("no-disk-warning", on)
 }
 
 /// Size of a file, or of a folder and everything in it (links not followed)

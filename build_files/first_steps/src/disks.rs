@@ -35,6 +35,7 @@ const NOT_DATA: &[&str] = &[
 
 pub const TEXTS: &[&str] = &[
     "Other disks",
+    "Open {} at startup",
     "No other disk in this computer.",
     "{} opens at every startup.",
     "{} open at every startup.",

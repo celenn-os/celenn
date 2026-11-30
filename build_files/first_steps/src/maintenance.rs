@@ -15,8 +15,8 @@
 //     installed them.
 //   - Firmware updates: opens GNOME Firmware.
 
-use crate::common::{ToastAsk, dim_caption, fill, label, row_title, spawn, state_icon, two_lines};
-use crate::failure::{self, Card, CardAction, CardMessage, Outcome};
+use crate::common::{ToastAsk, dim_caption, fill, label, row_title, state_icon, two_lines};
+use crate::failure::{self, Failed, Outcome};
 use crate::housekeeping;
 use crate::i18n::tr;
 use crate::units::size;
@@ -103,8 +103,10 @@ pub enum Message {
     /// End of a background command (None: the password prompt was
     /// dismissed)
     Done(Busy, Outcome),
-    Card(CardMessage),
+    /// An app of a button (its Flatpak id)
     Open(&'static str),
+    /// It did not start
+    Failed(Box<Failed<Message>>),
     /// A toast for the window to show (tools.rs)
     Toast(ToastAsk<Message>),
 }
@@ -114,8 +116,9 @@ pub struct Page {
     busy: Option<Busy>,
     /// Free space before cleaning up, to tell how much it freed
     free_before: Option<u64>,
-    /// What did not work, until closed or done again
-    card: Option<Card<Busy>>,
+    /// What did not work, until the window takes it for its dialog
+    /// (tools.rs)
+    failed: Option<Failed<Message>>,
 }
 
 /// The parts of the page, each in its own tool (tools.rs): disk space and
@@ -209,14 +212,14 @@ impl Page {
             busy: None,
             free_before: None,
             // A failure as the screenshot test shows it
-            card: crate::common::preview("failure").then(|| {
-                Card::new(
+            failed: crate::common::preview("failure").then(|| {
+                Failed::new(
                     tr("Clean up"),
                     failure::Failure {
                         cause: failure::Cause::Offline,
                         details: "error: Could not resolve hostname\nExit status: 1".to_owned(),
                     },
-                    Busy::Cleaning,
+                    Message::CleanUp,
                 )
             }),
         };
@@ -231,7 +234,6 @@ impl Page {
         match message {
             Message::State(state) => self.state = Some(state),
             Message::CleanUp => {
-                self.card = None;
                 self.busy = Some(Busy::Cleaning);
                 self.free_before = disk().map(|disk| disk.free);
                 return Task::perform(failure::run(CLEAN, Vec::new(), None), |result| {
@@ -242,7 +244,6 @@ impl Page {
                 let Some(state) = &self.state else {
                     return Task::none();
                 };
-                self.card = None;
                 self.busy = Some(Busy::Reinstalling);
                 let mut args: Vec<String> =
                     ["install", "--system", "--noninteractive", "-y", "flathub"]
@@ -254,7 +255,6 @@ impl Page {
                 });
             }
             Message::EmptyTrash => {
-                self.card = None;
                 self.busy = Some(Busy::Emptying);
                 let args = vec!["trash".to_owned(), "--empty".to_owned()];
                 return Task::perform(failure::run("gio", args, None), |result| {
@@ -262,13 +262,25 @@ impl Page {
                 });
             }
             Message::TrashAuto(on) => {
-                housekeeping::set_trash_auto(on);
+                if let Err(error) = housekeeping::set_trash_auto(on) {
+                    self.failed = Some(Failed::new(
+                        tr("Delete files that stayed in the trash for more than 30 days"),
+                        failure::local(&error),
+                        Message::TrashAuto(on),
+                    ));
+                }
                 if let Some(state) = &mut self.state {
                     state.trash_auto = housekeeping::trash_auto();
                 }
             }
             Message::DiskWarning(on) => {
-                housekeeping::set_disk_warning(on);
+                if let Err(error) = housekeeping::set_disk_warning(on) {
+                    self.failed = Some(Failed::new(
+                        tr("Warn when the disk is almost full"),
+                        failure::local(&error),
+                        Message::DiskWarning(on),
+                    ));
+                }
                 if let Some(state) = &mut self.state {
                     state.disk_warning = housekeeping::disk_warning();
                 }
@@ -278,12 +290,12 @@ impl Page {
                 let toast = match (busy, result) {
                     (_, None) => Task::none(),
                     (_, Some(Err(failure))) => {
-                        let title = match busy {
-                            Busy::Cleaning => tr("Clean up"),
-                            Busy::Reinstalling => tr("Reinstall"),
-                            Busy::Emptying => tr("Empty"),
+                        let (title, retry) = match busy {
+                            Busy::Cleaning => (tr("Clean up"), Message::CleanUp),
+                            Busy::Reinstalling => (tr("Reinstall"), Message::Reinstall),
+                            Busy::Emptying => (tr("Empty"), Message::EmptyTrash),
                         };
-                        self.card = Some(Card::new(title, failure, busy));
+                        self.failed = Some(Failed::new(title, failure, retry));
                         Task::none()
                     }
                     (Busy::Cleaning, Some(Ok(()))) => {
@@ -307,28 +319,30 @@ impl Page {
                 };
                 return Task::batch([toast, refresh()]);
             }
-            Message::Card(message) => {
-                let Some(card) = &mut self.card else {
-                    return Task::none();
+            Message::Open(app) => {
+                let title = if app == FIRMWARE {
+                    crate::common::open_title(tr("Firmware updates"))
+                } else {
+                    tr("See what takes space").to_owned()
                 };
-                match card.update(message) {
-                    CardAction::None => {}
-                    CardAction::Close => self.card = None,
-                    CardAction::Retry(busy) => {
-                        self.card = None;
-                        return self.update(match busy {
-                            Busy::Cleaning => Message::CleanUp,
-                            Busy::Reinstalling => Message::Reinstall,
-                            Busy::Emptying => Message::EmptyTrash,
-                        });
-                    }
-                }
+                return failure::launch(
+                    "flatpak",
+                    &["run", app],
+                    title,
+                    Message::Open(app),
+                    Message::Failed,
+                );
             }
-            Message::Open(app) => spawn("flatpak", &["run", app]),
+            Message::Failed(failed) => self.failed = Some(*failed),
             // The window shows it (tools.rs)
             Message::Toast(_) => {}
         }
         Task::none()
+    }
+
+    /// What did not work, for the window's dialog (tools.rs)
+    pub fn take_failed(&mut self) -> Option<Failed<Message>> {
+        self.failed.take()
     }
 
     /// Whether its state was read (the toolbox's line waits for it)
@@ -352,24 +366,9 @@ impl Page {
             space_xxs, space_s, ..
         } = theme::spacing();
         let idle = self.busy.is_none();
-        let mut content = widget::column::with_capacity(6)
+        let content = widget::column::with_capacity(6)
             .spacing(space_s)
             .align_x(Alignment::Center);
-        // What did not work, in the part it belongs to
-        let card_part = |busy: Busy| {
-            if busy == Busy::Reinstalling {
-                Part::Repair
-            } else {
-                Part::Space
-            }
-        };
-        if let Some(card) = self
-            .card
-            .as_ref()
-            .filter(|card| card_part(card.job) == part)
-        {
-            content = content.push(card.view(Message::Card));
-        }
         let Some(state) = &self.state else {
             return content.into();
         };
@@ -426,12 +425,7 @@ impl Page {
                 .on_press_maybe(idle.then_some(Message::CleanUp))
                 .into()
         };
-        // The error card above stands for the change that did not work
-        // (its Try again does it again): its row makes room for it, so that
-        // the page still fits without scrolling
-        let failed = self.card.as_ref().map(|card| card.job);
-        if failed != Some(Busy::Cleaning) {
-            disk = disk.add(
+        disk = disk.add(
             settings::item_row(vec![
                 state_icon("edit-clear-all-symbolic", false),
                 label(
@@ -441,8 +435,7 @@ impl Page {
                 clean,
             ])
             .spacing(space_s),
-            );
-        }
+        );
 
         // Trash
         let trash_caption = if state.trash == 0 {
@@ -470,48 +463,38 @@ impl Page {
                     .into(),
             );
         }
-        if failed != Some(Busy::Emptying) {
-            disk = disk.add(settings::item_row(trash_row).spacing(space_s));
-        }
-        content = content.push(disk);
+        disk = disk.add(settings::item_row(trash_row).spacing(space_s));
 
-        // What happens by itself (housekeeping.rs): set aside while an
-        // error card is shown, so that the page still fits without
-        // scrolling (it comes back when the card closes)
-        if failed.is_none() {
-            content = content.push(
-                settings::section()
-                    .title(tr("Automatically"))
-                    .add(
-                        settings::item_row(vec![
-                            label(
-                                tr("Delete files that stayed in the trash for more than 30 days"),
-                                tr("Like on Windows and the Mac. Newer ones can still be put back.")
-                                    .to_owned(),
-                            ),
-                            widget::toggler(state.trash_auto)
-                                .on_toggle(Message::TrashAuto)
-                                .into(),
-                        ])
-                        .spacing(space_s),
-                    )
-                    .add(
-                        settings::item_row(vec![
-                            label(
-                                tr("Warn when the disk is almost full"),
-                                tr("A notification when less than 10 % is free (20 GB at most).")
-                                    .to_owned(),
-                            ),
-                            widget::toggler(state.disk_warning)
-                                .on_toggle(Message::DiskWarning)
-                                .into(),
-                        ])
-                        .spacing(space_s),
+        // What happens by itself (housekeeping.rs)
+        let automatic = settings::section()
+            .title(tr("Automatically"))
+            .add(
+                settings::item_row(vec![
+                    label(
+                        tr("Delete files that stayed in the trash for more than 30 days"),
+                        tr("Like on Windows and the Mac. Newer ones can still be put back.")
+                            .to_owned(),
                     ),
+                    widget::toggler(state.trash_auto)
+                        .on_toggle(Message::TrashAuto)
+                        .into(),
+                ])
+                .spacing(space_s),
+            )
+            .add(
+                settings::item_row(vec![
+                    label(
+                        tr("Warn when the disk is almost full"),
+                        tr("A notification when less than 10 % is free (20 GB at most).")
+                            .to_owned(),
+                    ),
+                    widget::toggler(state.disk_warning)
+                        .on_toggle(Message::DiskWarning)
+                        .into(),
+                ])
+                .spacing(space_s),
             );
-        }
-
-        content.into()
+        content.push(disk).push(automatic).into()
     }
 
     /// The apps that come with Celenn OS, and the button that puts back

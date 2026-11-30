@@ -338,7 +338,7 @@ pub fn save(dev_tools: Vec<&'static str>) -> Result<PathBuf, String> {
         path = folder.join(format!("{stem}-{n}.json"));
         n += 1;
     }
-    std::fs::write(&path, text + "\n").map_err(|error| error.to_string())?;
+    std::fs::write(&path, text + "\n").map_err(|error| format!("{}: {error}", path.display()))?;
     Ok(path)
 }
 

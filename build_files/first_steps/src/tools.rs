@@ -22,7 +22,9 @@
 // The tools come from the pages that hold their code and state:
 // updates_page.rs, maintenance.rs, more.rs (more_disks.rs,
 // more_transfer.rs), help.rs and overview.rs; a tool may show parts of
-// several. The window keeps one toaster for all of them.
+// several. The window keeps one toaster for all of them, and shows what
+// did not work, whatever the tool, the same way: the failure card, in a
+// dialog over the window (failure.rs).
 // Each button runs the same program as the matching `ujust` command, so the
 // terminal and the window do the same thing. Changes that need root go
 // through small helpers run with pkexec (an administrator password).
@@ -58,6 +60,7 @@ use cosmic::iced::core::text::Wrapping;
 use cosmic::iced::{Alignment, Length, Limits};
 use cosmic::widget::{self, text, toaster::Toasts};
 use cosmic::{Application, ApplicationExt, Apply, Element, cosmic_theme, executor, theme};
+use failure::{Card, CardAction, CardMessage, Failed};
 
 /// The first steps tour, opened again from the toolbox
 const TOUR: &str = "/usr/libexec/celenn-tour";
@@ -565,13 +568,15 @@ pub enum Message {
     Open(Option<Tool>),
     /// The documentation of a tool, or of the toolbox (None)
     Docs(Option<Tool>),
-    /// The first steps tour again
-    Tour,
     /// A tool's command, to the clipboard
     CopyCommand(&'static str),
     CloseToast(widget::ToastId),
     /// A toast's button: closes it, then sends its message
     ToastAction(widget::ToastId, Box<Message>),
+    /// A program the window starts did not start
+    Failed(Box<Failed<Message>>),
+    /// The dialog of what did not work
+    Card(CardMessage),
 }
 
 struct App {
@@ -585,6 +590,9 @@ struct App {
     help: help::Page,
     webapps: webapps::Page,
     toasts: Toasts<Message>,
+    /// What did not work, of every tool: the first one shows in a dialog
+    /// over the window until it is answered, then the next
+    cards: Vec<Card<Message>>,
     /// What the tiles said when the toolbox was last read in full (kept in
     /// the cache folder, overview.rs): what they show until what they say
     /// now is read
@@ -655,38 +663,95 @@ impl App {
         self.toasts.push(toast).map(cosmic::Action::App)
     }
 
-    /// A message of the window or of a page
+    /// A short message of the window itself
+    fn say(&mut self, text: &str) -> Task<Message> {
+        self.toasts
+            .push(widget::toaster::Toast::new(text.to_owned()))
+            .map(cosmic::Action::App)
+    }
+
+    /// What a page says did not work, if anything, goes to the dialog
+    fn failed<M>(&mut self, failed: Option<Failed<M>>, wrap: fn(M) -> Message) {
+        if let Some(failed) = failed {
+            self.cards.push(failed.map(wrap).into());
+        }
+    }
+
+    /// A message of the window or of a page: what the page says did not
+    /// work is taken for the dialog at once
     fn handle(&mut self, message: Message) -> Task<Message> {
+        let task = self.route(message);
+        let failed = self.overview.take_failed();
+        self.failed(failed, Message::Overview);
+        let failed = self.updates.take_failed();
+        self.failed(failed, Message::Updates);
+        let failed = self.maintenance.take_failed();
+        self.failed(failed, Message::Maintenance);
+        let failed = self.more.take_failed();
+        self.failed(failed, Message::More);
+        let failed = self.help.take_failed();
+        self.failed(failed, Message::Help);
+        let failed = self.webapps.take_failed();
+        self.failed(failed, Message::WebApps);
+        task
+    }
+
+    fn route(&mut self, message: Message) -> Task<Message> {
         match message {
             // An app of its own: the window stays where it is
-            Message::Open(Some(Tool::Parental)) => {
-                common::spawn(PARENTAL, &[]);
-                Task::none()
-            }
+            Message::Open(Some(Tool::Parental)) => failure::launch(
+                PARENTAL,
+                &[],
+                common::open_title(tr("Parental controls")),
+                Message::Open(Some(Tool::Parental)),
+                Message::Failed,
+            ),
             Message::Open(tool) => {
                 let from = std::mem::replace(&mut self.tool, tool);
                 self.shown(from)
             }
-            Message::Overview(overview::Message::Go(tool)) => {
-                self.handle(Message::Open(Some(tool)))
-            }
+            Message::Overview(overview::Message::Go(tool)) => self.route(Message::Open(Some(tool))),
             Message::Docs(tool) => {
                 let path = tool.map_or("docs/", Tool::docs);
-                common::spawn("xdg-open", &[&common::site_url(path)]);
-                Task::none()
+                failure::launch(
+                    "xdg-open",
+                    &[&common::site_url(path)],
+                    tr("Help on this tool"),
+                    Message::Docs(tool),
+                    Message::Failed,
+                )
             }
-            Message::Tour => {
-                common::spawn(TOUR, &[]);
-                Task::none()
-            }
-            Message::CopyCommand(command) => cosmic::iced::clipboard::write(command.to_owned()),
+            Message::CopyCommand(command) => Task::batch([
+                cosmic::iced::clipboard::write(command.to_owned()),
+                self.say(tr("Copied.")),
+            ]),
             Message::CloseToast(id) => {
                 self.toasts.remove(id);
                 Task::none()
             }
             Message::ToastAction(id, message) => {
                 self.toasts.remove(id);
-                self.handle(*message)
+                self.route(*message)
+            }
+            Message::Failed(failed) => {
+                self.cards.push((*failed).into());
+                Task::none()
+            }
+            Message::Card(message) => {
+                let Some(card) = self.cards.first_mut() else {
+                    return Task::none();
+                };
+                match card.update(message) {
+                    CardAction::None => Task::none(),
+                    CardAction::Close => {
+                        self.cards.remove(0);
+                        Task::none()
+                    }
+                    CardAction::Retry(message) => {
+                        self.cards.remove(0);
+                        self.route(message)
+                    }
+                }
             }
             Message::Updates(updates_page::Message::Toast(ask)) => {
                 self.toast(ask, Message::Updates)
@@ -696,10 +761,9 @@ impl App {
             }
             Message::More(more::Message::Toast(ask)) => self.toast(ask, Message::More),
             // Install apps' web apps tile
-            Message::More(more::Message::WebApps) => {
-                self.handle(Message::Open(Some(Tool::WebApps)))
-            }
+            Message::More(more::Message::WebApps) => self.route(Message::Open(Some(Tool::WebApps))),
             Message::WebApps(webapps::Message::Toast(ask)) => self.toast(ask, Message::WebApps),
+            Message::Help(help::Message::Toast(ask)) => self.toast(ask, Message::Help),
             Message::WebApps(message) => self
                 .webapps
                 .update(message)
@@ -1047,6 +1111,7 @@ impl Application for App {
             help,
             webapps,
             toasts: Toasts::new(Message::CloseToast),
+            cards: Vec::new(),
             kept: overview::kept_tiles(),
         };
         let title = match app.core.main_window_id() {
@@ -1073,9 +1138,35 @@ impl Application for App {
         task
     }
 
-    /// Change computers: the dialog that takes a settings file back
+    /// What did not work, until it is answered; else a tool's own dialog
+    /// (Web apps' question, the question before a change, Change computers
+    /// taking a settings file back)
     fn dialog(&self) -> Option<Element<'_, Message>> {
+        if let Some(card) = self.cards.first() {
+            return Some(card.dialog(Message::Card));
+        }
+        // (Web apps: the question before one is removed)
+        if self.tool == Some(Tool::WebApps)
+            && let Some(dialog) = self.webapps.dialog()
+        {
+            return Some(dialog.map(Message::WebApps));
+        }
         self.more.dialog().map(|dialog| dialog.map(Message::More))
+    }
+
+    /// Escape closes the dialog of what did not work, or takes a question
+    /// back (Web apps', a tool's before a change)
+    fn on_escape(&mut self) -> Task<Message> {
+        if !self.cards.is_empty() {
+            self.cards.remove(0);
+            Task::none()
+        } else if self.tool == Some(Tool::WebApps) {
+            self.handle(Message::WebApps(webapps::Message::Keep))
+        } else if self.more.asks() {
+            self.handle(Message::More(more::Message::Cancel))
+        } else {
+            Task::none()
+        }
     }
 
     fn subscription(&self) -> cosmic::iced::Subscription<Message> {
@@ -1105,5 +1196,137 @@ impl Application for App {
             }
         };
         widget::toaster(&self.toasts, page)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use failure::{Cause, Failure};
+
+    fn failure() -> Failure {
+        Failure {
+            cause: Cause::Other,
+            details: "exit status: 1".to_owned(),
+        }
+    }
+
+    /// What a screen hands to the window after a message: once, with the
+    /// words of what was asked
+    fn handed<M>(failed: Option<Failed<M>>, again: Option<Failed<M>>, title: &str) -> M {
+        let failed = failed.unwrap_or_else(|| panic!("{title}: nothing for the window"));
+        assert_eq!(failed.title, title);
+        assert!(again.is_none(), "{title}: handed twice");
+        failed.retry
+    }
+
+    /// Whatever does not work on a screen reaches the window, which shows it
+    /// in its dialog (App::handle): never a toast, never nothing. Each with
+    /// the message that tries the same thing again.
+    #[test]
+    fn every_screen_hands_what_did_not_work_to_the_window() {
+        // Take care: a clean-up
+        let (mut page, _) = maintenance::Page::new();
+        page.take_failed();
+        let done = maintenance::Message::Done(maintenance::Busy::Cleaning, Some(Err(failure())));
+        let _ = page.update(done);
+        let retry = handed(page.take_failed(), page.take_failed(), tr("Clean up"));
+        assert!(matches!(retry, maintenance::Message::CleanUp));
+
+        // Update: a check, and the list of older versions
+        let (mut page, _) = updates_page::Page::new();
+        let done = updates_page::Message::Done(updates_page::Job::Check, Some(Err(failure())));
+        let _ = page.update(done);
+        let retry = handed(page.take_failed(), page.take_failed(), tr("Check now"));
+        assert!(matches!(retry, updates_page::Message::CheckNow));
+        let _ = page.update(updates_page::Message::Older(Err("timed out".to_owned())));
+        let retry = handed(
+            page.take_failed(),
+            page.take_failed(),
+            tr("An older version"),
+        );
+        assert!(matches!(retry, updates_page::Message::ShowOlder));
+
+        // The tools of the other screens: a change asked with a password,
+        // a list of apps, the computer's name, the settings saved, the
+        // disks opened at startup
+        let (mut page, _) = more::Page::new();
+        let _ = page.update(more::Message::Done(more::Job::Nvidia, Some(Err(failure()))));
+        let retry = handed(
+            page.take_failed(),
+            page.take_failed(),
+            tr("NVIDIA graphics card"),
+        );
+        assert!(matches!(retry, more::Message::Run(more::Job::Nvidia)));
+        let _ = page.update(more::Message::ListDone(0, Some(Err(failure()))));
+        let title = tr(apps::CATEGORIES[0].title);
+        let retry = handed(page.take_failed(), page.take_failed(), title);
+        assert!(matches!(retry, more::Message::ListApply(0)));
+        let done = more::NameMessage::Done(Some(Err(failure())));
+        let _ = page.update(more::Message::Name(done));
+        let retry = handed(page.take_failed(), page.take_failed(), tr("Name"));
+        assert!(matches!(
+            retry,
+            more::Message::Name(more::NameMessage::Save)
+        ));
+        let saved = more::TransferMessage::Saved(Err("backup.json: denied".to_owned()));
+        let _ = page.update(more::Message::Transfer(saved));
+        let retry = handed(
+            page.take_failed(),
+            page.take_failed(),
+            tr("Save my settings"),
+        );
+        assert!(matches!(
+            retry,
+            more::Message::Transfer(more::TransferMessage::Save)
+        ));
+        let done = more::DisksMessage::Done(Some(Err(failure())));
+        let _ = page.update(more::Message::Disks(done));
+        let retry = handed(page.take_failed(), page.take_failed(), "");
+        assert!(matches!(
+            retry,
+            more::Message::Disks(more::DisksMessage::Again)
+        ));
+
+        // Web apps: a site that could not be added
+        let mut page = webapps::Page::new();
+        let url = "https://example.org/".to_owned();
+        let _ = page.update(webapps::Message::Added(None, url.clone(), Err(failure())));
+        let title = fill(tr("Add {}"), "example.org");
+        let retry = handed(page.take_failed(), page.take_failed(), &title);
+        assert!(matches!(retry, webapps::Message::Add(None, again) if again == url));
+
+        // A program started from a button that did not open (failure::launch
+        // answers with the screen's Failed message): the toolbox, Help
+        let (mut page, _) = overview::Page::new();
+        let failed = Failed::new("Open Backups", failure(), overview::Message::Docs);
+        let _ = page.update(overview::Message::Failed(Box::new(failed)));
+        handed(page.take_failed(), page.take_failed(), "Open Backups");
+        let (mut page, _) = help::Page::new();
+        let failed = Failed::new("Ask a question", failure(), help::Message::Questions);
+        let _ = page.update(help::Message::Failed(Box::new(failed)));
+        handed(page.take_failed(), page.take_failed(), "Ask a question");
+    }
+
+    /// A change that cannot be undone in one click asks first, in a dialog
+    /// over the window (nothing opens under its row, which pushed the rows
+    /// after it down); Cancel, or Escape, takes the question back
+    #[test]
+    fn asks_before_a_change_in_a_dialog() {
+        let (mut page, _) = more::Page::new();
+        assert!(page.dialog().is_none());
+        for job in [
+            more::Job::Nvidia,
+            more::Job::Firmware,
+            more::Job::Fonts(true),
+            more::Job::ResetConfig,
+        ] {
+            let _ = page.update(more::Message::Ask(job));
+            assert!(page.asks(), "{job:?} does not ask");
+            assert!(page.dialog().is_some(), "{job:?} has no dialog");
+            let _ = page.update(more::Message::Cancel);
+            assert!(!page.asks());
+            assert!(page.dialog().is_none());
+        }
     }
 }

@@ -1,12 +1,15 @@
 // The "Other disks" tool (more.rs, disks.rs): one switch per disk, then
 // Apply. Apply asks for the administrator password once (pkexec,
-// celenn-tools-helper disks), then says, under the list, what could not
-// be done and why.
+// celenn-tools-helper disks), then says what could not be done and why, in
+// the card of what did not work (failure.rs): what the helper told about a
+// disk (a file still open on it, Windows not shut down), or that the helper
+// itself failed.
 
 use super::{Message, Page, refresh};
 use crate::common::state_icon;
 use crate::disks::{self, Disk, Status};
-use crate::i18n::tr;
+use crate::failure::{self, Failed, Failure};
+use crate::i18n::{fill, tr};
 use cosmic::app::Task;
 use cosmic::iced::core::text::Wrapping;
 use cosmic::iced::{Alignment, Length};
@@ -20,17 +23,23 @@ pub enum DisksMessage {
     Open,
     Switch(String, bool),
     Apply,
-    /// The helper's output, and whether everything was done (None: the
-    /// password prompt was dismissed)
-    Done(Option<(bool, String)>),
+    /// The card's "Try again": the switches as they were asked, applied
+    /// again
+    Again,
+    /// What the helper said (None: the password prompt was dismissed)
+    Done(Option<Result<String, Failure>>),
 }
 
-/// The list: the disks switched on, what Apply said
+/// The list: the disks switched on, and what Apply was last asked for
 #[derive(Default)]
 pub struct DisksView {
     on: BTreeSet<String>,
     applying: bool,
-    notes: Vec<String>,
+    /// The switches as they were when Apply was pressed
+    asked: BTreeSet<String>,
+    /// What the card of a failure is called: the one disk to open, or the
+    /// tool
+    title: String,
 }
 
 fn switched_on(disks: &[Disk]) -> BTreeSet<String> {
@@ -58,24 +67,59 @@ fn changes(disks: &[Disk], wanted: &BTreeSet<String>) -> Vec<String> {
         .collect()
 }
 
-/// pkexec celenn-tools-helper disks UUID=on|off...
-async fn apply(changes: Vec<String>) -> Option<(bool, String)> {
+/// What the card of a failed Apply is called: "Open Data at startup" for
+/// the one disk switched on, else the tool's name
+fn title(disks: &[Disk], changes: &[String]) -> String {
+    let one = match changes {
+        [change] => change.strip_suffix("=on"),
+        _ => None,
+    };
+    match one.and_then(|uuid| disks.iter().find(|disk| disk.uuid == uuid)) {
+        Some(disk) => fill(tr("Open {} at startup"), &disk.name),
+        None => tr("Other disks").to_owned(),
+    }
+}
+
+/// pkexec celenn-tools-helper disks UUID=on|off... What the helper said:
+/// one line per disk it did not change, with why (disks::results). None:
+/// the password prompt was dismissed. A failure: the helper could not be
+/// run, or ended with an error without a word about a disk.
+async fn apply(changes: Vec<String>) -> Option<Result<String, Failure>> {
     let output = tokio::process::Command::new("pkexec")
         .arg(disks::HELPER)
         .arg("disks")
         .args(changes)
         .stdin(std::process::Stdio::null())
         .output()
-        .await
-        .ok()?;
-    // pkexec: 126 the prompt dismissed, 127 not authorized
-    if matches!(output.status.code(), Some(126 | 127)) {
+        .await;
+    let output = match output {
+        Ok(output) => output,
+        Err(error) => return Some(Err(failure::local(&format!("pkexec: {error}")))),
+    };
+    applied(
+        output.status.code(),
+        &String::from_utf8_lossy(&output.stdout),
+        &String::from_utf8_lossy(&output.stderr),
+    )
+}
+
+/// The same, from how the helper ended (None: stopped by a signal) and
+/// what it wrote
+fn applied(code: Option<i32>, said: &str, error: &str) -> Option<Result<String, Failure>> {
+    if failure::cancelled(code, error) {
         return None;
     }
-    Some((
-        output.status.success(),
-        String::from_utf8_lossy(&output.stdout).into_owned(),
-    ))
+    if code == Some(0) || !said.trim().is_empty() {
+        return Some(Ok(said.to_owned()));
+    }
+    let status = code.map_or_else(
+        || "stopped".to_owned(),
+        |code| format!("exit status {code}"),
+    );
+    Some(Err(failure::local(&format!(
+        "{error}\n{}: {status}",
+        disks::HELPER
+    ))))
 }
 
 impl Page {
@@ -84,7 +128,6 @@ impl Page {
         match message {
             DisksMessage::Open => {
                 if !self.disks.applying {
-                    self.disks.notes.clear();
                     self.disks.on = switched_on(disks.unwrap_or_default());
                 }
             }
@@ -96,30 +139,50 @@ impl Page {
                 }
             }
             DisksMessage::Apply => {
-                let changes = changes(disks.unwrap_or_default(), &self.disks.on);
+                let disks = disks.unwrap_or_default();
+                let changes = changes(disks, &self.disks.on);
                 if changes.is_empty() {
                     return Task::none();
                 }
                 self.disks.applying = true;
-                self.disks.notes.clear();
+                self.disks.asked = self.disks.on.clone();
+                self.disks.title = title(disks, &changes);
                 return Task::perform(apply(changes), |result| {
                     cosmic::Action::App(Message::Disks(DisksMessage::Done(result)))
                 });
             }
+            // (the list was read again since: only what is still to do)
+            DisksMessage::Again => {
+                if !self.disks.applying {
+                    self.disks.on = self.disks.asked.clone();
+                    return self.disks_update(DisksMessage::Apply);
+                }
+            }
             DisksMessage::Done(result) => {
                 self.disks.applying = false;
-                let Some((success, output)) = result else {
-                    return Task::none();
-                };
-                let (notes, windows) = disks::results(&output, disks.unwrap_or_default());
-                for uuid in &windows {
-                    disks::remember_windows(uuid);
-                }
-                self.disks.notes = notes;
-                let toast = if success && self.disks.notes.is_empty() {
-                    self.toast("Done.")
-                } else {
-                    Task::none()
+                let again = Message::Disks(DisksMessage::Again);
+                let title = self.disks.title.clone();
+                let toast = match result {
+                    None => return Task::none(),
+                    Some(Err(failure)) => {
+                        self.failed = Some(Failed::new(title, failure, again));
+                        Task::none()
+                    }
+                    Some(Ok(output)) => {
+                        let (notes, windows) = disks::results(&output, disks.unwrap_or_default());
+                        for uuid in &windows {
+                            disks::remember_windows(uuid);
+                        }
+                        if notes.is_empty() {
+                            self.toast("Done.")
+                        } else {
+                            // What the helper told about a disk: known, not
+                            // a bug to report
+                            let failure = failure::known(notes.join("\n"));
+                            self.failed = Some(Failed::new(title, failure, again));
+                            Task::none()
+                        }
+                    }
                 };
                 // The list then shows the disks as they are now (Page::update,
                 // Message::State)
@@ -198,23 +261,9 @@ impl Page {
                 )
                 .into()
         };
-        let mut column = widget::column::with_capacity(5)
+        widget::column::with_capacity(3)
             .spacing(space_s)
-            .push(section);
-        for note in &self.disks.notes {
-            column = column.push(
-                widget::row::with_capacity(2)
-                    .spacing(space_xxs)
-                    .align_y(Alignment::Center)
-                    .push(state_icon("dialog-warning-symbolic", true))
-                    .push(
-                        text::body(note.as_str())
-                            .wrapping(Wrapping::Word)
-                            .width(Length::Fill),
-                    ),
-            );
-        }
-        column
+            .push(section)
             .push(
                 text::caption(tr(
                     "They open at every startup, even before you log in, and always at the same place: Files, Steam and your apps find them. USB drives are not concerned.",
@@ -289,5 +338,68 @@ mod tests {
         );
         assert_eq!(changes(&disks, &wanted), ["AAAA-1111=on", "bbbb-2222=off"]);
         assert!(changes(&[], &wanted).is_empty());
+    }
+
+    /// The card is named after the one disk switched on, else after the tool
+    #[test]
+    fn names_the_card_of_a_failed_apply() {
+        let disks = [disk("AAAA-1111", Status::Off), disk("bbbb-2222", on())];
+        let asked = |changes: &[&str]| -> String {
+            let changes: Vec<String> = changes.iter().map(|change| (*change).to_owned()).collect();
+            title(&disks, &changes)
+        };
+        assert_eq!(
+            asked(&["AAAA-1111=on"]),
+            fill(tr("Open {} at startup"), "AAAA-1111")
+        );
+        for changes in [
+            &["bbbb-2222=off"][..],
+            &["AAAA-1111=on", "bbbb-2222=off"],
+            &["cccc-3333=on"],
+            &[],
+        ] {
+            assert_eq!(asked(changes), tr("Other disks"), "{changes:?}");
+        }
+    }
+
+    /// However the helper ends, it is told: what it said about a disk as
+    /// it is, anything else as a failure with what it wrote. Only a
+    /// dismissed password prompt says nothing.
+    #[test]
+    fn tells_how_the_helper_ended() {
+        assert_eq!(applied(Some(0), "", ""), Some(Ok(String::new())));
+        // A disk it could not open: its line, whatever the exit status
+        let said = "AAAA-1111 busy\n";
+        assert_eq!(applied(Some(1), said, ""), Some(Ok(said.to_owned())));
+        let dismissed = "Error executing command as another user: Request dismissed";
+        assert_eq!(applied(Some(126), "", dismissed), None);
+        assert_eq!(applied(Some(127), "", "Not authorized"), None);
+        // The helper is missing, crashed or was stopped: a failure, with
+        // what there is to report
+        for (code, error, kept) in [
+            (
+                Some(127),
+                "pkexec: celenn-tools-helper: not found",
+                "not found",
+            ),
+            (Some(1), "Traceback (most recent call last)", "Traceback"),
+            (Some(101), "thread 'main' panicked", "exit status 101"),
+            (None, "", "stopped"),
+        ] {
+            match applied(code, " \n", error) {
+                Some(Err(failure)) => {
+                    assert!(failure.details.contains(kept), "{:?}", failure.details);
+                    assert!(
+                        !matches!(
+                            failure.cause,
+                            failure::Cause::Offline | failure::Cause::Server
+                        ),
+                        "{:?}",
+                        failure.cause
+                    );
+                }
+                other => panic!("{code:?} {error:?}: {other:?}"),
+            }
+        }
     }
 }

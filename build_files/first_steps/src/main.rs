@@ -64,7 +64,7 @@ use apps::{CATEGORIES, DEVELOPMENT};
 use devtools::{
     BITWARDEN, BITWARDEN_EXTENSION, DevTool, ToolKind, brew_install, brew_installed, dev_tools,
 };
-use failure::{Card, CardAction, CardMessage, Failure, Outcome};
+use failure::{Card, CardAction, CardMessage, Failed, Failure, Outcome};
 use i18n::{fill, tr};
 use process::spawn;
 use shortcuts::{KEY_LABELS, SHORTCUTS, close_open_sheet};
@@ -273,13 +273,18 @@ enum Message {
     Turn(isize),
     /// Enter: what the suggested button at the bottom does
     Enter,
-    Run(Action),
+    /// A button that starts a program or opens a page: the words of its
+    /// card when that does not work (the button's, or the title of its
+    /// row), and what it does
+    Run(&'static str, Action),
     CloseToast(widget::ToastId),
     Exit,
     Origin(Origin),
     Dark(bool),
     Wallpaper(usize),
     Avatar(usize),
+    /// The picture is set, or not: the one before it, in that case
+    AvatarDone(Option<usize>, usize, Result<(), String>),
     /// One bar at the bottom (true), or the top bar and the dock
     Layout(bool),
     /// Tick or untick an app: its category, its number in it
@@ -292,8 +297,9 @@ enum Message {
     /// Install what was chosen, then turn the page
     InstallAndNext,
     InstallDone(Outcome),
-    /// The card of an install that did not work
-    InstallCard(CardMessage),
+    /// "Try again" of an install that did not work: its apps and its
+    /// developer tools
+    InstallAgain(Vec<String>, Vec<usize>),
     /// Every few seconds: which apps are installed now
     Tick,
     /// Flatpak apps, Homebrew tools, first-boot apps still installing
@@ -304,13 +310,16 @@ enum Message {
     /// Copy the checks as text, to ask for help on a forum
     CopyReport,
     SwitchNvidia,
-    NvidiaDone(Option<bool>),
+    NvidiaDone(Outcome),
     Battery(bool),
-    BatteryDone(bool, bool),
+    BatteryDone(bool, Result<(), String>),
     Try(Try),
-    /// A change that did not work
-    Failed,
-    OpenWith(&'static [&'static str]),
+    /// Something that did not work: its card (failure.rs)
+    Failed(Box<Failed<Message>>),
+    Card(CardMessage),
+    /// A button of the small windows (a downloaded file, the phone): its
+    /// words, and the program that opens before the window closes
+    OpenWith(&'static str, &'static [&'static str]),
 }
 
 /// Application ID of each window: the name of its launcher (.desktop file),
@@ -381,9 +390,12 @@ struct App<T: Tour> {
     /// is there
     bitwarden_pending: bool,
     install: Install,
-    /// An install that did not work, with the apps and developer tools to
-    /// try again
-    install_card: Option<Card<(Vec<String>, Vec<usize>)>>,
+    /// What did not work, one card at a time in a dialog over the window
+    /// (App::dialog), each with the message that tries again
+    cards: Vec<Card<Message>>,
+    /// A program is starting, and the window closes once it runs
+    /// (App::leave)
+    leaving: bool,
     // Computer
     computer: Option<Computer>,
     /// Live session: None while the checks run
@@ -403,6 +415,60 @@ impl<T: Tour> App<T> {
         self.toasts
             .push(widget::toaster::Toast::new(tr(message)))
             .map(cosmic::Action::App)
+    }
+
+    /// Something did not work: its card (failure.rs), with the message
+    /// that tries again
+    fn fail(&mut self, title: &str, failure: Failure, retry: Message) {
+        self.cards.push(Card::new(title, failure, retry));
+    }
+
+    /// Starts a program from a button: the window hears back only when that
+    /// did not work
+    fn launch(&self, title: &'static str, command: &[&str], retry: Message) -> Task<Message> {
+        failure::launch(command[0], &command[1..], tr(title), retry, Message::Failed)
+    }
+
+    /// Starts a program, then closes the window once it runs (the
+    /// installer, the app a small window opens). When it does not start,
+    /// the window stays and says so.
+    fn leave(
+        &mut self,
+        title: &'static str,
+        program: &str,
+        args: Vec<String>,
+        retry: Message,
+    ) -> Task<Message> {
+        self.leaving = true;
+        let program = program.to_owned();
+        Task::perform(
+            async move { failure::started(&program, args).await },
+            move |failure| {
+                cosmic::Action::App(match failure {
+                    None => Message::Exit,
+                    Some(failure) => {
+                        Message::Failed(Box::new(Failed::new(tr(title), failure, retry)))
+                    }
+                })
+            },
+        )
+    }
+
+    /// What a button of a page does (Message::Run)
+    fn run(&mut self, title: &'static str, action: Action) -> Task<Message> {
+        let retry = Message::Run(title, action.clone());
+        match &action {
+            Action::Launch(command) => self.launch(title, command, retry),
+            Action::OpenUri(uri) => self.launch(title, &["xdg-open", uri], retry),
+            Action::Install => match installer() {
+                Some(desktop) => {
+                    let args = vec!["launch".to_owned(), desktop.to_owned()];
+                    self.leave(title, "gio", args, retry)
+                }
+                None => Task::none(),
+            },
+            Action::Try(thing) => self.update(Message::Try(*thing)),
+        }
     }
 
     /// Progress of the first-boot apps: (installed, all), while it runs
@@ -476,7 +542,6 @@ impl<T: Tour> App<T> {
     /// Installs Flathub apps and developer tools (numbers of dev_tools()) in
     /// the background: the flatpak and the Homebrew installs run side by side
     fn start_install(&mut self, apps: Vec<String>, tools: Vec<usize>) -> Vec<Task<Message>> {
-        self.install_card = None;
         let pending = u8::from(!apps.is_empty()) + u8::from(!tools.is_empty());
         if pending == 0 {
             return Vec::new();
@@ -548,13 +613,13 @@ fn blocking<R: Send + 'static>(
     function: impl FnOnce() -> R + Send + 'static,
     message: impl FnOnce(R) -> Message + Send + 'static,
 ) -> Task<Message> {
-    Task::perform(
-        async move { tokio::task::spawn_blocking(function).await },
-        move |result| match result {
-            Ok(value) => cosmic::Action::App(message(value)),
-            Err(_) => cosmic::Action::App(Message::Failed),
-        },
-    )
+    cosmic::iced::Task::future(async move {
+        // (No message when the function panicked: it said so on the error
+        // output, and nothing here can try it again)
+        let value = tokio::task::spawn_blocking(function).await.ok()?;
+        Some(cosmic::Action::App(message(value)))
+    })
+    .and_then(cosmic::iced::Task::done)
 }
 
 fn check_apps() -> Task<Message> {
@@ -648,7 +713,8 @@ impl<T: Tour> Application for App<T> {
             sub: None,
             bitwarden_pending: false,
             install: Install::Idle,
-            install_card: None,
+            cards: Vec::new(),
+            leaving: false,
             computer: None,
             readiness: None,
             nvidia: Nvidia::Idle,
@@ -692,25 +758,24 @@ impl<T: Tour> Application for App<T> {
                     return self.update(Message::PageOpen(page_i));
                 }
             }
-            // (Not under the dialog of a failed install)
-            Message::Enter if self.install_card.is_some() => {}
+            // (Not under the dialog of something that did not work)
+            Message::Enter if !self.cards.is_empty() => {}
             Message::Enter => {
                 if let Some(message) = self.next_message() {
                     return self.update(message);
                 }
             }
-            Message::Run(Action::Try(thing)) => return self.update(Message::Try(thing)),
-            Message::Run(action) => run(&action),
-            Message::OpenWith(command) => {
-                if self.mode == Mode::Phone {
-                    spawn(command[0], &command[1..]);
-                } else if let Mode::Open(file) = &self.mode {
-                    let mut args: Vec<&str> = command[1..].to_vec();
-                    let file = file.to_string_lossy().into_owned();
-                    args.push(&file);
-                    spawn(command[0], &args);
+            // (A program is starting, and the window closes once it runs)
+            Message::Run(..) | Message::OpenWith(..) if self.leaving => {}
+            Message::Run(title, action) => return self.run(title, action),
+            Message::OpenWith(title, command) => {
+                let mut args: Vec<String> =
+                    command[1..].iter().map(|arg| (*arg).to_owned()).collect();
+                if let Mode::Open(file) = &self.mode {
+                    args.push(file.to_string_lossy().into_owned());
                 }
-                return cosmic::iced::exit();
+                let retry = Message::OpenWith(title, command);
+                return self.leave(title, command[0], args, retry);
             }
             Message::CloseToast(id) => self.toasts.remove(id),
             Message::Exit => return cosmic::iced::exit(),
@@ -725,43 +790,72 @@ impl<T: Tour> Application for App<T> {
                 system::tour_write("tour-origin", self.origin.map_or("", Origin::key));
                 self.rebuild_pages();
             }
-            Message::Dark(dark) => {
-                if system::set_dark(dark) {
+            Message::Dark(dark) => match system::set_dark(dark) {
+                Ok(()) => {
                     self.dark = dark;
                     self.look_changed = true;
-                } else {
-                    return self.toast("This did not work.");
                 }
-            }
+                Err(error) => self.fail(
+                    tr(if dark { "Dark" } else { "Light" }),
+                    failure::local(&error),
+                    Message::Dark(dark),
+                ),
+            },
             Message::Wallpaper(i) => {
                 if let Some((path, _)) = self.wallpapers.get(i) {
-                    if system::set_wallpaper(path) {
-                        self.wallpaper = Some(path.clone());
-                        self.look_changed = true;
-                    } else {
-                        return self.toast("This did not work.");
+                    match system::set_wallpaper(path) {
+                        Ok(()) => {
+                            self.wallpaper = Some(path.clone());
+                            self.look_changed = true;
+                        }
+                        Err(error) => self.fail(
+                            tr("Wallpaper"),
+                            failure::local(&error),
+                            Message::Wallpaper(i),
+                        ),
                     }
                 }
             }
             Message::Avatar(i) => {
                 if let Some((path, _)) = self.avatars.get(i) {
                     let path = path.clone();
-                    self.avatar = Some(i);
+                    // Shown as chosen at once: the accounts service takes
+                    // a moment
+                    let before = self.avatar.replace(i);
                     self.look_changed = true;
                     return blocking(
                         move || system::set_avatar(&path),
-                        |ok| if ok { Message::Tick } else { Message::Failed },
+                        move |done| Message::AvatarDone(before, i, done),
                     );
                 }
             }
-            Message::Layout(bottom) => {
-                if layout::set_bottom_bar(bottom) {
-                    self.bottom_bar = bottom;
-                    self.look_changed = true;
-                } else {
-                    return self.toast("This did not work.");
+            Message::AvatarDone(before, i, done) => {
+                if let Err(error) = done {
+                    if self.avatar == Some(i) {
+                        self.avatar = before;
+                    }
+                    self.fail(
+                        tr("Your picture"),
+                        failure::local(&error),
+                        Message::Avatar(i),
+                    );
                 }
             }
+            Message::Layout(bottom) => match layout::set_bottom_bar(bottom) {
+                Ok(()) => {
+                    self.bottom_bar = bottom;
+                    self.look_changed = true;
+                }
+                Err(error) => self.fail(
+                    tr(if bottom {
+                        "Bar at the bottom"
+                    } else {
+                        "Panel and dock"
+                    }),
+                    failure::local(&error),
+                    Message::Layout(bottom),
+                ),
+            },
             Message::Pick(n, i, on) => {
                 if on {
                     self.picks[n].insert(i);
@@ -820,43 +914,34 @@ impl<T: Tour> Application for App<T> {
                         failed.get_or_insert(failure);
                     }
                     if *pending == 0 {
-                        let retry = (std::mem::take(apps), std::mem::take(tools));
-                        self.install = match failed.take() {
+                        let retry =
+                            Message::InstallAgain(std::mem::take(apps), std::mem::take(tools));
+                        match failed.take() {
                             Some(failure) => {
-                                self.install_card =
-                                    Some(Card::new(tr("Install and continue"), failure, retry));
-                                Install::Failed
+                                self.install = Install::Failed;
+                                self.fail(tr("Install and continue"), failure, retry);
                             }
-                            None => Install::Done,
-                        };
+                            None => self.install = Install::Done,
+                        }
                     }
                 }
                 return check_apps();
             }
-            Message::InstallCard(message) => {
-                let Some(card) = &mut self.install_card else {
-                    return Task::none();
-                };
-                match card.update(message) {
-                    CardAction::None => {}
-                    CardAction::Close => self.install_card = None,
-                    CardAction::Retry((apps, tools)) => {
-                        // What is still missing
-                        let apps = apps
-                            .into_iter()
-                            .filter(|app| !self.installed.contains(app))
-                            .collect();
-                        let tools = tools
-                            .into_iter()
-                            .filter(|i| {
-                                dev_tools()
-                                    .nth(*i)
-                                    .is_some_and(|tool| !self.tool_installed(*i, tool))
-                            })
-                            .collect();
-                        return Task::batch(self.start_install(apps, tools));
-                    }
-                }
+            Message::InstallAgain(apps, tools) => {
+                // What is still missing
+                let apps = apps
+                    .into_iter()
+                    .filter(|app| !self.installed.contains(app))
+                    .collect();
+                let tools = tools
+                    .into_iter()
+                    .filter(|i| {
+                        dev_tools()
+                            .nth(*i)
+                            .is_some_and(|tool| !self.tool_installed(*i, tool))
+                    })
+                    .collect();
+                return Task::batch(self.start_install(apps, tools));
             }
             Message::Tick => {
                 return check_apps();
@@ -865,7 +950,9 @@ impl<T: Tour> Application for App<T> {
                 // Bitwarden just installed: its Firefox extension too
                 if self.bitwarden_pending && apps.contains(BITWARDEN) {
                     self.bitwarden_pending = false;
-                    run(&Action::Launch(BITWARDEN_EXTENSION));
+                    // (Not asked for by a button: nothing to say when the
+                    // page does not open)
+                    spawn(BITWARDEN_EXTENSION[0], &BITWARDEN_EXTENSION[1..]);
                 }
                 self.installed = apps;
                 self.brew = brew;
@@ -882,85 +969,106 @@ impl<T: Tour> Application for App<T> {
                     let report = readiness::report(checks, &readiness::os_version());
                     return Task::batch([
                         cosmic::iced::clipboard::write(report),
-                        self.toast("Copied"),
+                        self.toast("Copied."),
                     ]);
                 }
             }
             Message::SwitchNvidia => {
                 self.nvidia = Nvidia::Switching;
+                let args = [system::UPDATES_HELPER, "edition", "nvidia"];
                 return Task::perform(
-                    async {
-                        match tokio::process::Command::new("pkexec")
-                            .args([system::UPDATES_HELPER, "edition", "nvidia"])
-                            .status()
-                            .await
-                        {
-                            Ok(status) if status.success() => Some(true),
-                            // The password prompt was dismissed
-                            Ok(status) if matches!(status.code(), Some(126 | 127)) => None,
-                            _ => Some(false),
-                        }
-                    },
-                    |result| cosmic::Action::App(Message::NvidiaDone(result)),
+                    failure::run("pkexec", args.map(str::to_owned).to_vec(), None),
+                    |outcome| cosmic::Action::App(Message::NvidiaDone(outcome)),
                 );
             }
-            Message::NvidiaDone(result) => {
-                self.nvidia = if result == Some(true) {
+            Message::NvidiaDone(outcome) => {
+                // (None: the password prompt was dismissed)
+                self.nvidia = if outcome == Some(Ok(())) {
                     Nvidia::Switched
                 } else {
                     Nvidia::Idle
                 };
-                if result == Some(false) {
-                    return self.toast("This did not work.");
+                if let Some(Err(failure)) = outcome {
+                    self.fail(tr("NVIDIA graphics card"), failure, Message::SwitchNvidia);
                 }
             }
             Message::Battery(on) => {
                 if let Some(device) = self.computer.as_ref().and_then(|c| c.battery.clone()) {
                     return blocking(
                         move || system::set_battery_limit(&device, on),
-                        move |ok| Message::BatteryDone(on, ok),
+                        move |done| Message::BatteryDone(on, done),
                     );
                 }
             }
-            Message::BatteryDone(on, ok) => {
-                if ok {
+            Message::BatteryDone(on, done) => match done {
+                Ok(()) => {
                     if let Some(computer) = &mut self.computer {
                         computer.battery_limit = Some(on);
                     }
-                } else {
-                    return self.toast("This did not work.");
                 }
-            }
+                Err(error) => self.fail(
+                    tr("Take care of the battery"),
+                    failure::local(&error),
+                    Message::Battery(on),
+                ),
+            },
             Message::Try(thing) => {
+                let title = thing.texts().0;
                 match thing.program() {
-                    Some(program) => spawn(program, &[]),
+                    Some(program) => {
+                        self.tried.insert(thing);
+                        return self.launch(title, &[program], Message::Try(thing));
+                    }
                     None => {
                         let on = !self.tiling;
-                        if system::set_tiling(on) {
-                            self.tiling = on;
-                        } else {
-                            return self.toast("This did not work.");
+                        match system::set_tiling(on) {
+                            Ok(()) => {
+                                self.tiling = on;
+                                self.tried.insert(thing);
+                            }
+                            Err(error) => {
+                                self.fail(tr(title), failure::local(&error), Message::Try(thing));
+                            }
                         }
                     }
                 }
-                self.tried.insert(thing);
             }
-            Message::Failed => return self.toast("This did not work."),
+            Message::Failed(failed) => {
+                // (The window stays: the program it was leaving for did not
+                // start)
+                self.leaving = false;
+                self.cards.push(Card::from(*failed));
+            }
+            Message::Card(message) => {
+                let Some(card) = self.cards.first_mut() else {
+                    return Task::none();
+                };
+                match card.update(message) {
+                    CardAction::None => {}
+                    CardAction::Close => {
+                        self.cards.remove(0);
+                    }
+                    CardAction::Retry(retry) => {
+                        self.cards.remove(0);
+                        return self.update(retry);
+                    }
+                }
+            }
         }
         Task::none()
     }
 
-    /// An install that did not work: a dialog over the page, wherever
-    /// the person is (the pages have no room for its card)
+    /// Something that did not work: a dialog over the page, wherever the
+    /// person is (a card in the page would push its rows down), one at a
+    /// time
     fn dialog(&self) -> Option<Element<'_, Message>> {
-        self.install_card
-            .as_ref()
-            .map(|card| card.dialog(Message::InstallCard))
+        self.cards.first().map(|card| card.dialog(Message::Card))
     }
 
-    /// Escape closes the dialog of a failed install, else the window
+    /// Escape closes the dialog of what did not work, else the window
     fn on_escape(&mut self) -> Task<Message> {
-        if self.install_card.take().is_some() {
+        if !self.cards.is_empty() {
+            self.cards.remove(0);
             return Task::none();
         }
         cosmic::iced::exit()
@@ -1065,7 +1173,7 @@ impl<T: Tour> Application for App<T> {
         } else if self.mode == Mode::Live {
             let install = widget::button::suggested(tr("Install Celenn OS"));
             if installer().is_some() {
-                install.on_press(Message::Run(Action::Install))
+                install.on_press(Message::Run("Install Celenn OS", Action::Install))
             } else {
                 install
             }
@@ -1132,7 +1240,7 @@ impl<T: Tour> Application for App<T> {
         }
         content = content.push(self.body(&page.body, space_s));
         if let Some((label, action)) = &page.button_after {
-            content = content.push(action_button(label, action));
+            content = content.push(action_button(label, label, action));
         }
         if let Some(note) = page.note {
             content = content.push(
@@ -1166,7 +1274,14 @@ impl<T: Tour> Application for App<T> {
     }
 }
 
-fn action_button<'a>(label: &'static str, action: &Action) -> Element<'a, Message> {
+/// A button that starts a program or opens a page. `title`: the words of
+/// its card when that does not work, the button's own or, when they say too
+/// little ("Try", "Open"), the title of its row.
+fn action_button<'a>(
+    label: &'static str,
+    title: &'static str,
+    action: &Action,
+) -> Element<'a, Message> {
     let available = match action {
         Action::Launch(command) => in_path(command[0]),
         Action::Try(thing) => thing.program().is_none_or(in_path),
@@ -1174,7 +1289,7 @@ fn action_button<'a>(label: &'static str, action: &Action) -> Element<'a, Messag
     };
     let button = widget::button::standard(tr(label));
     if available {
-        button.on_press(Message::Run(action.clone()))
+        button.on_press(Message::Run(title, action.clone()))
     } else {
         button
     }
@@ -1183,21 +1298,6 @@ fn action_button<'a>(label: &'static str, action: &Action) -> Element<'a, Messag
 
 fn installer() -> Option<&'static str> {
     INSTALLERS.into_iter().find(|path| Path::new(path).exists())
-}
-
-fn run(action: &Action) {
-    match action {
-        Action::Launch(command) => spawn(command[0], &command[1..]),
-        Action::OpenUri(uri) => spawn("xdg-open", &[uri]),
-        Action::Install => {
-            if let Some(desktop) = installer() {
-                spawn("gio", &["launch", desktop]);
-                std::process::exit(0);
-            }
-        }
-        // Message::Run sends them to Message::Try
-        Action::Try(_) => {}
-    }
 }
 
 #[cfg(test)]
@@ -1211,6 +1311,22 @@ mod tests {
         let cards = super::HIGHLIGHTS.len();
         assert_eq!(cards % 2, 0, "{cards} cards leave a hole");
         assert!(cards <= 10, "{cards} cards do not fit without scrolling");
+    }
+
+    /// The card of a button that did not work is named after the button,
+    /// or after its row when the button's one word says too little
+    #[test]
+    fn card_titles() {
+        use super::card_title;
+        assert_eq!(
+            card_title("Bookmarks and passwords", "Open Firefox"),
+            "Open Firefox"
+        );
+        assert_eq!(card_title("Finder → Files", "Try"), "Finder → Files");
+        assert_eq!(
+            card_title("The system is an image", "Updates"),
+            "The system is an image"
+        );
     }
 
     #[test]

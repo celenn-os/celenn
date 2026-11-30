@@ -9,9 +9,9 @@
 // systemd-hostnamed, which also renames the running system): both always
 // show the same name.
 
-use super::{Message, Page, Retry, refresh};
+use super::{Message, Page, refresh};
 use crate::common::{fill, state_icon};
-use crate::failure::{Card, Outcome};
+use crate::failure::{Failed, Outcome};
 use crate::i18n::tr;
 use cosmic::Apply;
 use cosmic::app::Task;
@@ -186,9 +186,6 @@ impl Page {
             NameMessage::Cancel => {
                 if !self.name.saving {
                     self.name.typed = None;
-                    if matches!(self.card.as_ref().map(|card| &card.job), Some(Retry::Name)) {
-                        self.card = None;
-                    }
                 }
             }
             NameMessage::Save => {
@@ -205,7 +202,6 @@ impl Page {
                     return Task::none();
                 }
                 self.name.saving = true;
-                self.card = None;
                 let args = vec![super::TOOLS_HELPER.to_owned(), "hostname".to_owned(), name];
                 return Task::perform(crate::failure::run("pkexec", args, None), |result| {
                     cosmic::Action::App(Message::Name(NameMessage::Done(result)))
@@ -217,7 +213,11 @@ impl Page {
                     // The password prompt dismissed: the field stays as it was
                     None => return Task::none(),
                     Some(Err(failure)) => {
-                        self.card = Some(Card::new(tr("Name"), failure, Retry::Name));
+                        self.failed = Some(Failed::new(
+                            tr("Name"),
+                            failure,
+                            Message::Name(NameMessage::Save),
+                        ));
                     }
                     Some(Ok(())) => self.name.typed = None,
                 }

@@ -114,6 +114,12 @@ pub fn site_url(path: &str) -> String {
     )
 }
 
+/// What a card calls a button that opens an app or a folder, when it did
+/// not open: "Open Backups"
+pub fn open_title(what: &str) -> String {
+    fill(crate::i18n::tr("Open {}"), what)
+}
+
 pub use crate::process::spawn;
 
 /// Reads something again in the background, for a page that already shows

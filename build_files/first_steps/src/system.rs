@@ -59,17 +59,19 @@ pub fn cosmic_read(id: &str, key: &str) -> Option<String> {
 }
 
 /// Writes a COSMIC setting in one go (a temporary file renamed), so the
-/// desktop never reads half of it
-pub fn cosmic_write(id: &str, key: &str, value: &str) -> bool {
+/// desktop never reads half of it. The error says which file and why: the
+/// technical details of the card that tells it did not work (failure.rs).
+pub fn cosmic_write(id: &str, key: &str, value: &str) -> Result<(), String> {
     let dir = config_dir().join("cosmic").join(id).join("v1");
     let tmp = dir.join(format!(".{key}.tmp"));
-    let result = std::fs::create_dir_all(&dir)
+    std::fs::create_dir_all(&dir)
         .and_then(|()| std::fs::write(&tmp, value))
-        .and_then(|()| std::fs::rename(&tmp, dir.join(key)));
-    if let Err(error) = &result {
-        eprintln!("Could not write the COSMIC setting {id}/{key}: {error}");
-    }
-    result.is_ok()
+        .and_then(|()| std::fs::rename(&tmp, dir.join(key)))
+        .map_err(|error| {
+            let error = format!("{}: {error}", dir.join(key).display());
+            eprintln!("Could not write the COSMIC setting: {error}");
+            error
+        })
 }
 
 /// The tour's own memory (~/.config/celenn/<name>)
@@ -96,10 +98,10 @@ pub fn is_dark() -> bool {
 
 /// Dark or light theme. Automatic switching at sunrise and sunset would undo
 /// the choice: it is turned off, like `ujust toggle-dark-mode` does.
-pub fn set_dark(dark: bool) -> bool {
+pub fn set_dark(dark: bool) -> Result<(), String> {
     let id = "com.system76.CosmicTheme.Mode";
     if cosmic_read(id, "auto_switch").as_deref() == Some("true") {
-        cosmic_write(id, "auto_switch", "false");
+        cosmic_write(id, "auto_switch", "false")?;
     }
     cosmic_write(id, "is_dark", if dark { "true" } else { "false" })
 }
@@ -149,9 +151,11 @@ pub fn current_wallpaper() -> Option<PathBuf> {
 /// Only the picture of each setting (the person's, else Celenn OS's
 /// default in /usr/share/cosmic) changes: the other fields, including any
 /// a new COSMIC adds, stay as they are.
-pub fn set_wallpaper(path: &Path) -> bool {
+pub fn set_wallpaper(path: &Path) -> Result<(), String> {
     let source = format!("Path({:?})", path.to_string_lossy());
-    BACKGROUNDS.iter().fold(true, |done, id| {
+    // (both themes are tried; the first error is the one told)
+    let mut done = Ok(());
+    for id in BACKGROUNDS {
         let value = cosmic_read(id, "all")
             .and_then(|entry| with_source(&entry, &source))
             .unwrap_or_else(|| {
@@ -159,8 +163,11 @@ pub fn set_wallpaper(path: &Path) -> bool {
                     "(\n    output: \"all\",\n    source: {source},\n    filter_by_theme: true,\n    rotation_frequency: 300,\n    filter_method: Lanczos,\n    scaling_mode: Zoom,\n    sampling_method: Alphanumeric,\n)"
                 )
             });
-        cosmic_write(id, "same-on-all", "true") && cosmic_write(id, "all", &value) && done
-    })
+        let written =
+            cosmic_write(id, "same-on-all", "true").and_then(|()| cosmic_write(id, "all", &value));
+        done = done.and(written);
+    }
+    done
 }
 
 /// A background entry (RON) with its `source` replaced: None when it has
@@ -218,16 +225,23 @@ fn uid() -> String {
         .unwrap_or_default()
 }
 
-fn busctl(args: &[&str]) -> Option<String> {
+/// What a system service answers; the error is what busctl said
+fn busctl(args: &[&str]) -> Result<String, String> {
     let output = Command::new("busctl")
         .args(args)
         .stdin(Stdio::null())
         .output()
-        .ok()?;
-    output
-        .status
-        .success()
-        .then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+        .map_err(|error| format!("busctl: {error}"))?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).trim().to_owned())
+    } else {
+        Err(format!(
+            "{}\nbusctl {}: {}",
+            String::from_utf8_lossy(&output.stderr).trim(),
+            args.join(" "),
+            output.status
+        ))
+    }
 }
 
 /// The account's object in AccountsService
@@ -240,17 +254,16 @@ fn account() -> Option<String> {
         "FindUserById",
         "x",
         &uid(),
-    ])?;
+    ])
+    .ok()?;
     // o "/org/freedesktop/Accounts/User1000"
     Some(reply.split('"').nth(1)?.to_owned())
 }
 
 /// The profile picture (login screen, panel): AccountsService keeps a copy
 /// of the file. Anyone can change their own (polkit allows it).
-pub fn set_avatar(path: &Path) -> bool {
-    let Some(account) = account() else {
-        return false;
-    };
+pub fn set_avatar(path: &Path) -> Result<(), String> {
+    let account = account().ok_or("AccountsService does not know this account")?;
     busctl(&[
         "call",
         "org.freedesktop.Accounts",
@@ -260,7 +273,7 @@ pub fn set_avatar(path: &Path) -> bool {
         "s",
         &path.to_string_lossy(),
     ])
-    .is_some()
+    .map(|_| ())
 }
 
 /// Whether the account is an administrator (in the wheel group): its
@@ -290,7 +303,7 @@ pub fn tiling() -> bool {
     cosmic_read("com.system76.CosmicComp", "autotile").as_deref() == Some("true")
 }
 
-pub fn set_tiling(on: bool) -> bool {
+pub fn set_tiling(on: bool) -> Result<(), String> {
     cosmic_write(
         "com.system76.CosmicComp",
         "autotile",
@@ -449,7 +462,8 @@ fn upower_property(device: &str, name: &str) -> Option<String> {
         device,
         "org.freedesktop.UPower.Device",
         name,
-    ])?;
+    ])
+    .ok()?;
     // "b true"
     reply.split_whitespace().nth(1).map(str::to_owned)
 }
@@ -479,7 +493,7 @@ fn battery() -> Option<(String, bool)> {
 }
 
 /// Charging stops at 80 % (or the laptop maker's value) when on
-pub fn set_battery_limit(device: &str, on: bool) -> bool {
+pub fn set_battery_limit(device: &str, on: bool) -> Result<(), String> {
     busctl(&[
         "call",
         "org.freedesktop.UPower",
@@ -489,7 +503,7 @@ pub fn set_battery_limit(device: &str, on: bool) -> bool {
         "b",
         if on { "true" } else { "false" },
     ])
-    .is_some()
+    .map(|_| ())
 }
 
 pub fn computer() -> Computer {

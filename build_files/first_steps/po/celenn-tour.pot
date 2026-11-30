@@ -159,7 +159,7 @@ msgstr ""
 msgid "Copy the report"
 msgstr ""
 
-msgid "Copied"
+msgid "Copied."
 msgstr ""
 
 msgid "A printer or a game controller: plug it in to check it."
@@ -304,9 +304,6 @@ msgid "Panel and dock"
 msgstr ""
 
 msgid "Bar at the bottom"
-msgstr ""
-
-msgid "This did not work."
 msgstr ""
 
 msgid "Development"

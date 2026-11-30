@@ -26,6 +26,7 @@ pub(super) fn accessibility_row<'a>(space_s: u16) -> Element<'a, Message> {
         two_lines(text::heading(tr("Accessibility")).into(), tr(ACCESSIBILITY)),
         action_button(
             "Settings",
+            "Accessibility",
             &Action::Launch(&["cosmic-settings", "accessibility"]),
         ),
     ])
@@ -186,8 +187,10 @@ impl<T: Tour> App<T> {
                     None => {
                         let tiles = (0..CATEGORIES.len()).map(|n| self.tile(n)).collect();
                         // The web apps open in Celenn OS Tools
-                        let web_apps =
-                            in_path(TOOLS).then_some(Message::Run(Action::Launch(WEB_APPS)));
+                        let web_apps = in_path(TOOLS).then_some(Message::Run(
+                            apps::WEB_APPS_TITLE,
+                            Action::Launch(WEB_APPS),
+                        ));
                         vec![apps::grid(apps::with_web_apps(tiles, web_apps))]
                     }
                 };
@@ -240,7 +243,11 @@ impl<T: Tour> App<T> {
         match &row.button {
             Some((_, action @ Action::Try(Try::Tiling))) => settings::item_row(vec![
                 two_lines(title_line(tr(row.title)), tr(row.caption)),
-                action_button(if self.tiling { "Turn off" } else { "Turn on" }, action),
+                action_button(
+                    if self.tiling { "Turn off" } else { "Turn on" },
+                    row.title,
+                    action,
+                ),
             ])
             .spacing(space_s)
             .into(),
@@ -309,6 +316,7 @@ impl<T: Tour> App<T> {
                 tr("Text and windows too small or too big? Change the scale of the screen."),
             ),
             action_button(
+                "Display settings",
                 "Display settings",
                 &Action::Launch(&["cosmic-settings", "displays"]),
             ),
@@ -528,6 +536,7 @@ impl<T: Tour> App<T> {
                 tr("Apps and updates need it.").to_owned(),
                 Some(action_button(
                     "Network settings",
+                    "Network settings",
                     &Action::Launch(&["cosmic-settings", "network"]),
                 )),
             ));
@@ -576,7 +585,11 @@ impl<T: Tour> App<T> {
                 false,
                 tr("Firmware updates are available").to_owned(),
                 devices.join(", "),
-                Some(action_button("Open Firmware", &Action::Launch(FIRMWARE))),
+                Some(action_button(
+                    "Open Firmware",
+                    "Open Firmware",
+                    &Action::Launch(FIRMWARE),
+                )),
             ));
         }
         if let Some(on) = computer.battery_limit {
@@ -628,7 +641,7 @@ impl<T: Tour> App<T> {
                         if let Some(sound) = test_sound() {
                             items.push(
                                 widget::button::standard(tr("Test the sound"))
-                                    .on_press(Message::Run(Action::Launch(sound)))
+                                    .on_press(Message::Run("Test the sound", Action::Launch(sound)))
                                     .into(),
                             );
                         }
@@ -636,7 +649,10 @@ impl<T: Tour> App<T> {
                     Some(readiness::Help::Disk) => items.push(
                         widget::button::standard(tr("How to do it"))
                             .trailing_icon(widget::button::link::icon())
-                            .on_press(Message::Run(Action::OpenUri(install_url("disk"))))
+                            .on_press(Message::Run(
+                                check.title,
+                                Action::OpenUri(install_url("disk")),
+                            ))
                             .into(),
                     ),
                     None => {}
@@ -708,7 +724,10 @@ impl<T: Tour> App<T> {
                 ),
                 widget::button::standard(tr("Open"))
                     .trailing_icon(widget::button::link::icon())
-                    .on_press(Message::Run(Action::OpenUri(install_url(""))))
+                    .on_press(Message::Run(
+                        "Installation guide",
+                        Action::OpenUri(install_url("")),
+                    ))
                     .into(),
             ])
             .spacing(space_s)
@@ -769,7 +788,10 @@ impl<T: Tour> App<T> {
                 tr("Plug in a USB drive and turn on automatic backups: Déjà Dup keeps a copy of your home folder."),
             ),
             widget::button::suggested(tr("Set up backups"))
-                .on_press_maybe(in_path("deja-dup").then_some(Message::Run(Action::Launch(&["deja-dup"]))))
+                .on_press_maybe(
+                    in_path("deja-dup")
+                        .then_some(Message::Run("Set up backups", Action::Launch(&["deja-dup"]))),
+                )
                 .into(),
         ])
         .spacing(space_s);
@@ -779,7 +801,11 @@ impl<T: Tour> App<T> {
                 text::heading(tr("Bring your things")).into(),
                 tr("Files, photos from a phone, bookmarks and email from before"),
             ),
-            action_button("Show me how", &Action::Launch(&[TOUR, "--belongings"])),
+            action_button(
+                "Show me how",
+                "Bring your things",
+                &Action::Launch(&[TOUR, "--belongings"]),
+            ),
         ])
         .spacing(space_s);
         // For the parents (administrators): the children's accounts and
@@ -791,7 +817,11 @@ impl<T: Tour> App<T> {
                     text::heading(tr("Children use this computer?")).into(),
                     tr("Parental controls: screen time, bedtime, filtered websites and the apps you allow."),
                 ),
-                action_button("Configure", &Action::Launch(&[PARENTAL])),
+                action_button(
+                    "Configure",
+                    "Parental controls",
+                    &Action::Launch(&[PARENTAL]),
+                ),
             ])
             .spacing(space_s)
         });
@@ -819,7 +849,7 @@ impl<T: Tour> App<T> {
             .push(
                 widget::button::link(tr("Documentation"))
                     .trailing_icon(true)
-                    .on_press(Message::Run(Action::OpenUri(docs_url()))),
+                    .on_press(Message::Run("Documentation", Action::OpenUri(docs_url()))),
             )
             .apply(widget::container)
             .center_x(Length::Fill);
@@ -871,12 +901,20 @@ impl<T: Tour> App<T> {
             .push(widget::space::horizontal())
             .push(widget::button::standard(tr("Close")).on_press(Message::Exit));
         if kind == Package::Windows && self.installed.contains("com.usebottles.bottles") {
-            buttons = buttons.push(widget::button::standard(tr("Open with Bottles")).on_press(
-                Message::OpenWith(&["flatpak", "run", "com.usebottles.bottles"]),
-            ));
+            buttons = buttons.push(
+                widget::button::standard(tr("Open with Bottles")).on_press_maybe(
+                    (!self.leaving).then_some(Message::OpenWith(
+                        "Open with Bottles",
+                        &["flatpak", "run", "com.usebottles.bottles"],
+                    )),
+                ),
+            );
         }
-        buttons = buttons
-            .push(widget::button::suggested(search_label).on_press(Message::OpenWith(search)));
+        // (Its buttons rest while the program they started opens: the
+        // window closes once it runs)
+        buttons = buttons.push(widget::button::suggested(search_label).on_press_maybe(
+            (!self.leaving).then_some(Message::OpenWith("Open COSMIC Store", search)),
+        ));
         widget::column::with_capacity(6)
             .spacing(space_m)
             .push(
@@ -890,10 +928,10 @@ impl<T: Tour> App<T> {
             .push_maybe((kind == Package::Windows).then(|| {
                 widget::button::link(tr("See the equivalents of Windows programs"))
                     .trailing_icon(true)
-                    .on_press(Message::Run(Action::OpenUri(format!(
-                        "{}#alternatives",
-                        docs_url()
-                    ))))
+                    .on_press(Message::Run(
+                        "See the equivalents of Windows programs",
+                        Action::OpenUri(format!("{}#alternatives", docs_url())),
+                    ))
             }))
             .push(widget::space::vertical())
             .push(buttons)
@@ -943,8 +981,8 @@ impl<T: Tour> App<T> {
         }
         middle = middle.push(steps);
         let open = widget::button::suggested(tr("Open LocalSend"));
-        let open = if self.installed.contains("org.localsend.localsend_app") {
-            open.on_press(Message::OpenWith(LOCALSEND))
+        let open = if self.installed.contains("org.localsend.localsend_app") && !self.leaving {
+            open.on_press(Message::OpenWith("Open LocalSend", LOCALSEND))
         } else {
             open
         };
@@ -1012,12 +1050,19 @@ pub(super) fn back_to_list<'a>() -> Element<'a, Message> {
         .into()
 }
 
+/// What the card of a row's button says did not work: the button's words
+/// ("Open Firefox"), or the title of the row when they are a single word
+/// that says too little on its own ("Try", "Open", "Updates")
+pub(super) fn card_title(row: &'static str, label: &'static str) -> &'static str {
+    if label.contains(' ') { label } else { row }
+}
+
 /// A row of a page: title (keys as keys, "A → B" with an arrow), caption
 /// and maybe a button
 pub(super) fn row_view<'a>(row: &'a Row, space_s: u16) -> Element<'a, Message> {
     let mut items = vec![two_lines(title_line(tr(row.title)), tr(row.caption))];
     if let Some((label, action)) = &row.button {
-        items.push(action_button(label, action));
+        items.push(action_button(label, card_title(row.title, label), action));
     }
     settings::item_row(items).spacing(space_s).into()
 }

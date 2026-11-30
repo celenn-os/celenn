@@ -63,19 +63,23 @@ fn setting(base: &Path, id: &str, key: &str) -> PathBuf {
 }
 
 /// Writes one setting of the person's (a temporary file renamed over it,
-/// so the panel never reads half of it)
-fn write(base: &Path, id: &str, key: &str, value: &str) -> bool {
+/// so the panel never reads half of it). The error says which file and why,
+/// for the card that tells it did not work (failure.rs).
+fn write(base: &Path, id: &str, key: &str, value: &str) -> Result<(), String> {
     let path = setting(base, id, key);
     let tmp = path.with_file_name(format!(".{key}.tmp"));
-    let result = path
-        .parent()
+    path.parent()
         .map_or(Ok(()), std::fs::create_dir_all)
         .and_then(|()| std::fs::write(&tmp, value))
-        .and_then(|()| std::fs::rename(&tmp, &path));
-    if let Err(error) = &result {
-        eprintln!("{}: {error}", path.display());
-    }
-    result.is_ok()
+        .and_then(|()| std::fs::rename(&tmp, &path))
+        .map_err(|error| told(&path, &error))
+}
+
+/// A file that could not be written or removed, and why
+fn told(path: &Path, error: &std::io::Error) -> String {
+    let error = format!("{}: {error}", path.display());
+    eprintln!("{error}");
+    error
 }
 
 fn always_visible(base: &Path, id: &str) -> bool {
@@ -99,23 +103,24 @@ fn bars_visible(base: &Path) -> bool {
 /// Both bars at once, with both keys COSMIC Settings' toggles write: a bar
 /// that keeps its exclusive zone keeps windows off it, so it never hides.
 #[allow(dead_code)]
-pub fn set_bars_always_visible(visible: bool) -> bool {
+pub fn set_bars_always_visible(visible: bool) -> Result<(), String> {
     write_bars(&crate::system::config_dir(), visible)
 }
 
+/// (every setting is tried; the first error is the one told)
 #[allow(dead_code)]
-fn write_bars(base: &Path, visible: bool) -> bool {
+fn write_bars(base: &Path, visible: bool) -> Result<(), String> {
     let (autohide, exclusive) = if visible {
         ("Never", "true")
     } else {
         ("OnOverlap", "false")
     };
-    let mut ok = true;
+    let mut done = Ok(());
     for id in [PANEL, DOCK] {
-        ok &= write(base, id, "autohide", autohide);
-        ok &= write(base, id, "exclusive_zone", exclusive);
+        done = done.and(write(base, id, "autohide", autohide));
+        done = done.and(write(base, id, "exclusive_zone", exclusive));
     }
-    ok
+    done
 }
 
 /// Whether the desktop has one bar at the bottom (no dock)
@@ -135,27 +140,27 @@ fn is_bottom_bar(base: &Path) -> bool {
 /// Switches the layout. The panel follows its settings as they change; it
 /// is restarted too, as COSMIC's assistant does, for the applets that only
 /// load when it starts.
-pub fn set_bottom_bar(bottom: bool) -> bool {
-    let ok = write_layout(&crate::system::config_dir(), bottom);
+pub fn set_bottom_bar(bottom: bool) -> Result<(), String> {
+    let done = write_layout(&crate::system::config_dir(), bottom);
     let _ = std::process::Command::new("pkill")
         .args(["-x", "cosmic-panel"])
         .status();
-    ok
+    done
 }
 
 /// Writes the settings of the bottom bar, or removes them for the default
-/// (panel and dock)
-fn write_layout(base: &Path, bottom: bool) -> bool {
-    let mut ok = true;
+/// (panel and dock). Every setting is tried; the first error is the one
+/// told.
+fn write_layout(base: &Path, bottom: bool) -> Result<(), String> {
+    let mut done = Ok(());
     for (id, key, value) in BOTTOM {
         let path = setting(base, id, key);
         if bottom {
-            ok &= write(base, id, key, value);
+            done = done.and(write(base, id, key, value));
         } else {
             match std::fs::remove_file(&path) {
                 Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
-                    eprintln!("{}: {error}", path.display());
-                    ok = false;
+                    done = done.and(Err(told(&path, &error)));
                 }
                 _ => {}
             }
@@ -164,10 +169,10 @@ fn write_layout(base: &Path, bottom: bool) -> bool {
     // Back to the top bar: it stays visible with the dock, as the person
     // chose them (Tools' "Panel and dock always visible")
     if !bottom && always_visible(base, DOCK) {
-        ok &= write(base, PANEL, "autohide", "Never");
-        ok &= write(base, PANEL, "exclusive_zone", "true");
+        done = done.and(write(base, PANEL, "autohide", "Never"));
+        done = done.and(write(base, PANEL, "exclusive_zone", "true"));
     }
-    ok
+    done
 }
 
 #[cfg(test)]
@@ -208,10 +213,10 @@ mod tests {
         let base = folder("switch");
         assert!(!is_bottom_bar(&base));
         // A setting of the person's that the layout does not own
-        assert!(write(&base, PANEL, "size", "M"));
+        assert!(write(&base, PANEL, "size", "M").is_ok());
         let before = files(&base);
 
-        assert!(write_layout(&base, true));
+        assert!(write_layout(&base, true).is_ok());
         assert!(is_bottom_bar(&base));
         let read = |id, key| std::fs::read_to_string(setting(&base, id, key)).unwrap();
         assert_eq!(read(PANEL, "anchor"), "Bottom");
@@ -222,14 +227,14 @@ mod tests {
         assert!(files(&base).iter().all(|(name, _)| !name.ends_with(".tmp")));
         // Twice is the same
         let bottom = files(&base);
-        assert!(write_layout(&base, true));
+        assert!(write_layout(&base, true).is_ok());
         assert_eq!(files(&base), bottom);
 
-        assert!(write_layout(&base, false));
+        assert!(write_layout(&base, false).is_ok());
         assert!(!is_bottom_bar(&base));
         assert_eq!(files(&base), before);
         // The default again, when it already is
-        assert!(write_layout(&base, false));
+        assert!(write_layout(&base, false).is_ok());
         assert_eq!(files(&base), before);
         let _ = std::fs::remove_dir_all(&base);
     }
@@ -240,19 +245,19 @@ mod tests {
     fn keeps_the_bars_visible_through_the_bottom_bar() {
         let base = folder("visible");
         assert!(!bars_visible(&base));
-        assert!(write_bars(&base, true));
+        assert!(write_bars(&base, true).is_ok());
         assert!(bars_visible(&base));
-        assert!(write_layout(&base, true));
-        assert!(write_layout(&base, false));
+        assert!(write_layout(&base, true).is_ok());
+        assert!(write_layout(&base, false).is_ok());
         assert!(bars_visible(&base));
 
         // Hidden when a window covers them: the bottom bar always shows,
         // and going back does not leave the panel always visible
-        assert!(write_bars(&base, false));
+        assert!(write_bars(&base, false).is_ok());
         assert!(!bars_visible(&base));
-        assert!(write_layout(&base, true));
+        assert!(write_layout(&base, true).is_ok());
         assert!(always_visible(&base, PANEL));
-        assert!(write_layout(&base, false));
+        assert!(write_layout(&base, false).is_ok());
         assert!(!always_visible(&base, PANEL));
         assert!(!bars_visible(&base));
         let _ = std::fs::remove_dir_all(&base);

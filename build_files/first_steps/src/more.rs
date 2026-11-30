@@ -25,13 +25,15 @@
 //               virtual machines, the FlatPark app source
 //
 // Changes that cannot be undone in one click (restart, reset, the NVIDIA
-// edition, a license) ask first, in the row itself. A change that does not
-// work shows a card at the top of its tool (failure.rs).
+// edition, a license) ask first, in a dialog over the window (a question in
+// the row pushed the rows after it down). A change that does not
+// work, or a program that does not start, is handed to the window, which
+// shows its card in a dialog (failure.rs, tools.rs).
 
 use crate::apps::{self, CATEGORIES, DEVELOPMENT, PASSWORDS};
-use crate::common::{Summary, ToastAsk, fill, label, spawn, state_icon};
+use crate::common::{Summary, ToastAsk, fill, label, open_title, spawn, state_icon};
 use crate::devtools::{self, ToolKind};
-use crate::failure::{self, Card, CardAction, CardMessage, Outcome};
+use crate::failure::{self, Failed, Outcome};
 use crate::hardware::Boot;
 use crate::i18n::tr;
 use cosmic::app::Task;
@@ -137,7 +139,8 @@ pub const TEXTS: &[&str] = &[
     "Panel and dock always visible",
     "Off: they hide when a window covers them.",
     "The panel and dock hide when a window covers them.",
-    "This did not work.",
+    "Open {}",
+    "Document Scanner",
     "More in Settings",
     "Accent color, wallpaper, panel, dock, fonts…",
     "Open",
@@ -362,19 +365,7 @@ impl Job {
         }
     }
 
-    /// The tool whose row it is
-    fn part(self) -> Part {
-        match self {
-            Job::BatteryLimit(_) => Part::Battery,
-            Job::Nvidia | Job::DriverKey => Part::Nvidia,
-            Job::Firmware | Job::Vms(_) | Job::FlatPark(_) => Part::Advanced,
-            Job::Fonts(_) => Part::Fonts,
-            Job::Dark(_) => Part::Look,
-            Job::ResetTheme | Job::ResetConfig => Part::Repair,
-        }
-    }
-
-    /// Asked first, in the row: what happens
+    /// Asked first, in a dialog over the window: what happens
     fn question(self) -> Option<&'static str> {
         match self {
             Job::Nvidia => Some(
@@ -438,7 +429,8 @@ pub enum Message {
     Tick(usize, usize, bool),
     ListApply(usize),
     ListDone(usize, Outcome),
-    Card(CardMessage),
+    /// A program a button starts did not start
+    Failed(Box<Failed<Message>>),
     /// A toast for the window to show (tools.rs); its button (Undo, Show)
     /// sends its message back here
     Toast(ToastAsk<Message>),
@@ -448,15 +440,6 @@ pub enum Message {
     Disks(DisksMessage),
     /// The computer's name (more_name.rs)
     Name(NameMessage),
-}
-
-/// What a card's "Try again" runs again
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Retry {
-    Job(Job),
-    List(usize),
-    /// Save the name typed (more_name.rs)
-    Name,
 }
 
 pub struct Page {
@@ -472,8 +455,9 @@ pub struct Page {
     preview_list: Option<usize>,
     chosen: Vec<BTreeSet<usize>>,
     applying: Option<usize>,
-    /// What did not work, until closed or done again
-    card: Option<Card<Retry>>,
+    /// What did not work, until the window takes it for its dialog
+    /// (tools.rs)
+    failed: Option<Failed<Message>>,
     /// Change computers: the settings file being saved, the dialog that
     /// takes one back and the file it shows
     saving: bool,
@@ -658,7 +642,7 @@ impl Page {
             open: None,
             chosen: vec![BTreeSet::new(); CATEGORIES.len()],
             applying: None,
-            card: None,
+            failed: None,
             preview_list: crate::common::preview("developer-tools").then_some(DEVELOPMENT),
             saving: false,
             restore: None,
@@ -696,6 +680,22 @@ impl Page {
         crate::common::toast(tr(message).to_owned(), None, Message::Toast)
     }
 
+    /// Starts a program for a button: a card when it does not start
+    fn launch(
+        &self,
+        program: &str,
+        args: &[&str],
+        title: impl Into<String>,
+        retry: Message,
+    ) -> Task<Message> {
+        failure::launch(program, args, title, retry, Message::Failed)
+    }
+
+    /// What did not work, for the window's dialog (tools.rs)
+    pub fn take_failed(&mut self) -> Option<Failed<Message>> {
+        self.failed.take()
+    }
+
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::State(state) => {
@@ -715,7 +715,6 @@ impl Page {
             Message::Cancel => self.asking = None,
             Message::Run(job) => {
                 self.asking = None;
-                self.card = None;
                 self.busy = Some(job);
                 // The switch and the theme show the change at once
                 if let (Job::Dark(on), Some(state)) = (job, self.state.as_mut()) {
@@ -732,7 +731,8 @@ impl Page {
                 let toast = match result {
                     None => Task::none(),
                     Some(Err(failure)) => {
-                        self.card = Some(Card::new(tr(job.title()), failure, Retry::Job(job)));
+                        self.failed =
+                            Some(Failed::new(tr(job.title()), failure, Message::Run(job)));
                         Task::none()
                     }
                     Some(Ok(())) => match (job, job.done()) {
@@ -746,28 +746,57 @@ impl Page {
                 };
                 return Task::batch([toast, refresh()]);
             }
-            Message::OpenSettings => spawn("cosmic-settings", &["appearance"]),
-            Message::OpenPrinters => spawn("system-config-printer", &[]),
-            Message::OpenScanner => spawn("flatpak", &["run", SCANNER]),
+            Message::OpenSettings => {
+                return self.launch(
+                    "cosmic-settings",
+                    &["appearance"],
+                    open_title(tr("Settings")),
+                    Message::OpenSettings,
+                );
+            }
+            Message::OpenPrinters => {
+                return self.launch(
+                    "system-config-printer",
+                    &[],
+                    open_title(tr("Printers")),
+                    Message::OpenPrinters,
+                );
+            }
+            Message::OpenScanner => {
+                return self.launch(
+                    "flatpak",
+                    &["run", SCANNER],
+                    open_title(tr("Document Scanner")),
+                    Message::OpenScanner,
+                );
+            }
             Message::Layout(bottom) => {
-                if !crate::layout::set_bottom_bar(bottom) {
-                    return self.toast("This did not work.");
+                let name = if bottom {
+                    "Bar at the bottom"
+                } else {
+                    "Panel and dock"
+                };
+                if let Err(error) = crate::layout::set_bottom_bar(bottom) {
+                    self.failed = Some(Failed::new(
+                        tr(name),
+                        failure::local(&error),
+                        Message::Layout(bottom),
+                    ));
+                    return Task::none();
                 }
                 if let Some(state) = &mut self.state {
                     state.bottom_bar = bottom;
                 }
-                return self.undo_toast(
-                    if bottom {
-                        "Bar at the bottom"
-                    } else {
-                        "Panel and dock"
-                    },
-                    Message::Layout(!bottom),
-                );
+                return self.undo_toast(name, Message::Layout(!bottom));
             }
             Message::BarsVisible(visible) => {
-                if !crate::layout::set_bars_always_visible(visible) {
-                    return self.toast("This did not work.");
+                if let Err(error) = crate::layout::set_bars_always_visible(visible) {
+                    self.failed = Some(Failed::new(
+                        tr("Panel and dock always visible"),
+                        failure::local(&error),
+                        Message::BarsVisible(visible),
+                    ));
+                    return Task::none();
                 }
                 if let Some(state) = &mut self.state {
                     state.bars_visible = visible;
@@ -783,7 +812,15 @@ impl Page {
             }
             // The window shows them (tools.rs)
             Message::Toast(_) | Message::WebApps => {}
-            Message::FontsLicense => spawn("xdg-open", &[FONTS_LICENSE]),
+            Message::Failed(failed) => self.failed = Some(*failed),
+            Message::FontsLicense => {
+                return self.launch(
+                    "xdg-open",
+                    &[FONTS_LICENSE],
+                    tr("Microsoft fonts"),
+                    Message::FontsLicense,
+                );
+            }
             Message::ListOpen(open) => {
                 self.open = open;
                 if let (Some(n), Some(state)) = (open, &self.state) {
@@ -809,7 +846,6 @@ impl Page {
                 };
                 let n = list;
                 self.applying = Some(list);
-                self.card = None;
                 return Task::perform(
                     apply_list(list, state.installed[n].clone(), self.chosen[n].clone()),
                     move |result| cosmic::Action::App(Message::ListDone(list, result)),
@@ -820,10 +856,10 @@ impl Page {
                 let toast = match result {
                     None => Task::none(),
                     Some(Err(failure)) => {
-                        self.card = Some(Card::new(
+                        self.failed = Some(Failed::new(
                             tr(CATEGORIES[list].title),
                             failure,
-                            Retry::List(list),
+                            Message::ListApply(list),
                         ));
                         Task::none()
                     }
@@ -849,22 +885,6 @@ impl Page {
                     }
                 };
                 return Task::batch([toast, refresh()]);
-            }
-            Message::Card(message) => {
-                let Some(card) = &mut self.card else {
-                    return Task::none();
-                };
-                match card.update(message) {
-                    CardAction::None => {}
-                    CardAction::Close => self.card = None,
-                    CardAction::Retry(Retry::Job(job)) => return self.update(Message::Run(job)),
-                    CardAction::Retry(Retry::List(list)) => {
-                        return self.update(Message::ListApply(list));
-                    }
-                    CardAction::Retry(Retry::Name) => {
-                        return self.update(Message::Name(NameMessage::Save));
-                    }
-                }
             }
             Message::Transfer(message) => return self.transfer_update(message),
             Message::Disks(message) => return self.disks_update(message),
@@ -922,58 +942,59 @@ impl Page {
         title: &'static str,
         caption: &'static str,
         control: Element<'a, Message>,
-        job: Option<Job>,
     ) -> Element<'a, Message> {
-        let space_s = theme::spacing().space_s;
-        let main = settings::item_row(vec![
+        settings::item_row(vec![
             state_icon(icon, false),
             label(tr(title), tr(caption).to_owned()),
             control,
         ])
-        .spacing(space_s);
-        let Some(job) = job.filter(|job| self.asking == Some(*job)) else {
-            return main.into();
+        .spacing(theme::spacing().space_s)
+        .into()
+    }
+
+    /// A change that cannot be undone in one click asks first, in a dialog
+    /// over the window, named after its row (a question under the row
+    /// pushed the rows after it down)
+    fn question(&self) -> Option<Element<'_, Message>> {
+        let job = self.asking?;
+        let confirm = if job == Job::ResetConfig {
+            // Settings lost (a copy kept): the warning style
+            widget::button::destructive(tr(job.confirm()))
+        } else {
+            widget::button::suggested(tr(job.confirm()))
         };
-        let mut actions = widget::row::with_capacity(4)
-            .spacing(theme::spacing().space_xxs)
-            .align_y(Alignment::Center)
-            .push(text::caption(tr(job.question().unwrap_or_default())).width(Length::Fill));
+        let mut dialog = widget::dialog()
+            .title(tr(job.title()))
+            .body(tr(job.question()?))
+            .primary_action(confirm.on_press(Message::Run(job)))
+            .secondary_action(widget::button::standard(tr("Cancel")).on_press(Message::Cancel));
         if job == Job::Fonts(true) {
-            actions = actions.push(
+            dialog = dialog.tertiary_action(
                 widget::button::link(tr("Read it"))
                     .trailing_icon(true)
                     .on_press(Message::FontsLicense),
             );
         }
-        actions = actions
-            .push(widget::button::standard(tr("Cancel")).on_press(Message::Cancel))
-            .push(if job == Job::ResetConfig {
-                // Settings lost (a copy kept): the warning style
-                widget::button::destructive(tr(job.confirm())).on_press(Message::Run(job))
-            } else {
-                widget::button::suggested(tr(job.confirm())).on_press(Message::Run(job))
-            });
-        widget::column::with_capacity(2)
-            .push(main)
-            .push(widget::container(actions).padding([0, space_s, space_s, space_s + 36]))
-            .into()
+        Some(dialog.into())
     }
 
-    /// One tool (tools.rs gives it its title and frame); the card of a
-    /// change that did not work above it
+    /// The dialog over the window, if any: a question before a change, or
+    /// Change computers taking a settings file back
+    pub fn dialog(&self) -> Option<Element<'_, Message>> {
+        self.question().or_else(|| self.restore_dialog())
+    }
+
+    /// A question waits for its answer (Escape takes it back, tools.rs)
+    pub fn asks(&self) -> bool {
+        self.asking.is_some()
+    }
+
+    /// One tool (tools.rs gives it its title and frame)
     pub fn view(&self, part: Part) -> Element<'_, Message> {
         let cosmic_theme::Spacing { space_s, .. } = theme::spacing();
-        let mut content = widget::column::with_capacity(3)
+        let content = widget::column::with_capacity(3)
             .spacing(space_s)
             .align_x(Alignment::Center);
-        let card_part = self.card.as_ref().map(|card| match card.job {
-            Retry::Job(job) => job.part(),
-            Retry::List(_) => Part::Apps,
-            Retry::Name => Part::Inside,
-        });
-        if let Some(card) = self.card.as_ref().filter(|_| card_part == Some(part)) {
-            content = content.push(card.view(Message::Card));
-        }
         let Some(state) = &self.state else {
             return content.into();
         };
@@ -993,7 +1014,6 @@ impl Page {
                     "Microsoft fonts",
                     "Arial, Times New Roman, Verdana… for documents made on Windows.",
                     self.install(state.fonts, Job::Fonts),
-                    Some(Job::Fonts(true)),
                 )),
                 Part::Apps => self.software(state),
                 Part::Transfer => self.transfer(state),
