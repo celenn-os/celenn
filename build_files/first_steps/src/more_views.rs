@@ -73,14 +73,12 @@ impl Page {
                 "Battery charge limit",
                 "Charging stops at 80 %: the battery lasts longer when the laptop stays plugged in.",
                 self.toggler(on, Job::BatteryLimit),
-                None,
             ),
             None => self.row(
                 "battery-missing-symbolic",
                 "Battery charge limit",
                 "No battery on this computer: nothing to set.",
                 widget::space::horizontal().width(0).into(),
-                None,
             ),
         }
     }
@@ -96,21 +94,18 @@ impl Page {
                         "NVIDIA graphics card",
                         "You use the NVIDIA edition, with NVIDIA's own driver.",
                         widget::space::horizontal().width(0).into(),
-                        None,
                     ),
                     Some(DriverKey::Missing) => self.row(
                         "video-display-symbolic",
                         "NVIDIA graphics card",
                         "Secure Boot does not let NVIDIA's driver load yet. Allow it once: at the next restart, a blue screen asks for the password celennos.",
                         self.button(Job::DriverKey, "Allow", true),
-                        None,
                     ),
                     Some(DriverKey::Queued) => self.row(
                         "video-display-symbolic",
                         "NVIDIA graphics card",
                         "At the next restart, a blue screen asks for the password celennos: choose Enroll MOK, Continue, Yes, type celennos, then Reboot. The keyboard may be in QWERTY.",
                         widget::space::horizontal().width(0).into(),
-                        None,
                     ),
                 });
             }
@@ -120,7 +115,6 @@ impl Page {
                     "NVIDIA graphics card",
                     "Use the NVIDIA edition of Celenn OS, with NVIDIA's own driver, for games and graphics apps.",
                     self.button(Job::Nvidia, "Use it", true),
-                    Some(Job::Nvidia),
                 ));
             }
             None => {}
@@ -131,7 +125,6 @@ impl Page {
                 "NVIDIA graphics card",
                 "No NVIDIA graphics card in this computer: its open driver is already the right one.",
                 widget::space::horizontal().width(0).into(),
-                None,
             ));
         }
         section.into()
@@ -146,7 +139,6 @@ impl Page {
                 "Firmware settings (BIOS/UEFI)",
                 "Restart into the computer's own settings: boot order, virtualization, Secure Boot…",
                 self.button(Job::Firmware, "Restart", false),
-                Some(Job::Firmware),
             )
         } else {
             self.row(
@@ -154,7 +146,6 @@ impl Page {
                 "Firmware settings (BIOS/UEFI)",
                 "This computer starts in legacy BIOS mode. To open its settings, press the key shown when it powers on, often F2, F10 or Del.",
                 widget::space::horizontal().width(0).into(),
-                None,
             )
         };
         settings::section()
@@ -164,14 +155,12 @@ impl Page {
                 "Virtual machines",
                 "virt-manager, to run Windows or another Linux in a window.",
                 self.install(state.vms, Job::Vms),
-                None,
             ))
             .add(self.row(
                 "system-software-install-symbolic",
                 "FlatPark",
                 "More apps in COSMIC Store, from outside Flathub. Less checked.",
                 self.toggler(state.flatpark, Job::FlatPark),
-                None,
             ))
             .into()
     }
@@ -303,7 +292,6 @@ impl Page {
                 "Dark theme",
                 "Light text on dark backgrounds. Off: the light theme.",
                 self.toggler(state.dark, Job::Dark),
-                None,
             ))
             .add(layout);
         // The dock only exists with the panel at the top (the bar at the
@@ -317,7 +305,6 @@ impl Page {
                     widget::toggler(state.bars_visible)
                         .on_toggle(Message::BarsVisible)
                         .into(),
-                    None,
                 ),
             );
         }
@@ -329,7 +316,6 @@ impl Page {
                 widget::button::standard(tr("Open"))
                     .on_press(Message::OpenSettings)
                     .into(),
-                None,
             ),
         );
         look.into()
@@ -343,14 +329,12 @@ impl Page {
                 "The Celenn OS look",
                 "Back to the Celenn OS colors, dark theme, icons, fonts and wallpaper. Panel, dock, keyboard and shortcuts stay.",
                 self.button(Job::ResetTheme, "Restore", false),
-                None,
             ))
             .add(self.row(
                 "document-revert-symbolic",
                 "All COSMIC settings",
                 "Back to the Celenn OS defaults, for every setting. A copy of the current ones is kept.",
                 self.button(Job::ResetConfig, "Reset", false),
-                Some(Job::ResetConfig),
             ))
             .into()
     }

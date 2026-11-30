@@ -1139,7 +1139,8 @@ impl Application for App {
     }
 
     /// What did not work, until it is answered; else a tool's own dialog
-    /// (Web apps' question, Change computers taking a settings file back)
+    /// (Web apps' question, the question before a change, Change computers
+    /// taking a settings file back)
     fn dialog(&self) -> Option<Element<'_, Message>> {
         if let Some(card) = self.cards.first() {
             return Some(card.dialog(Message::Card));
@@ -1153,14 +1154,16 @@ impl Application for App {
         self.more.dialog().map(|dialog| dialog.map(Message::More))
     }
 
-    /// Escape closes the dialog of what did not work, or takes Web apps'
-    /// question back
+    /// Escape closes the dialog of what did not work, or takes a question
+    /// back (Web apps', a tool's before a change)
     fn on_escape(&mut self) -> Task<Message> {
         if !self.cards.is_empty() {
             self.cards.remove(0);
             Task::none()
         } else if self.tool == Some(Tool::WebApps) {
             self.handle(Message::WebApps(webapps::Message::Keep))
+        } else if self.more.asks() {
+            self.handle(Message::More(more::Message::Cancel))
         } else {
             Task::none()
         }
@@ -1303,5 +1306,27 @@ mod tests {
         let failed = Failed::new("Ask a question", failure(), help::Message::Questions);
         let _ = page.update(help::Message::Failed(Box::new(failed)));
         handed(page.take_failed(), page.take_failed(), "Ask a question");
+    }
+
+    /// A change that cannot be undone in one click asks first, in a dialog
+    /// over the window (nothing opens under its row, which pushed the rows
+    /// after it down); Cancel, or Escape, takes the question back
+    #[test]
+    fn asks_before_a_change_in_a_dialog() {
+        let (mut page, _) = more::Page::new();
+        assert!(page.dialog().is_none());
+        for job in [
+            more::Job::Nvidia,
+            more::Job::Firmware,
+            more::Job::Fonts(true),
+            more::Job::ResetConfig,
+        ] {
+            let _ = page.update(more::Message::Ask(job));
+            assert!(page.asks(), "{job:?} does not ask");
+            assert!(page.dialog().is_some(), "{job:?} has no dialog");
+            let _ = page.update(more::Message::Cancel);
+            assert!(!page.asks());
+            assert!(page.dialog().is_none());
+        }
     }
 }

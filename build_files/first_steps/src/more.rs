@@ -25,7 +25,8 @@
 //               virtual machines, the FlatPark app source
 //
 // Changes that cannot be undone in one click (restart, reset, the NVIDIA
-// edition, a license) ask first, in the row itself. A change that does not
+// edition, a license) ask first, in a dialog over the window (a question in
+// the row pushed the rows after it down). A change that does not
 // work, or a program that does not start, is handed to the window, which
 // shows its card in a dialog (failure.rs, tools.rs).
 
@@ -364,7 +365,7 @@ impl Job {
         }
     }
 
-    /// Asked first, in the row: what happens
+    /// Asked first, in a dialog over the window: what happens
     fn question(self) -> Option<&'static str> {
         match self {
             Job::Nvidia => Some(
@@ -941,41 +942,51 @@ impl Page {
         title: &'static str,
         caption: &'static str,
         control: Element<'a, Message>,
-        job: Option<Job>,
     ) -> Element<'a, Message> {
-        let space_s = theme::spacing().space_s;
-        let main = settings::item_row(vec![
+        settings::item_row(vec![
             state_icon(icon, false),
             label(tr(title), tr(caption).to_owned()),
             control,
         ])
-        .spacing(space_s);
-        let Some(job) = job.filter(|job| self.asking == Some(*job)) else {
-            return main.into();
+        .spacing(theme::spacing().space_s)
+        .into()
+    }
+
+    /// A change that cannot be undone in one click asks first, in a dialog
+    /// over the window, named after its row (a question under the row
+    /// pushed the rows after it down)
+    fn question(&self) -> Option<Element<'_, Message>> {
+        let job = self.asking?;
+        let confirm = if job == Job::ResetConfig {
+            // Settings lost (a copy kept): the warning style
+            widget::button::destructive(tr(job.confirm()))
+        } else {
+            widget::button::suggested(tr(job.confirm()))
         };
-        let mut actions = widget::row::with_capacity(4)
-            .spacing(theme::spacing().space_xxs)
-            .align_y(Alignment::Center)
-            .push(text::caption(tr(job.question().unwrap_or_default())).width(Length::Fill));
+        let mut dialog = widget::dialog()
+            .title(tr(job.title()))
+            .body(tr(job.question()?))
+            .primary_action(confirm.on_press(Message::Run(job)))
+            .secondary_action(widget::button::standard(tr("Cancel")).on_press(Message::Cancel));
         if job == Job::Fonts(true) {
-            actions = actions.push(
+            dialog = dialog.tertiary_action(
                 widget::button::link(tr("Read it"))
                     .trailing_icon(true)
                     .on_press(Message::FontsLicense),
             );
         }
-        actions = actions
-            .push(widget::button::standard(tr("Cancel")).on_press(Message::Cancel))
-            .push(if job == Job::ResetConfig {
-                // Settings lost (a copy kept): the warning style
-                widget::button::destructive(tr(job.confirm())).on_press(Message::Run(job))
-            } else {
-                widget::button::suggested(tr(job.confirm())).on_press(Message::Run(job))
-            });
-        widget::column::with_capacity(2)
-            .push(main)
-            .push(widget::container(actions).padding([0, space_s, space_s, space_s + 36]))
-            .into()
+        Some(dialog.into())
+    }
+
+    /// The dialog over the window, if any: a question before a change, or
+    /// Change computers taking a settings file back
+    pub fn dialog(&self) -> Option<Element<'_, Message>> {
+        self.question().or_else(|| self.restore_dialog())
+    }
+
+    /// A question waits for its answer (Escape takes it back, tools.rs)
+    pub fn asks(&self) -> bool {
+        self.asking.is_some()
     }
 
     /// One tool (tools.rs gives it its title and frame)
@@ -1003,7 +1014,6 @@ impl Page {
                     "Microsoft fonts",
                     "Arial, Times New Roman, Verdana… for documents made on Windows.",
                     self.install(state.fonts, Job::Fonts),
-                    Some(Job::Fonts(true)),
                 )),
                 Part::Apps => self.software(state),
                 Part::Transfer => self.transfer(state),

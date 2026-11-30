@@ -363,27 +363,24 @@ impl Page {
                 "Save my settings",
                 "Look, keyboard, shortcuts and the list of your apps, in a file in Documents. Copy it to a USB drive to take it along.",
                 save,
-                None,
             ))
             .add(self.row(
                 "document-open-symbolic",
                 "Restore my settings",
                 "On the new computer, choose the file saved on the old one, then tick what you want back.",
                 restore,
-                None,
             ))
             .add(self.row(
                 "folder-symbolic",
                 "My files",
                 "Documents and photos are not in the settings file: copy them to a USB drive, or send them over Wi-Fi with LocalSend, open on both computers.",
                 localsend,
-                None,
             ))
             .into()
     }
 
     /// The dialog that takes a file back
-    pub fn dialog(&self) -> Option<Element<'_, Message>> {
+    pub(super) fn restore_dialog(&self) -> Option<Element<'_, Message>> {
         let step = self.restore.as_ref()?;
         let space_xxs = theme::spacing().space_xxs;
         let dialog = match step {
