@@ -100,9 +100,9 @@ systemctl disable rpm-ostreed-automatic.timer || true
 # time it opens the system installation, so systems installed before this
 # change get them too; the remotes are also added now for new installs.
 mkdir -p /usr/share/flatpak/remotes.d
-curl --fail --retry 3 -sSL -o /usr/share/flatpak/remotes.d/flathub.flatpakrepo \
+curl --fail --retry 5 --retry-delay 10 --retry-all-errors -sSL -o /usr/share/flatpak/remotes.d/flathub.flatpakrepo \
     https://dl.flathub.org/repo/flathub.flatpakrepo
-curl --fail --retry 3 -sSL -o /usr/share/flatpak/remotes.d/cosmic.flatpakrepo \
+curl --fail --retry 5 --retry-delay 10 --retry-all-errors -sSL -o /usr/share/flatpak/remotes.d/cosmic.flatpakrepo \
     https://apt.pop-os.org/cosmic/cosmic.flatpakrepo
 for remote in flathub cosmic; do
     flatpak remote-add --system --if-not-exists "${remote}" \

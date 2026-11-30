@@ -128,13 +128,14 @@ cp -a /ctx/uupd/. /
 
 # Nerd Font symbols (icons of fastfetch and Starship), the official
 # "Symbols Only" release (updated by Renovate) checked against the SHA-256
-# list published with that release, rather than from the che/nerd-fonts COPR
+# list published with that release, rather than from the che/nerd-fonts COPR.
+# Downloads retry on any error: GitHub release downloads sometimes answer 618
 NERD_FONTS_REPO="https://github.com/ryanoasis/nerd-fonts"
 NERD_FONTS_VERSION="v3.5.1"
 NERD_FONTS_ASSET="NerdFontsSymbolsOnly.tar.xz"
 NERD_FONTS_URL="${NERD_FONTS_REPO}/releases/download/${NERD_FONTS_VERSION}"
-curl -fsSL --retry 3 -o "/tmp/${NERD_FONTS_ASSET}" "${NERD_FONTS_URL}/${NERD_FONTS_ASSET}"
-curl -fsSL --retry 3 -o /tmp/nerd-fonts.sha256 "${NERD_FONTS_URL}/SHA-256.txt"
+curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "/tmp/${NERD_FONTS_ASSET}" "${NERD_FONTS_URL}/${NERD_FONTS_ASSET}"
+curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o /tmp/nerd-fonts.sha256 "${NERD_FONTS_URL}/SHA-256.txt"
 (cd /tmp && grep -E "  ${NERD_FONTS_ASSET}\$" nerd-fonts.sha256 | sha256sum -c -)
 mkdir -p /tmp/nerd-fonts
 tar -xJf "/tmp/${NERD_FONTS_ASSET}" -C /tmp/nerd-fonts
@@ -153,8 +154,8 @@ STARSHIP_REPO="https://github.com/starship/starship"
 STARSHIP_VERSION="v1.27.0"
 STARSHIP_ASSET="starship-x86_64-unknown-linux-gnu.tar.gz"
 STARSHIP_URL="${STARSHIP_REPO}/releases/download/${STARSHIP_VERSION}/${STARSHIP_ASSET}"
-curl -fsSL --retry 3 -o "/tmp/${STARSHIP_ASSET}" "${STARSHIP_URL}"
-curl -fsSL --retry 3 -o "/tmp/${STARSHIP_ASSET}.sha256" "${STARSHIP_URL}.sha256"
+curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "/tmp/${STARSHIP_ASSET}" "${STARSHIP_URL}"
+curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "/tmp/${STARSHIP_ASSET}.sha256" "${STARSHIP_URL}.sha256"
 echo "$(tr -d '[:space:]' <"/tmp/${STARSHIP_ASSET}.sha256")  /tmp/${STARSHIP_ASSET}" | sha256sum -c -
 tar -xzf "/tmp/${STARSHIP_ASSET}" -C /tmp starship
 install -m 0755 /tmp/starship /usr/bin/starship
