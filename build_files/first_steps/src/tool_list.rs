@@ -254,8 +254,8 @@ impl Tool {
     /// The command that does the same, for experienced users
     pub fn command(self) -> Option<&'static str> {
         match self {
-            // What Check now runs
-            Tool::Update => Some("systemctl start uupd-manual.service"),
+            // The same update as Check now (see the guide's updates)
+            Tool::Update => Some("ujust update"),
             Tool::Space => Some("ujust clean-system"),
             Tool::Battery => Some("ujust toggle-battery-limit"),
             Tool::Look => Some("ujust toggle-dark-mode"),
