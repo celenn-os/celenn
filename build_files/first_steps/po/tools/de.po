@@ -41,12 +41,6 @@ msgstr "Heruntergeladen und geprüft. Sie wird beim nächsten Neustart wirksam."
 msgid "Restart"
 msgstr "Neu starten"
 
-msgid "Previous version: {}"
-msgstr "Vorherige Version: {}"
-
-msgid "Something wrong since the last update? Go back to this version. Your files and settings stay as they are."
-msgstr "Stimmt seit dem letzten Update etwas nicht? Kehren Sie zu dieser Version zurück. Ihre Dateien und Einstellungen bleiben, wie sie sind."
-
 msgid "Go back to it"
 msgstr "Zu dieser zurück"
 
@@ -510,9 +504,6 @@ msgstr "Ihre Spiele-Apps sind bereit."
 msgid "Allow"
 msgstr "Erlauben"
 
-msgid "At the next restart, a blue screen asks for the password celennos: choose Enroll MOK, Continue, Yes, type celennos, then Reboot. The keyboard may be in QWERTY."
-msgstr "Beim nächsten Neustart fragt ein blauer Bildschirm nach dem Passwort celennos: Wählen Sie Enroll MOK, Continue, Yes, tippen Sie celennos, dann Reboot. Die Tastatur kann auf QWERTY stehen."
-
 msgid "Close"
 msgstr "Schließen"
 
@@ -527,9 +518,6 @@ msgstr "Bericht öffnen"
 
 msgid "Report the problem"
 msgstr "Problem melden"
-
-msgid "Secure Boot does not let NVIDIA's driver load yet. Allow it once: at the next restart, a blue screen asks for the password celennos."
-msgstr "Secure Boot lässt den NVIDIA-Treiber noch nicht laden. Erlauben Sie ihn einmal: Beim nächsten Neustart fragt ein blauer Bildschirm nach dem Passwort celennos."
 
 msgid "Something unexpected went wrong. Nothing was changed."
 msgstr "Etwas Unerwartetes ist schiefgegangen. Nichts wurde geändert."
@@ -569,9 +557,6 @@ msgstr "Bereit beim nächsten Neustart."
 
 msgid "Backups"
 msgstr "Datensicherung"
-
-msgid "Not set up yet. A USB drive is enough: Déjà Dup keeps a copy of your home folder."
-msgstr "Noch nicht eingerichtet. Ein USB-Laufwerk genügt: Déjà Dup bewahrt eine Kopie Ihres persönlichen Ordners auf."
 
 msgid "Set up"
 msgstr "Einrichten"
@@ -716,9 +701,6 @@ msgstr "Mit einem Klick bereit. In jeder Liste sind die unter Linux meistgenutzt
 
 msgid "Printers and scanners"
 msgstr "Drucker und Scanner"
-
-msgid "No printer added yet. Recent printers on the network or plugged in by USB show up by themselves in the print window."
-msgstr "Noch kein Drucker hinzugefügt. Neuere Drucker im Netzwerk oder per USB angeschlossen erscheinen von selbst im Druckfenster."
 
 msgid "{} (default)"
 msgstr "{} (Standard)"
@@ -1496,8 +1478,8 @@ msgstr "Design, Thema, dunkel, hell, Layout, Leiste, Dock, Taskleiste, Hintergru
 msgid "graphics card, GPU, driver, games, NVIDIA"
 msgstr "Grafikkarte, GPU, Treiber, Spiele, NVIDIA"
 
-msgid "font, fonts, Arial, Times New Roman, Calibri, Word, Windows, documents"
-msgstr "Schrift, Schriftart, Schriftarten, Arial, Times New Roman, Calibri, Word, Windows, Dokumente"
+msgid "font, fonts, Arial, Times New Roman, Word, Windows, documents"
+msgstr "Schrift, Schriftart, Schriftarten, Arial, Times New Roman, Word, Windows, Dokumente"
 
 msgid "child, children, kids, parental control, screen time, bedtime, family"
 msgstr "Kind, Kinder, Kindersicherung, Bildschirmzeit, Schlafenszeit, Familie"
@@ -1639,3 +1621,189 @@ msgstr "Standardanwendungen"
 
 msgid "default apps, browser, email, mail, open with, PDF"
 msgstr "Standardanwendungen, Browser, E-Mail, Mail, öffnen mit, PDF"
+
+msgid "How it works"
+msgstr "So funktioniert es"
+
+msgid "Your files are protected"
+msgstr "Ihre Dateien sind geschützt"
+
+msgid "Your documents and photos are only on this computer."
+msgstr "Ihre Dokumente und Fotos sind nur auf diesem Computer."
+
+msgid "Add or set up"
+msgstr "Hinzufügen oder einrichten"
+
+msgid "Most printers need nothing: turn yours on and print."
+msgstr "Die meisten Drucker brauchen nichts: Schalten Sie Ihren ein und drucken Sie."
+
+msgid "They show in the print window of every app."
+msgstr "Sie erscheinen im Druckfenster jeder App."
+
+msgid "Not installed"
+msgstr "Nicht installiert"
+
+msgid "Every app of your account can use them."
+msgstr "Jede App Ihres Kontos kann sie verwenden."
+
+msgid "Other fonts stand in for them: documents made on Windows can look different."
+msgstr "Andere Schriften ersetzen sie: Unter Windows erstellte Dokumente können anders aussehen."
+
+msgid "Secure Boot does not let it load yet."
+msgstr "Secure Boot lässt ihn noch nicht laden."
+
+msgid "Allowed at the next restart"
+msgstr "Beim nächsten Neustart erlaubt"
+
+msgid "Follow the steps below on the blue screen."
+msgstr "Folgen Sie auf dem blauen Bildschirm den Schritten unten."
+
+msgid "Linux's own driver works with this card."
+msgstr "Der eigene Treiber von Linux funktioniert mit dieser Karte."
+
+msgid "No NVIDIA graphics card in this computer: its open driver is already the right one."
+msgstr "Keine NVIDIA-Grafikkarte in diesem Computer: Sein freier Treiber ist bereits der richtige."
+
+msgid "Plug in a USB drive or an external disk"
+msgstr "Schließen Sie einen USB-Stick oder eine externe Festplatte an"
+
+msgid "It keeps the copies: leave it plugged in, or plug it in again from time to time."
+msgstr "Darauf liegen die Kopien: Lassen Sie das Laufwerk angeschlossen oder schließen Sie es ab und zu wieder an."
+
+msgid "Choose it in Backups"
+msgstr "Wählen Sie es in Datensicherung aus"
+
+msgid "The button above opens the Backups app, which guides you."
+msgstr "Die Schaltfläche oben öffnet die App Datensicherung, die Sie anleitet."
+
+msgid "That's all"
+msgstr "Das ist alles"
+
+msgid "New copies are then made on their own. A lost or deleted file comes back from the Backups app."
+msgstr "Neue Kopien entstehen dann von selbst. Eine verlorene oder gelöschte Datei holen Sie in der App Datensicherung zurück."
+
+msgid "Turn the printer on"
+msgstr "Schalten Sie den Drucker ein"
+
+msgid "Plugged in by USB, or on the same Wi-Fi as this computer."
+msgstr "Per USB angeschlossen oder im selben WLAN wie dieser Computer."
+
+msgid "Print from any app"
+msgstr "Drucken Sie aus jeder App"
+
+msgid "It shows up by itself in the print window: most printers need no driver."
+msgstr "Er erscheint von selbst im Druckfenster: Die meisten Drucker brauchen keinen Treiber."
+
+msgid "Not there?"
+msgstr "Nicht da?"
+
+msgid "“Add or set up” adds it by hand, or changes its settings."
+msgstr "„Hinzufügen oder einrichten“ fügt ihn von Hand hinzu oder ändert seine Einstellungen."
+
+msgid "Leave it on when the laptop stays plugged in"
+msgstr "Lassen Sie sie an, wenn der Laptop eingesteckt bleibt"
+
+msgid "A battery kept full all day wears out sooner."
+msgstr "Ein Akku, der den ganzen Tag voll ist, verschleißt schneller."
+
+msgid "Turn it off before a trip"
+msgstr "Schalten Sie sie vor einer Reise aus"
+
+msgid "The battery then charges fully. Turn it on again once back."
+msgstr "Der Akku lädt dann ganz auf. Schalten Sie sie nach der Rückkehr wieder ein."
+
+msgid "It stays as you leave it"
+msgstr "Sie bleibt, wie Sie sie lassen"
+
+msgid "The change takes effect at once, and stays after a restart."
+msgstr "Die Änderung gilt sofort und bleibt nach einem Neustart."
+
+msgid "Install them once"
+msgstr "Installieren Sie sie einmal"
+
+msgid "They are downloaded from Microsoft's own files, for your account."
+msgstr "Sie werden aus Microsofts eigenen Dateien geladen, für Ihr Konto."
+
+msgid "Documents made on Windows look as they should"
+msgstr "Unter Windows erstellte Dokumente sehen aus, wie sie sollen"
+
+msgid "In LibreOffice, the browser and every other app."
+msgstr "In LibreOffice, im Browser und in jeder anderen App."
+
+msgid "Restart the apps that were open"
+msgstr "Starten Sie die geöffneten Apps neu"
+
+msgid "They see the new fonts once started again."
+msgstr "Nach dem Neustart sehen sie die neuen Schriften."
+
+msgid "Click “Use it”"
+msgstr "Klicken Sie auf „Verwenden“"
+
+msgid "Celenn OS downloads its NVIDIA edition in the background. Your files and apps stay as they are."
+msgstr "Celenn OS lädt seine NVIDIA-Edition im Hintergrund herunter. Ihre Dateien und Apps bleiben, wie sie sind."
+
+msgid "Restart when it is ready"
+msgstr "Starten Sie neu, wenn sie bereit ist"
+
+msgid "The computer then starts with NVIDIA's own driver."
+msgstr "Der Computer startet dann mit dem NVIDIA-Treiber."
+
+msgid "Allow the driver once, if asked"
+msgstr "Erlauben Sie den Treiber einmal, falls gefragt"
+
+msgid "With Secure Boot on, this page then shows how, step by step."
+msgstr "Mit aktivem Secure Boot zeigt diese Seite dann Schritt für Schritt, wie."
+
+msgid "Click “Allow”, then restart"
+msgstr "Klicken Sie auf „Erlauben“ und starten Sie neu"
+
+msgid "Your password is asked first."
+msgstr "Zuerst wird Ihr Passwort abgefragt."
+
+msgid "On the blue screen, choose Enroll MOK"
+msgstr "Wählen Sie auf dem blauen Bildschirm Enroll MOK"
+
+msgid "Then Continue and Yes. The keyboard may be in QWERTY."
+msgstr "Dann Continue und Yes. Die Tastatur kann auf QWERTY stehen."
+
+msgid "Type celennos, then choose Reboot"
+msgstr "Tippen Sie celennos und wählen Sie dann Reboot"
+
+msgid "The driver loads from then on. This is asked only once."
+msgstr "Ab dann lädt der Treiber. Das wird nur einmal gefragt."
+
+msgid "Nothing to install"
+msgstr "Nichts zu installieren"
+
+msgid "NVIDIA's driver is part of Celenn OS: it comes with each new version."
+msgstr "Der NVIDIA-Treiber ist Teil von Celenn OS: Er kommt mit jeder neuen Version."
+
+msgid "Something wrong after an update?"
+msgstr "Probleme nach einem Update?"
+
+msgid "“Go back” returns to the previous version, driver included."
+msgstr "„Zurückgehen“ kehrt zur vorherigen Version zurück, samt Treiber."
+
+msgid "Click “Go back to it”"
+msgstr "Klicken Sie auf „Zu dieser zurück“"
+
+msgid "The previous version is set to start at the next restart."
+msgstr "Die vorherige Version wird für den nächsten Neustart eingestellt."
+
+msgid "The computer starts as it was before the last update."
+msgstr "Der Computer startet wie vor dem letzten Update."
+
+msgid "Updates start again with the next version"
+msgstr "Updates gehen mit der nächsten Version weiter"
+
+msgid "The one you left will not be installed again."
+msgstr "Die verlassene Version wird nicht erneut installiert."
+
+msgid "Back to the version of {} at the next restart"
+msgstr "Zurück zur Version vom {} beim nächsten Neustart"
+
+msgid "The version of {} is set aside"
+msgstr "Die Version vom {} wird übersprungen"
+
+msgid "The one before the last update."
+msgstr "Die vor dem letzten Update."

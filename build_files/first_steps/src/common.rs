@@ -102,6 +102,42 @@ pub fn state_icon<'a, M: 'static>(name: &'static str, accent: bool) -> Element<'
     }
 }
 
+/// Where things stand, in front of a tool's first row: all well, something
+/// to do, or nothing to judge (the row's own symbol)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Standing {
+    Good,
+    Warns,
+    Plain(&'static str),
+}
+
+/// The symbol of a row that says where things stand: a green tick, the
+/// warning sign in the warning color, or the row's own symbol
+pub fn standing_icon<'a, M: 'static>(standing: Standing) -> Element<'a, M> {
+    let (name, warns) = match standing {
+        Standing::Good => ("emblem-default-symbolic", false),
+        Standing::Warns => ("dialog-warning-symbolic", true),
+        Standing::Plain(name) => return state_icon(name, false),
+    };
+    symbol(name, 24)
+        .apply(widget::container)
+        .class(theme::Container::custom(move |theme| {
+            let cosmic = theme.cosmic();
+            cosmic::iced::widget::container::Style {
+                icon_color: Some(
+                    if warns {
+                        cosmic.warning_color()
+                    } else {
+                        cosmic.success_color()
+                    }
+                    .into(),
+                ),
+                ..Default::default()
+            }
+        }))
+        .into()
+}
+
 pub use crate::style::{dim_caption, row_title, symbol, symbol_handle};
 
 /// A row's text: a first line (usually its title, `row_title`), and a

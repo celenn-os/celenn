@@ -33,7 +33,10 @@
 // shows its card in a dialog (failure.rs, tools.rs).
 
 use crate::apps::{self, CATEGORIES, DEVELOPMENT, PASSWORDS};
-use crate::common::{Back, Summary, ToastAsk, fill, label, open_title, spawn, state_icon};
+use crate::common::{
+    Back, Standing, Summary, ToastAsk, fill, label, open_title, row_title, spawn, standing_icon,
+    state_icon, two_lines,
+};
 use crate::devtools::{self, ToolKind};
 use crate::failure::{self, Failed, Outcome};
 use crate::hardware::Boot;
@@ -87,8 +90,10 @@ pub const TEXTS: &[&str] = &[
     // Computer
     "Settings",
     "Printers and scanners",
-    "No printer added yet. Recent printers on the network or plugged in by USB show up by themselves in the print window.",
+    "Most printers need nothing: turn yours on and print.",
+    "They show in the print window of every app.",
     "{} (default)",
+    "Add or set up",
     "Printers",
     "Scan",
     "Model",
@@ -115,9 +120,12 @@ pub const TEXTS: &[&str] = &[
     "The NVIDIA edition is downloaded now and starts at the next restart. With Secure Boot on, a blue screen asks for the password celennos once.",
     "Switch",
     "The NVIDIA edition starts at the next restart.",
-    "Secure Boot does not let NVIDIA's driver load yet. Allow it once: at the next restart, a blue screen asks for the password celennos.",
+    "Secure Boot does not let it load yet.",
     "Allow",
-    "At the next restart, a blue screen asks for the password celennos: choose Enroll MOK, Continue, Yes, type celennos, then Reboot. The keyboard may be in QWERTY.",
+    "Allowed at the next restart",
+    "Follow the steps below on the blue screen.",
+    "Linux's own driver works with this card.",
+    "No NVIDIA graphics card in this computer: its open driver is already the right one.",
     "Firmware settings (BIOS/UEFI)",
     "Restart into the computer's own settings: boot order, virtualization, Secure Boot…",
     "Restart",
@@ -126,6 +134,9 @@ pub const TEXTS: &[&str] = &[
     // Extra software
     "Microsoft fonts",
     "Arial, Times New Roman, Verdana… for documents made on Windows.",
+    "Not installed",
+    "Every app of your account can use them.",
+    "Other fonts stand in for them: documents made on Windows can look different.",
     "Installed. Restart open apps to see them.",
     "Microsoft's license applies to these fonts.",
     "Read it",
@@ -255,38 +266,76 @@ pub struct Page {
     name: name_view::NameView,
 }
 
-/// Printers and scanners: the printers added, and buttons to Print Settings
-/// and Document Scanner (COSMIC Settings has no printer page)
-fn printers_row<'a>(state: &State) -> Element<'a, Message> {
-    let caption = if state.printers.is_empty() {
-        tr("No printer added yet. Recent printers on the network or plugged in by USB show up by themselves in the print window.").to_owned()
+/// Print and scan: the printers added, or none yet, with the buttons to
+/// Print Settings and Document Scanner (COSMIC Settings has no printer
+/// page); then how it works
+fn printers_view<'a>(state: &State) -> Element<'a, Message> {
+    let (title, caption) = if state.printers.is_empty() {
+        (
+            tr("No printer added yet.").trim_end_matches('.').to_owned(),
+            tr("Most printers need nothing: turn yours on and print."),
+        )
     } else {
-        state
-            .printers
-            .iter()
-            .map(|printer| {
-                if printer.default {
-                    fill(tr("{} (default)"), &printer.name)
-                } else {
-                    printer.name.clone()
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(", ")
+        (
+            state
+                .printers
+                .iter()
+                .map(|printer| {
+                    if printer.default {
+                        fill(tr("{} (default)"), &printer.name)
+                    } else {
+                        printer.name.clone()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
+            tr("They show in the print window of every app."),
+        )
     };
     let mut buttons = widget::row::with_capacity(2)
         .spacing(theme::spacing().space_xxs)
-        .push(widget::button::standard(tr("Printers")).on_press(Message::OpenPrinters));
+        .push(widget::button::standard(tr("Add or set up")).on_press(Message::OpenPrinters));
     if state.scanner {
         buttons = buttons.push(widget::button::standard(tr("Scan")).on_press(Message::OpenScanner));
     }
+    with_steps(
+        state_row(
+            Standing::Plain("printer-symbolic"),
+            title,
+            caption.to_owned(),
+            buttons.into(),
+        ),
+        crate::tool_steps::PRINT,
+    )
+}
+
+/// A tool's first row, which says where things stand: its symbol (a green
+/// tick, the warning sign, or its own), its title, its caption, its button
+fn state_row<'a>(
+    standing: Standing,
+    title: String,
+    caption: String,
+    control: Element<'a, Message>,
+) -> Element<'a, Message> {
     settings::item_row(vec![
-        state_icon("printer-symbolic", false),
-        label(tr("Printers and scanners"), caption),
-        buttons.into(),
+        standing_icon(standing),
+        two_lines(row_title(title).into(), caption),
+        control,
     ])
     .spacing(theme::spacing().space_s)
     .into()
+}
+
+/// A tool's only row in its section, then how the tool works
+fn with_steps<'a>(
+    row: Element<'a, Message>,
+    steps: crate::tool_steps::Steps,
+) -> Element<'a, Message> {
+    widget::column::with_capacity(2)
+        .spacing(theme::spacing().space_s)
+        .push(settings::section().add(row))
+        .push(crate::tool_steps::view(steps))
+        .into()
 }
 
 /// A row that only tells: its symbol, its title, what was found
@@ -700,23 +749,15 @@ impl Page {
         let Some(state) = &self.state else {
             return content.into();
         };
-        fn section(row: Element<'_, Message>) -> Element<'_, Message> {
-            settings::section().add(row).into()
-        }
         content
             .push(match part {
-                Part::Print => section(printers_row(state)),
+                Part::Print => printers_view(state),
                 Part::Inside => self.inside(state),
-                Part::Battery => section(self.battery(state)),
+                Part::Battery => self.battery(state),
                 Part::Disks => self.disks_list(&state.disks),
                 Part::Look => self.look(state),
                 Part::Nvidia => self.nvidia(state),
-                Part::Fonts => section(self.row(
-                    "font-x-generic-symbolic",
-                    "Microsoft fonts",
-                    "Arial, Times New Roman, Verdana… for documents made on Windows.",
-                    self.install(state.fonts, Job::Fonts),
-                )),
+                Part::Fonts => self.fonts(state),
                 Part::Apps => self.software(state),
                 Part::Transfer => self.transfer(state),
                 Part::Repair => self.repair(),

@@ -66,69 +66,114 @@ impl Page {
             .into()
     }
 
-    /// The battery charge limit, or why there is nothing to set
+    /// The battery charge limit and how it works, or why there is nothing
+    /// to set
     pub(super) fn battery<'a>(&self, state: &State) -> Element<'a, Message> {
         match state.battery_limit {
-            Some(on) => self.row(
-                "battery-level-80-symbolic",
-                "Battery charge limit",
-                "Charging stops at 80 %: the battery lasts longer when the laptop stays plugged in.",
-                self.toggler(on, Job::BatteryLimit),
+            Some(on) => with_steps(
+                state_row(
+                    Standing::Plain("battery-level-80-symbolic"),
+                    tr("Battery charge limit").to_owned(),
+                    tr(if on {
+                        "Charging stops at 80 %."
+                    } else {
+                        "Off: charges to 100 %."
+                    })
+                    .to_owned(),
+                    self.toggler(on, Job::BatteryLimit),
+                ),
+                crate::tool_steps::BATTERY,
             ),
-            None => self.row(
-                "battery-missing-symbolic",
-                "Battery charge limit",
-                "No battery on this computer: nothing to set.",
-                widget::space::horizontal().width(0).into(),
-            ),
+            None => settings::section()
+                .add(self.row(
+                    "battery-missing-symbolic",
+                    "Battery charge limit",
+                    "No battery on this computer: nothing to set.",
+                    widget::space::horizontal().width(0).into(),
+                ))
+                .into(),
         }
     }
 
-    /// The NVIDIA edition and its driver key
+    /// Microsoft fonts: installed or not, and how it works
+    pub(super) fn fonts<'a>(&self, state: &State) -> Element<'a, Message> {
+        let (title, caption) = if state.fonts {
+            (
+                tr("Installed.").trim_end_matches('.'),
+                "Every app of your account can use them.",
+            )
+        } else {
+            (
+                tr("Not installed"),
+                "Other fonts stand in for them: documents made on Windows can look different.",
+            )
+        };
+        with_steps(
+            state_row(
+                Standing::Plain("font-x-generic-symbolic"),
+                title.to_owned(),
+                tr(caption).to_owned(),
+                self.install(state.fonts, Job::Fonts),
+            ),
+            crate::tool_steps::FONTS,
+        )
+    }
+
+    /// The NVIDIA edition and its driver key: where things stand, and the
+    /// steps that go with it
     pub(super) fn nvidia<'a>(&'a self, state: &'a State) -> Element<'a, Message> {
-        let mut section = settings::section();
-        match state.nvidia {
-            Some(true) => {
-                section = section.add(match state.driver_key {
-                    None => self.row(
-                        "pci-card-symbolic",
-                        "NVIDIA graphics card",
-                        "You use the NVIDIA edition, with NVIDIA's own driver.",
-                        widget::space::horizontal().width(0).into(),
-                    ),
-                    Some(DriverKey::Missing) => self.row(
-                        "pci-card-symbolic",
-                        "NVIDIA graphics card",
-                        "Secure Boot does not let NVIDIA's driver load yet. Allow it once: at the next restart, a blue screen asks for the password celennos.",
-                        self.button(Job::DriverKey, "Allow", true),
-                    ),
-                    Some(DriverKey::Queued) => self.row(
-                        "pci-card-symbolic",
-                        "NVIDIA graphics card",
-                        "At the next restart, a blue screen asks for the password celennos: choose Enroll MOK, Continue, Yes, type celennos, then Reboot. The keyboard may be in QWERTY.",
-                        widget::space::horizontal().width(0).into(),
-                    ),
-                });
-            }
-            Some(false) => {
-                section = section.add(self.row(
-                    "pci-card-symbolic",
-                    "NVIDIA graphics card",
-                    "Use the NVIDIA edition of Celenn OS, with NVIDIA's own driver, for games and graphics apps.",
+        use crate::tool_steps::{NVIDIA_IN_USE, NVIDIA_KEY, NVIDIA_SWITCH};
+        let none = || widget::space::horizontal().width(0).into();
+        let trimmed = |text: &'static str| tr(text).trim_end_matches('.').to_owned();
+        let (row, steps) = match (state.nvidia, state.driver_key) {
+            (Some(true), None) => (
+                state_row(
+                    Standing::Good,
+                    trimmed("Installed and in use."),
+                    tr("You use the NVIDIA edition, with NVIDIA's own driver.").to_owned(),
+                    none(),
+                ),
+                NVIDIA_IN_USE,
+            ),
+            (Some(true), Some(DriverKey::Missing)) => (
+                state_row(
+                    Standing::Warns,
+                    tr("NVIDIA's driver waits for your OK").to_owned(),
+                    tr("Secure Boot does not let it load yet.").to_owned(),
+                    self.button(Job::DriverKey, "Allow", true),
+                ),
+                NVIDIA_KEY,
+            ),
+            (Some(true), Some(DriverKey::Queued)) => (
+                state_row(
+                    Standing::Plain("system-reboot-symbolic"),
+                    tr("Allowed at the next restart").to_owned(),
+                    tr("Follow the steps below on the blue screen.").to_owned(),
+                    none(),
+                ),
+                NVIDIA_KEY,
+            ),
+            (Some(false), _) => (
+                state_row(
+                    Standing::Plain("pci-card-symbolic"),
+                    trimmed("The open driver is in use."),
+                    tr("Linux's own driver works with this card.").to_owned(),
                     self.button(Job::Nvidia, "Use it", true),
-                ));
+                ),
+                NVIDIA_SWITCH,
+            ),
+            (None, _) => {
+                return settings::section()
+                    .add(self.row(
+                        "pci-card-symbolic",
+                        "NVIDIA graphics card",
+                        "No NVIDIA graphics card in this computer: its open driver is already the right one.",
+                        none(),
+                    ))
+                    .into();
             }
-            None => {}
-        }
-        if state.nvidia.is_none() {
-            section = section.add(self.row(
-                "pci-card-symbolic",
-                "NVIDIA graphics card",
-                "No NVIDIA graphics card in this computer: its open driver is already the right one.",
-                widget::space::horizontal().width(0).into(),
-            ));
-        }
-        section.into()
+        };
+        with_steps(row, steps)
     }
 
     /// For experienced users: the firmware settings, virtual machines,

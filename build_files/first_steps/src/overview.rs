@@ -12,7 +12,9 @@
 // what it tells changed, rather than going from its usual words to how
 // things are as each part is read.
 
-use crate::common::{Back, Summary, dim_caption, fill, label, row_title, state_icon, tool_icon};
+use crate::common::{
+    Back, Standing, Summary, dim_caption, fill, row_title, standing_icon, tool_icon, two_lines,
+};
 use crate::failure::{self, Failed};
 use crate::i18n::tr;
 use crate::maintenance::{self, Disk};
@@ -56,7 +58,8 @@ pub const TEXTS: &[&str] = &[
     "{} free",
     "Almost full: {} free.",
     "Backups",
-    "Not set up yet. A USB drive is enough: Déjà Dup keeps a copy of your home folder.",
+    "Your files are protected",
+    "Your documents and photos are only on this computer.",
     "Set up",
     "Open",
     "Version {}",
@@ -446,42 +449,57 @@ impl Page {
         }
     }
 
-    /// Protect your files: Déjà Dup, how recent the last backup is
+    /// Protect your files: where things stand (the Backups app, Déjà Dup,
+    /// and how recent the last backup is), then how it works
     pub fn backup_view(&self) -> Element<'_, Message> {
         let space_s = theme::spacing().space_s;
         let backup = self.facts.as_ref().and_then(|facts| facts.backup.clone());
-        let (caption, button) = match backup {
+        let protected = tr("Your files are protected").to_owned();
+        let (standing, title, caption, button) = match backup {
             None | Some(Backup::Never) => (
-                tr("Not set up yet. A USB drive is enough: Déjà Dup keeps a copy of your home folder.")
-                    .to_owned(),
+                Standing::Warns,
+                tr("Not set up yet.").trim_end_matches('.').to_owned(),
+                tr("Your documents and photos are only on this computer.").to_owned(),
                 widget::button::suggested(tr("Set up")),
             ),
+            Some(Backup::Last(days)) if days > BACKUP_DAYS => (
+                Standing::Warns,
+                fill(tr("Your last backup is {} days old"), &days.to_string()),
+                tr("Plug in the drive your copies go to.").to_owned(),
+                widget::button::suggested(tr("Open")),
+            ),
             Some(Backup::Last(0)) => (
+                Standing::Good,
+                protected,
                 tr("Last backup today.").to_owned(),
                 widget::button::standard(tr("Open")),
             ),
             Some(Backup::Last(1)) => (
+                Standing::Good,
+                protected,
                 tr("Last backup yesterday.").to_owned(),
                 widget::button::standard(tr("Open")),
             ),
             Some(Backup::Last(days)) => (
+                Standing::Good,
+                protected,
                 fill(tr("Last backup {} days ago."), &days.to_string()),
-                if days > BACKUP_DAYS {
-                    widget::button::suggested(tr("Open"))
-                } else {
-                    widget::button::standard(tr("Open"))
-                },
+                widget::button::standard(tr("Open")),
             ),
         };
-        settings::section()
-            .add(
-                settings::item_row(vec![
-                    state_icon("security-high-symbolic", false),
-                    label(tr("Backups"), caption),
-                    button.on_press(Message::Backups).into(),
-                ])
-                .spacing(space_s),
+        widget::column::with_capacity(2)
+            .spacing(space_s)
+            .push(
+                settings::section().add(
+                    settings::item_row(vec![
+                        standing_icon(standing),
+                        two_lines(row_title(title).into(), caption),
+                        button.on_press(Message::Backups).into(),
+                    ])
+                    .spacing(space_s),
+                ),
             )
+            .push(crate::tool_steps::view(crate::tool_steps::BACKUP))
             .into()
     }
 

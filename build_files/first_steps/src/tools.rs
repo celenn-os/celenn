@@ -88,6 +88,7 @@ mod more;
 mod overview;
 mod quick;
 mod tool_list;
+mod tool_steps;
 mod tools_status;
 mod tools_view;
 mod transfer;
@@ -173,6 +174,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         sorted.extend(apps::texts());
         sorted.extend(tool_list::texts());
         sorted.extend(overview::search_texts());
+        sorted.extend(tool_steps::texts());
         sorted.sort_unstable();
         sorted.dedup();
         let checked = i18n::check(&i18n::TOOLS, &sorted);

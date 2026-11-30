@@ -41,12 +41,6 @@ msgstr ""
 msgid "Restart"
 msgstr ""
 
-msgid "Previous version: {}"
-msgstr ""
-
-msgid "Something wrong since the last update? Go back to this version. Your files and settings stay as they are."
-msgstr ""
-
 msgid "Go back to it"
 msgstr ""
 
@@ -508,9 +502,6 @@ msgstr ""
 msgid "Allow"
 msgstr ""
 
-msgid "At the next restart, a blue screen asks for the password celennos: choose Enroll MOK, Continue, Yes, type celennos, then Reboot. The keyboard may be in QWERTY."
-msgstr ""
-
 msgid "Close"
 msgstr ""
 
@@ -524,9 +515,6 @@ msgid "Open the report"
 msgstr ""
 
 msgid "Report the problem"
-msgstr ""
-
-msgid "Secure Boot does not let NVIDIA's driver load yet. Allow it once: at the next restart, a blue screen asks for the password celennos."
 msgstr ""
 
 msgid "Something unexpected went wrong. Nothing was changed."
@@ -566,9 +554,6 @@ msgid "Ready at the next restart."
 msgstr ""
 
 msgid "Backups"
-msgstr ""
-
-msgid "Not set up yet. A USB drive is enough: Déjà Dup keeps a copy of your home folder."
 msgstr ""
 
 msgid "Set up"
@@ -713,9 +698,6 @@ msgid "Ready in one click. In each list, the apps most used on Linux are already
 msgstr ""
 
 msgid "Printers and scanners"
-msgstr ""
-
-msgid "No printer added yet. Recent printers on the network or plugged in by USB show up by themselves in the print window."
 msgstr ""
 
 msgid "{} (default)"
@@ -1494,7 +1476,7 @@ msgstr ""
 msgid "graphics card, GPU, driver, games, NVIDIA"
 msgstr ""
 
-msgid "font, fonts, Arial, Times New Roman, Calibri, Word, Windows, documents"
+msgid "font, fonts, Arial, Times New Roman, Word, Windows, documents"
 msgstr ""
 
 msgid "child, children, kids, parental control, screen time, bedtime, family"
@@ -1636,4 +1618,190 @@ msgid "Default apps"
 msgstr ""
 
 msgid "default apps, browser, email, mail, open with, PDF"
+msgstr ""
+
+msgid "How it works"
+msgstr ""
+
+msgid "Your files are protected"
+msgstr ""
+
+msgid "Your documents and photos are only on this computer."
+msgstr ""
+
+msgid "Add or set up"
+msgstr ""
+
+msgid "Most printers need nothing: turn yours on and print."
+msgstr ""
+
+msgid "They show in the print window of every app."
+msgstr ""
+
+msgid "Not installed"
+msgstr ""
+
+msgid "Every app of your account can use them."
+msgstr ""
+
+msgid "Other fonts stand in for them: documents made on Windows can look different."
+msgstr ""
+
+msgid "Secure Boot does not let it load yet."
+msgstr ""
+
+msgid "Allowed at the next restart"
+msgstr ""
+
+msgid "Follow the steps below on the blue screen."
+msgstr ""
+
+msgid "Linux's own driver works with this card."
+msgstr ""
+
+msgid "No NVIDIA graphics card in this computer: its open driver is already the right one."
+msgstr ""
+
+msgid "Plug in a USB drive or an external disk"
+msgstr ""
+
+msgid "It keeps the copies: leave it plugged in, or plug it in again from time to time."
+msgstr ""
+
+msgid "Choose it in Backups"
+msgstr ""
+
+msgid "The button above opens the Backups app, which guides you."
+msgstr ""
+
+msgid "That's all"
+msgstr ""
+
+msgid "New copies are then made on their own. A lost or deleted file comes back from the Backups app."
+msgstr ""
+
+msgid "Turn the printer on"
+msgstr ""
+
+msgid "Plugged in by USB, or on the same Wi-Fi as this computer."
+msgstr ""
+
+msgid "Print from any app"
+msgstr ""
+
+msgid "It shows up by itself in the print window: most printers need no driver."
+msgstr ""
+
+msgid "Not there?"
+msgstr ""
+
+msgid "“Add or set up” adds it by hand, or changes its settings."
+msgstr ""
+
+msgid "Leave it on when the laptop stays plugged in"
+msgstr ""
+
+msgid "A battery kept full all day wears out sooner."
+msgstr ""
+
+msgid "Turn it off before a trip"
+msgstr ""
+
+msgid "The battery then charges fully. Turn it on again once back."
+msgstr ""
+
+msgid "It stays as you leave it"
+msgstr ""
+
+msgid "The change takes effect at once, and stays after a restart."
+msgstr ""
+
+msgid "Install them once"
+msgstr ""
+
+msgid "They are downloaded from Microsoft's own files, for your account."
+msgstr ""
+
+msgid "Documents made on Windows look as they should"
+msgstr ""
+
+msgid "In LibreOffice, the browser and every other app."
+msgstr ""
+
+msgid "Restart the apps that were open"
+msgstr ""
+
+msgid "They see the new fonts once started again."
+msgstr ""
+
+msgid "Click “Use it”"
+msgstr ""
+
+msgid "Celenn OS downloads its NVIDIA edition in the background. Your files and apps stay as they are."
+msgstr ""
+
+msgid "Restart when it is ready"
+msgstr ""
+
+msgid "The computer then starts with NVIDIA's own driver."
+msgstr ""
+
+msgid "Allow the driver once, if asked"
+msgstr ""
+
+msgid "With Secure Boot on, this page then shows how, step by step."
+msgstr ""
+
+msgid "Click “Allow”, then restart"
+msgstr ""
+
+msgid "Your password is asked first."
+msgstr ""
+
+msgid "On the blue screen, choose Enroll MOK"
+msgstr ""
+
+msgid "Then Continue and Yes. The keyboard may be in QWERTY."
+msgstr ""
+
+msgid "Type celennos, then choose Reboot"
+msgstr ""
+
+msgid "The driver loads from then on. This is asked only once."
+msgstr ""
+
+msgid "Nothing to install"
+msgstr ""
+
+msgid "NVIDIA's driver is part of Celenn OS: it comes with each new version."
+msgstr ""
+
+msgid "Something wrong after an update?"
+msgstr ""
+
+msgid "“Go back” returns to the previous version, driver included."
+msgstr ""
+
+msgid "Click “Go back to it”"
+msgstr ""
+
+msgid "The previous version is set to start at the next restart."
+msgstr ""
+
+msgid "The computer starts as it was before the last update."
+msgstr ""
+
+msgid "Updates start again with the next version"
+msgstr ""
+
+msgid "The one you left will not be installed again."
+msgstr ""
+
+msgid "Back to the version of {} at the next restart"
+msgstr ""
+
+msgid "The version of {} is set aside"
+msgstr ""
+
+msgid "The one before the last update."
 msgstr ""

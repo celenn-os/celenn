@@ -46,6 +46,10 @@ use cosmic::widget::{self, settings, text};
 use cosmic::{Apply, Element, cosmic_theme, theme};
 use std::time::{Duration, Instant};
 
+// Go back: the previous version, its button and how it works
+#[path = "updates_rollback.rs"]
+mod rollback;
+
 const HELPER: &str = "/usr/libexec/celenn-updates-helper";
 const RELEASES: &str = "https://github.com/celenn-os/celenn/releases";
 
@@ -63,12 +67,13 @@ pub const TEXTS: &[&str] = &[
     "Ready for the next restart: {}",
     "Downloaded and checked. It takes effect at the next restart.",
     "Restart",
-    "Previous version: {}",
-    "Something wrong since the last update? Go back to this version. Your files and settings stay as they are.",
     "Go back to it",
     "Back to {} at the next restart",
     "Your files and settings stay as they are. The version you leave will not be installed again: updates start again with the next one.",
     "Version {} is set aside",
+    "Back to the version of {} at the next restart",
+    "The version of {} is set aside",
+    "The one before the last update.",
     "You went back from it, so it will not be installed again. Updates start again with the next version.",
     "Get new features early",
     "Off (recommended): one tested update a week.\nOn: an update every day, sooner but less tested.",
@@ -617,8 +622,7 @@ impl Page {
                     settings::item_row(vec![
                         state_icon("system-reboot-symbolic", false),
                         two_lines(
-                            row_title(fill(tr("Back to {} at the next restart"), &previous.version))
-                                .into(),
+                            row_title(rollback::back_to(&previous.version)).into(),
                             tr("Your files and settings stay as they are. The version you leave will not be installed again: updates start again with the next one.").to_owned(),
                         ),
                         widget::button::suggested(tr("Restart"))
@@ -675,78 +679,6 @@ impl Page {
             .spacing(space_s)
             .into(),
         )
-    }
-
-    /// Going back: the version that starts at the next restart, the one
-    /// set aside, the previous version and its button
-    fn rollback<'a>(&'a self, status: &'a Status, space_s: u16) -> Element<'a, Message> {
-        let idle = self.busy.is_none();
-        let mut section = settings::section();
-        if status.rollback_queued {
-            if let Some(previous) = &status.previous {
-                section = section.add(
-                    settings::item_row(vec![
-                        state_icon("system-reboot-symbolic", false),
-                        two_lines(
-                            row_title(fill(tr("Back to {} at the next restart"), &previous.version))
-                                .into(),
-                            tr("Your files and settings stay as they are. The version you leave will not be installed again: updates start again with the next one.").to_owned(),
-                        ),
-                        widget::button::suggested(tr("Restart"))
-                            .on_press(Message::Restart)
-                            .into(),
-                    ])
-                    .spacing(space_s),
-                );
-            }
-            return section.into();
-        }
-        if let Some(held) = &status.held {
-            section = section.add(
-                settings::item_row(vec![
-                    state_icon("media-playback-pause-symbolic", false),
-                    two_lines(
-                        row_title(fill(tr("Version {} is set aside"), held)).into(),
-                        tr("You went back from it, so it will not be installed again. Updates start again with the next version.").to_owned(),
-                    ),
-                ])
-                .spacing(space_s),
-            );
-        }
-
-        if let Some(previous) = &status.previous {
-            let button: Element<'a, Message> = if self.busy == Some(Busy::RollingBack) {
-                widget::progress_bar::indeterminate_circular().into()
-            } else {
-                widget::button::standard(tr("Go back to it"))
-                    .on_press_maybe(idle.then_some(Message::Rollback))
-                    .into()
-            };
-            section = section.add(
-                settings::item_row(vec![
-                    state_icon("edit-undo-symbolic", false),
-                    two_lines(
-                        row_title(fill(tr("Previous version: {}"), &previous.version)).into(),
-                        tr("Something wrong since the last update? Go back to this version. Your files and settings stay as they are.").to_owned(),
-                    ),
-                    button,
-                ])
-                .spacing(space_s),
-            );
-        }
-        if status.previous.is_none() && status.held.is_none() {
-            section = section.add(
-                settings::item_row(vec![
-                    state_icon("emblem-ok-symbolic", false),
-                    two_lines(
-                        row_title(tr("No previous version")).into(),
-                        tr("This computer has only ever run this version.").to_owned(),
-                    ),
-                ])
-                .spacing(space_s),
-            );
-        }
-        section.into()
     }
 
     /// Updates paused on an older version: said with the version, with the

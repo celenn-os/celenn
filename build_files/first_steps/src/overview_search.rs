@@ -131,7 +131,7 @@ const TOOL_WORDS: &[(Tool, &str)] = &[
     (Tool::Nvidia, "graphics card, GPU, driver, games, NVIDIA"),
     (
         Tool::Fonts,
-        "font, fonts, Arial, Times New Roman, Calibri, Word, Windows, documents",
+        "font, fonts, Arial, Times New Roman, Word, Windows, documents",
     ),
     (
         Tool::Parental,
