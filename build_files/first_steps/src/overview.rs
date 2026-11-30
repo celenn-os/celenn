@@ -16,7 +16,7 @@ use crate::common::{Summary, dim_caption, fill, label, row_title, state_icon, to
 use crate::failure::{self, Failed};
 use crate::i18n::tr;
 use crate::maintenance::{self, Disk};
-use crate::updates_status::Summary as System;
+use crate::updates_status::{Summary as System, shown_version};
 use crate::{GROUPS, Tool};
 use cosmic::app::Task;
 use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
@@ -334,7 +334,10 @@ impl Page {
                 Some(devices) if devices > 1 => {
                     Summary::Warns(fill(tr("{} devices have an update."), &devices.to_string()))
                 }
-                _ => Summary::Says(fill(tr("Up to date, version {}"), &system.version)),
+                _ => Summary::Says(fill(
+                    tr("Up to date, version {}"),
+                    &shown_version(&system.version),
+                )),
             },
             Some(Err(_)) => Summary::Warns(tr("Could not read the version.").to_owned()),
             None => Summary::Unknown,

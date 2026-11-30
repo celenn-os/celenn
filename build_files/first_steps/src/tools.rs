@@ -507,7 +507,10 @@ impl App {
             Tool::Update => self.overview.update_summary(self.updates.system()),
             Tool::Backup | Tool::Space => self.overview.summary(tool),
             Tool::Rollback => match self.updates.previous() {
-                Some(version) => Summary::Says(fill(tr("Version {}"), &version)),
+                Some(version) => Summary::Says(fill(
+                    tr("Version {}"),
+                    &updates_status::shown_version(version),
+                )),
                 None => Summary::Unknown,
             },
             Tool::Repair => match self.maintenance.missing() {

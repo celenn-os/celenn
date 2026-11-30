@@ -498,8 +498,8 @@ impl Page {
         Some(match self.status.as_ref()? {
             Ok(status) => Ok(Summary {
                 paused: status.channel() == Some(Channel::Pinned),
-                staged: status.staged.as_ref().map(Deployment::shown_version),
-                version: status.booted.shown_version(),
+                staged: status.staged.as_ref().map(|d| d.version.clone()),
+                version: status.booted.version.clone(),
             }),
             Err(error) => Err(error.clone()),
         })
@@ -560,10 +560,13 @@ impl Page {
         content.into()
     }
 
-    /// The previous version as shown, for the toolbox's tile (tools.rs)
-    pub fn previous(&self) -> Option<String> {
+    /// The previous version, for the toolbox's tile (tools.rs)
+    pub fn previous(&self) -> Option<&str> {
         let status = self.status.as_ref()?.as_ref().ok()?;
-        status.previous.as_ref().map(Deployment::shown_version)
+        status
+            .previous
+            .as_ref()
+            .map(|previous| previous.version.as_str())
     }
 }
 
