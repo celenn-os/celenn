@@ -668,39 +668,57 @@ desktop_tour() {
 # third on the left) as a person would, then closed (Escape). The overview
 # is drawn by the cosmic-workspaces that the session starts (cosmic-session,
 # with the compositor's privileged protocols): the button runs the program
-# again, which only asks the running one to show it. Says which copies run
-# before and after the click, who owns its D-Bus name and what it logged.
-# Warnings only.
+# again, which only asks the running one to show it. The screen below the
+# panel must change (the overview's strip of workspaces); if it does not,
+# says which copies of cosmic-workspaces run, who owns its D-Bus name and
+# what it logged.
 workspaces_shot() {
-    local running before after x shot
+    local running x shot before change
     running="ps -o pid=,ppid=,etimes=,args= -u ${DEMO_USER} | grep '[c]osmic-workspaces' || true"
-    before="$(vm "${running}" || true)"
-    log "Workspaces overview, before the click: ${before:-no cosmic-workspaces running}"
-    log "Workspaces overview, D-Bus name: $(vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
-        busctl --user status com.system76.CosmicWorkspaces 2>&1 | grep -E '^(PID|Comm|CommandLine|Failed)' | tr '\n' ' '" || true)"
+    vm "${running}" | grep -q . \
+        || desktop_problem "cosmic-workspaces, which draws the workspaces overview, was not running in the session"
     pointer 960 0
     sleep 1
     screenshot panel
+    before=""
     for shot in "${OUT}/panel.png" "${OUT}/panel.ppm"; do
-        [[ -s "${shot}" ]] && break
+        [[ -s "${shot}" ]] && before="${shot}" && break
     done
     # The panel is centered: it starts where its end mirrors. Its left
     # buttons are 48 pixels apart, the first one 24 pixels in.
-    if x="$(power_button_x "${shot}")"; then
+    if [[ -n "${before}" ]] && x="$(power_button_x "${before}")"; then
         x=$(( 1920 - (x + 22) + 24 + 2 * 48 ))
     else
         x=768
         warn "the panel's end was not found, Workspaces button taken at ${x}"
     fi
-    rm -f "${OUT}/panel.png" "${OUT}/panel.ppm"
     pointer "${x}" 24 click
     sleep 4
     screenshot "${SHOTS}/04-workspaces"
-    after="$(vm "${running}" || true)"
-    log "Workspaces overview, after the click at x ${x}: ${after:-no cosmic-workspaces running}"
-    log "Workspaces overview, its log: $(vm "journalctl -b _UID=\$(id -u ${DEMO_USER}) --no-pager -o cat \
-        | grep -iE 'workspaces|panel-button' | tail -n 20 | tr '\n' ' '" || true)"
-    [[ -n "${before}" ]] || desktop_problem "cosmic-workspaces was not running in the session"
+    for shot in "${OUT}/${SHOTS}/04-workspaces.png" "${OUT}/${SHOTS}/04-workspaces.ppm"; do
+        [[ -s "${shot}" ]] && break
+    done
+    # The mean change of the screen below the panel, from 0 to 255: about 3
+    # with the overview's strip, 0 without
+    change="$(python3 -I - "${before}" "${shot}" <<'EOF_CHANGE' || true
+import sys
+from PIL import Image, ImageChops, ImageStat
+
+before, after = (Image.open(path).convert("L").crop((0, 60, 1920, 1080)) for path in sys.argv[1:3])
+print(round(ImageStat.Stat(ImageChops.difference(before, after)).mean[0], 2))
+EOF_CHANGE
+)"
+    rm -f "${OUT}/panel.png" "${OUT}/panel.ppm"
+    if [[ -z "${change}" ]]; then
+        warn "the workspaces overview could not be compared with the desktop"
+    elif ! python3 -c "import sys; sys.exit(float(sys.argv[1]) < 1)" "${change}"; then
+        desktop_problem "the panel's Workspaces button (at x ${x}) did not open the workspaces overview (screen change ${change})"
+        log "Workspaces overview: $(vm "${running}" | tr '\n' ' ')"
+        log "Workspaces overview, D-Bus name: $(vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
+            busctl --user status com.system76.CosmicWorkspaces 2>&1 | grep -E '^(PID|Comm|CommandLine|Failed)' | tr '\n' ' '" || true)"
+        log "Workspaces overview, its log: $(vm "journalctl -b _UID=\$(id -u ${DEMO_USER}) --no-pager -o cat \
+            | grep -iE 'workspaces|panel-button' | tail -n 20 | tr '\n' ' '" || true)"
+    fi
     monitor "sendkey esc"
     sleep 2
     pointer 0 0
