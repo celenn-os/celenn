@@ -8,6 +8,7 @@ Usage: python3 build.py  (writes the SVGs next to this script and the
 installed copies of the mark, and the PNGs when rsvg-convert is there)
 """
 import json
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -39,6 +40,45 @@ def horizontal(fill, colors, word="celenn"):
     return svg(f"0 0 {TEXT_X + letters['width'] * scale + 6:.1f} 100", body)
 
 
+def name(fill, word="Celenn OS"):
+    """The word alone, in a box that fits its letters (the overshoot of the
+    round ones included), for a page that sets it beside its own mark."""
+    letters = WORDS[word]
+    scale = ASCENDER / letters["ascender"]
+    # The letters' extent: every point of the outline, control points
+    # included (absolute M, L, Q, H and V commands)
+    xs, ys, x, y = [], [], 0.0, 0.0
+    for command, args in re.findall(r"([MLQHVZ])([^MLQHVZ]*)", letters["d"]):
+        numbers = [float(n) for n in re.findall(r"-?[\d.]+", args)]
+        if command == "H":
+            xs += numbers
+            x = numbers[-1]
+        elif command == "V":
+            ys += numbers
+            y = numbers[-1]
+        elif numbers:
+            xs += numbers[0::2]
+            ys += numbers[1::2]
+            x, y = numbers[-2], numbers[-1]
+        ys.append(y)
+        xs.append(x)
+    left, top = min(xs) * scale, min(ys) * scale
+    width, height = (max(xs) - min(xs)) * scale, (max(ys) - min(ys)) * scale
+    return svg(f"{left:.2f} {top:.2f} {width:.2f} {height:.2f}",
+               f'<path fill="{fill}" transform="scale({scale:.6f})" d="{letters["d"]}"/>',
+               word)
+
+
+def favicon():
+    """The mark for browser tabs: in the colors for light backgrounds when
+    the browser is light, where the palest blue would fade away."""
+    style = "".join(f".b{i}{{fill:{c}}}" for i, c in enumerate(mark.COLORS_LIGHT))
+    paths = "".join(f'<path class="b{i}" d="{d}" fill="{c}"/>'
+                    for i, (d, c) in enumerate(zip(mark.paths(), mark.COLORS)))
+    return svg("-50 -50 100 100",
+               f"<style>@media (prefers-color-scheme: light){{{style}}}</style>{paths}")
+
+
 # The mark, also installed as the celenn-logo icon (os-release's LOGO, the
 # first steps tour)
 for path in (HERE, SHARE / "icons/hicolor/scalable/apps", SHARE / "pixmaps"):
@@ -54,6 +94,10 @@ for path in (HERE, SHARE / "icons/hicolor/symbolic/apps"):
 # Mark + "Celenn OS", for the default wallpaper and the boot screen
 (HERE / "celenn-os-logo-horizontal-dark.svg").write_text(
     horizontal("#e6f3ff", mark.COLORS, "Celenn OS"))
+# For the website: "Celenn OS" alone, beside the mark in the header and the
+# footer, and the mark as the pages' icon
+(HERE / "celenn-os-name-dark.svg").write_text(name("#e6f3ff"))
+(HERE / "celenn-favicon.svg").write_text(favicon())
 # The mark as a 512 px PNG (Artifact Hub, image-template.env), and the
 # horizontal logo 200 px high for the website's link previews (og:image)
 if shutil.which("rsvg-convert"):

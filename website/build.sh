@@ -231,6 +231,8 @@ for page in "${all_pages[@]}"; do
 done
 cp "${root}/website/style.css" "${root}/website/site.js" "${out}/"
 cp "${root}/branding/logo/celenn-logo.svg" "${out}/img/celenn-logo.svg"
+cp "${root}/branding/logo/celenn-favicon.svg" "${out}/img/celenn-favicon.svg"
+cp "${root}/branding/logo/celenn-os-name-dark.svg" "${out}/img/celenn-os-name.svg"
 cp "${root}/branding/logo/celenn-logo-horizontal-dark.svg" \
    "${out}/img/celenn-logo-horizontal-dark.svg"
 

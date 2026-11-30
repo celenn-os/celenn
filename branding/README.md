@@ -23,6 +23,10 @@ default wallpaper and the boot screen show.
 - `logo/celenn-os-logo-horizontal-dark.svg`: mark + "Celenn OS", for dark
   backgrounds; its text alone is the name on the boot screen and in the
   default wallpaper's corner
+- `logo/celenn-os-name-dark.svg`: "Celenn OS" alone, its box fitted to the
+  letters, beside the mark in the website's header and footer
+- `logo/celenn-favicon.svg`: the website's tab icon, the mark in its colors
+  for light backgrounds when the browser is light
 
 ## Boot screen
 
