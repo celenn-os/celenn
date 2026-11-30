@@ -6,8 +6,9 @@
 // (celenn-family-dns@<uid>.service) on an address of its own (127.100.x.y),
 // where nftables sends the account's DNS queries. It forwards them to the
 // family filter (CleanBrowsing) when "Block unsuitable websites" is on, to
-// systemd-resolved otherwise, and answers "no such name" for the blocked
-// sites. With "Only allowed sites", it answers only for the allowed sites,
+// systemd-resolved otherwise, answers "no such name" for the blocked sites
+// and sends the filter's exceptions to systemd-resolved. With "Only allowed
+// sites", it answers only for the allowed sites,
 // adds their addresses to nftables sets that are the only places the
 // account may connect to, and logs the names it refused, for "Recently
 // blocked".
@@ -365,11 +366,16 @@ pub fn dnsmasq_args(rules: &Rules, uid: u32, log: &str) -> Vec<String> {
         if !blocked.is_empty() {
             args.push(format!("--address=/{}/", joined(&blocked)));
         }
-        // The allowed sites skip the family filter (a site it blocks by
-        // mistake); one also blocked stays blocked
-        let allowed: BTreeSet<String> = rules.allowed_sites.difference(&blocked).cloned().collect();
-        if rules.web_filter && !allowed.is_empty() {
-            args.push(format!("--server=/{}/{USUAL_SERVER}", joined(&allowed)));
+        // The filter's exceptions skip it (a site it blocks by mistake);
+        // one also blocked stays blocked. The allowed sites only count with
+        // "Only allowed sites"
+        let exceptions: BTreeSet<String> = rules
+            .exception_sites
+            .difference(&blocked)
+            .cloned()
+            .collect();
+        if rules.web_filter && !exceptions.is_empty() {
+            args.push(format!("--server=/{}/{USUAL_SERVER}", joined(&exceptions)));
         }
     }
     args
@@ -517,11 +523,12 @@ mod tests {
     #[test]
     fn filter_options() {
         let log = "/run/celenn/parental-dns/1001.log";
-        // The family filter, a blocked site, the social networks, a site
-        // allowed (and one also blocked)
+        // The family filter, a blocked site, the social networks, an
+        // exception to the filter (and one also blocked); the allowed sites
+        // only count with "Only allowed sites"
         let normal = dnsmasq_args(
             &rules(
-                r#"{"web_filter":true,"sites":{"blocked":["roblox.com","twitch.tv"],"allowed":["vikidia.org","twitch.tv"],"social":true}}"#,
+                r#"{"web_filter":true,"sites":{"blocked":["roblox.com","twitch.tv"],"exceptions":["vikidia.org","twitch.tv"],"allowed":["google.com"],"social":true}}"#,
             ),
             1001,
             log,
@@ -534,11 +541,12 @@ mod tests {
             .unwrap();
         assert!(address.contains("/tiktok.com/") && address.contains("/twitch.tv/"));
         assert!(normal.contains(&"--server=/vikidia.org/127.0.0.53".to_owned()));
+        assert!(!normal.iter().any(|a| a.contains("google")));
         assert!(!normal.iter().any(|a| a.contains("#") || a.contains("log")));
-        // Without the family filter: the usual DNS, no allowed sites needed
+        // Without the family filter: the usual DNS, no exceptions needed
         let unfiltered = dnsmasq_args(
             &rules(
-                r#"{"web_filter":false,"sites":{"blocked":["roblox.com"],"allowed":["vikidia.org"]}}"#,
+                r#"{"web_filter":false,"sites":{"blocked":["roblox.com"],"exceptions":["vikidia.org"]}}"#,
             ),
             1001,
             log,
@@ -549,13 +557,17 @@ mod tests {
         // what they need) through the filter, into the sets
         let strict = dnsmasq_args(
             &rules(
-                r#"{"web_filter":true,"sites":{"blocked":["roblox.com"],"allowed":["fr.wikipedia.org"],"only_allowed":true}}"#,
+                r#"{"web_filter":true,"sites":{"blocked":["roblox.com"],"exceptions":["vikidia.org"],"allowed":["fr.wikipedia.org"],"only_allowed":true}}"#,
             ),
             1001,
             log,
         );
         assert!(strict.contains(&"--address=/#/".to_owned()));
-        assert!(!strict.iter().any(|a| a.contains("roblox")));
+        assert!(
+            !strict
+                .iter()
+                .any(|a| a.contains("roblox") || a.contains("vikidia"))
+        );
         let server = strict
             .iter()
             .find(|a| a.ends_with("/185.228.169.168"))

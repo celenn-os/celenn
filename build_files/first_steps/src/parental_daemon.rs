@@ -534,13 +534,14 @@ fn status() {
         );
         if rules.filters_web() {
             println!(
-                "{user}: sites: {} blocked, social networks {}, {} allowed, only allowed sites {}",
+                "{user}: sites: {} blocked, social networks {}, {} filter exception(s), {} allowed, only allowed sites {}",
                 rules.blocked_sites.len(),
                 if rules.block_social {
                     "blocked"
                 } else {
                     "not blocked"
                 },
+                rules.exception_sites.len(),
                 rules.allowed_sites.len(),
                 if rules.only_allowed { "on" } else { "off" },
             );

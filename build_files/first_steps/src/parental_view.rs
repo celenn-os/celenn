@@ -84,22 +84,28 @@ fn blocked_caption(rules: &Rules) -> String {
     }
 }
 
-/// What a child's allowed sites are: the only ones it can open with "Only
-/// allowed sites", else those that open even if the filter blocks them
-fn allowed_caption(rules: &Rules, name: &str) -> String {
-    let count = rules.allowed_sites.len();
-    match (rules.only_allowed, count) {
-        (true, 0) => fill(tr("None: {} cannot open any site"), name),
-        (true, 1) => fill(tr("The only site {} can open"), name),
-        (true, _) => tr("The only sites {name} can open: {count}")
-            .replace("{name}", name)
-            .replace("{count}", &count.to_string()),
-        (false, 0) => tr("None").to_owned(),
-        (false, 1) => tr("One site, even if the filter blocks it").to_owned(),
-        (false, _) => fill(
+/// What a child's exceptions to the family filter are: the sites that open
+/// even if it blocks them
+fn exceptions_caption(rules: &Rules) -> String {
+    match rules.exception_sites.len() {
+        0 => tr("None. For a site the filter blocks by mistake.").to_owned(),
+        1 => tr("One site, even if the filter blocks it").to_owned(),
+        count => fill(
             tr("{} sites, even if the filter blocks them"),
             &count.to_string(),
         ),
+    }
+}
+
+/// What a child's allowed sites are, with "Only allowed sites": the only
+/// ones it can open
+fn allowed_caption(rules: &Rules, name: &str) -> String {
+    match rules.allowed_sites.len() {
+        0 => fill(tr("None: {} cannot open any site"), name),
+        1 => fill(tr("The only site {} can open"), name),
+        count => tr("The only sites {name} can open: {count}")
+            .replace("{name}", name)
+            .replace("{count}", &count.to_string()),
     }
 }
 
@@ -398,6 +404,12 @@ impl App {
                 .add(settings::item(tr("To"), minutes_button(Field::BedtimeEnd)));
         }
 
+        // The lists of sites, each on a page of its own
+        let modify = |list: SiteList| {
+            widget::button::standard(tr("Modify…"))
+                .on_press(Message::OpenSites(account.user.clone(), list))
+                .into()
+        };
         let internet = settings::section().title(tr("Internet")).add(
             settings::item_row(vec![
                 widget::column::with_capacity(2)
@@ -435,6 +447,15 @@ impl App {
             ])
             .spacing(space_s),
         )
+        // The filter's exceptions, under it: only while it decides what
+        // opens (with "Only allowed sites", the list does)
+        .add_maybe((rules.web_filter && !rules.only_allowed).then(|| {
+            settings::item_row(vec![
+                two_lines(tr("Filter exceptions"), exceptions_caption(&rules)),
+                modify(SiteList::Exceptions),
+            ])
+            .spacing(space_s)
+        }))
         .add(
             settings::item_row(vec![
                 two_lines(
@@ -448,29 +469,22 @@ impl App {
             ])
             .spacing(space_s),
         );
-        // The lists, each on a page of its own; with "Only allowed sites",
-        // everything else is blocked
-        let modify = |list: SiteList| {
-            widget::button::standard(tr("Modify…"))
-                .on_press(Message::OpenSites(account.user.clone(), list))
-                .into()
-        };
-        let chosen = settings::section()
-            .title(tr("Chosen sites"))
-            .add_maybe((!rules.only_allowed).then(|| {
-                settings::item_row(vec![
-                    two_lines(tr("Blocked sites"), blocked_caption(&rules)),
-                    modify(SiteList::Blocked),
-                ])
-                .spacing(space_s)
-            }))
-            .add(
+        // One list, after the way Internet works: everything opens but the
+        // blocked sites, or only the allowed ones (with "Only allowed sites")
+        let chosen = settings::section().title(tr("Chosen sites")).add(
+            if rules.only_allowed {
                 settings::item_row(vec![
                     two_lines(tr("Allowed sites"), allowed_caption(&rules, &account.name)),
                     modify(SiteList::Allowed),
                 ])
-                .spacing(space_s),
-            );
+            } else {
+                settings::item_row(vec![
+                    two_lines(tr("Blocked sites"), blocked_caption(&rules)),
+                    modify(SiteList::Blocked),
+                ])
+            }
+            .spacing(space_s),
+        );
 
         // One tab at a time, so that the page fits without scrolling
         let tabs = widget::segmented_control::horizontal(&self.tabs)

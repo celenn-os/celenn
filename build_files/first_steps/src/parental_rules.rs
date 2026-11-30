@@ -9,8 +9,9 @@
 //        "bedtime": {"enabled": true, "start": 1230, "end": 420},
 //        "web_filter": true,
 //        "apps": {"enabled": false, "allowed": ["org.mozilla.firefox"]},
-//        "sites": {"blocked": ["roblox.com"], "allowed": ["vikidia.org"],
-//                  "social": true, "only_allowed": false}}
+//        "sites": {"blocked": ["roblox.com"], "exceptions": ["vikidia.org"],
+//                  "allowed": ["lumni.fr"], "social": true,
+//                  "only_allowed": false}}
 //       (minutes a day; start and end in minutes after midnight; apps:
 //       only the applications allowed can be used, see parental_apps.rs;
 //       sites: see parental_sites.rs)
@@ -48,9 +49,13 @@ pub struct Rules {
     pub apps_enabled: bool,
     /// Launcher ids (see parental_apps.rs)
     pub allowed_apps: BTreeSet<String>,
-    /// Sites (see parental_sites::site): blocked, and allowed (even if the
-    /// family filter blocks them; the only ones with only_allowed)
+    /// Sites (see parental_sites::site): blocked; exceptions to the family
+    /// filter (they open even if it blocks them); allowed, the only ones
+    /// with only_allowed. Two lists, so that "Only allowed sites" never
+    /// turns a filter exception into an allowed site, nor the other way
+    /// (google.com allowed would lose its safe search)
     pub blocked_sites: BTreeSet<String>,
+    pub exception_sites: BTreeSet<String>,
     pub allowed_sites: BTreeSet<String>,
     /// The social networks blocked (parental_sites::SOCIAL)
     pub block_social: bool,
@@ -73,6 +78,7 @@ impl Default for Rules {
             apps_enabled: false,
             allowed_apps: BTreeSet::new(),
             blocked_sites: BTreeSet::new(),
+            exception_sites: BTreeSet::new(),
             allowed_sites: BTreeSet::new(),
             block_social: false,
             only_allowed: false,
@@ -133,6 +139,7 @@ impl Rules {
                 })
                 .unwrap_or_default(),
             blocked_sites: sites(&value["sites"]["blocked"]),
+            exception_sites: sites(&value["sites"]["exceptions"]),
             allowed_sites: sites(&value["sites"]["allowed"]),
             block_social: value["sites"]["social"].as_bool().unwrap_or(false),
             only_allowed: value["sites"]["only_allowed"].as_bool().unwrap_or(false),
@@ -147,6 +154,7 @@ impl Rules {
             "apps": {"enabled": self.apps_enabled, "allowed": self.allowed_apps},
             "sites": {
                 "blocked": self.blocked_sites,
+                "exceptions": self.exception_sites,
                 "allowed": self.allowed_sites,
                 "social": self.block_social,
                 "only_allowed": self.only_allowed,
@@ -786,7 +794,14 @@ mod tests {
             "com.system76.CosmicFiles".to_owned(),
         ]
         .into();
-        assert_eq!(Rules::from_json(&apps.to_json()), Some(apps));
+        assert_eq!(Rules::from_json(&apps.to_json()), Some(apps.clone()));
+        // The three lists of sites stay apart
+        let mut sites = apps;
+        sites.blocked_sites = ["roblox.com".to_owned()].into();
+        sites.exception_sites = ["vikidia.org".to_owned()].into();
+        sites.allowed_sites = ["lumni.fr".to_owned()].into();
+        sites.block_social = true;
+        assert_eq!(Rules::from_json(&sites.to_json()), Some(sites));
         let mut usage = Usage::default();
         for day in 1..=9 {
             let n = Now {

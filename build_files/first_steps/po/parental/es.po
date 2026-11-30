@@ -344,6 +344,12 @@ msgstr "El único sitio que {} puede abrir"
 msgid "The only sites {name} can open: {count}"
 msgstr "Los únicos sitios que {name} puede abrir: {count}"
 
+msgid "Filter exceptions"
+msgstr "Excepciones al filtro"
+
+msgid "None. For a site the filter blocks by mistake."
+msgstr "Ninguna. Para un sitio que el filtro bloquea por error."
+
 msgid "One site, even if the filter blocks it"
 msgstr "Un sitio, aunque el filtro lo bloquee"
 
@@ -352,6 +358,9 @@ msgstr "{} sitios, aunque el filtro los bloquee"
 
 msgid "Sites blocked for {}"
 msgstr "Sitios bloqueados para {}"
+
+msgid "Filter exceptions for {}"
+msgstr "Excepciones al filtro para {}"
 
 msgid "Sites allowed for {}"
 msgstr "Sitios permitidos para {}"

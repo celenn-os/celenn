@@ -64,6 +64,7 @@ read_rules() {
           },
           sites: {
             blocked: ((.sites.blocked // []) | sites),
+            exceptions: ((.sites.exceptions // []) | sites),
             allowed: ((.sites.allowed // []) | sites),
             social: ((.sites.social // false) | flag),
             only_allowed: ((.sites.only_allowed // false) | flag)

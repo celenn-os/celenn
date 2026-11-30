@@ -190,7 +190,7 @@ enum Page {
     Child(String),
     /// The applications a child may use
     Apps(String),
-    /// The sites blocked or allowed for a child
+    /// A child's list of sites: blocked, exceptions or allowed
     Sites(String, SiteList),
     Add,
 }
@@ -199,6 +199,9 @@ enum Page {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum SiteList {
     Blocked,
+    /// Sites that open even if the family filter blocks them
+    Exceptions,
+    /// The only sites that open, with "Only allowed sites"
     Allowed,
 }
 
@@ -783,6 +786,7 @@ impl Application for App {
                 };
                 let sites = match list {
                     SiteList::Blocked => &mut rules.blocked_sites,
+                    SiteList::Exceptions => &mut rules.exception_sites,
                     SiteList::Allowed => &mut rules.allowed_sites,
                 };
                 self.site.clear();
@@ -798,6 +802,7 @@ impl Application for App {
                 };
                 match list {
                     SiteList::Blocked => rules.blocked_sites.remove(&site),
+                    SiteList::Exceptions => rules.exception_sites.remove(&site),
                     SiteList::Allowed => rules.allowed_sites.remove(&site),
                 };
                 return self.update(Message::Rules(rules));

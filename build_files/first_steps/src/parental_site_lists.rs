@@ -1,12 +1,13 @@
-// Parental controls: a child's lists of sites, blocked (with the social
-// networks) or allowed (with the sites refused lately, for "Only allowed
-// sites").
+// Parental controls: a child's lists of sites: blocked (with the social
+// networks), exceptions to the family filter, or allowed (with the sites
+// refused lately, for "Only allowed sites").
 
 use super::*;
 
 impl App {
-    /// A child's list of sites: blocked (with the social networks) or
-    /// allowed (with the sites refused lately, for "Only allowed sites")
+    /// A child's list of sites: blocked (with the social networks),
+    /// exceptions to the filter, or allowed (with the sites refused lately,
+    /// for "Only allowed sites")
     pub(super) fn sites_page(&self, user: &str, list: SiteList) -> Element<'_, Message> {
         let space_s = theme::spacing().space_s;
         let space_m = theme::spacing().space_m;
@@ -20,18 +21,29 @@ impl App {
         };
         let rules = account.rules.clone().unwrap_or_else(Rules::none);
         let blocked = list == SiteList::Blocked;
-        let (title, example, sites) = if blocked {
-            (
+        let (title, example, sites, note) = match list {
+            SiteList::Blocked => (
                 tr("Sites blocked for {}"),
                 tr("Add a site, for example games.com"),
                 &rules.blocked_sites,
-            )
-        } else {
-            (
+                tr(
+                    "A site is blocked with all its addresses: youtube.com also blocks m.youtube.com.",
+                ),
+            ),
+            SiteList::Exceptions => (
+                tr("Filter exceptions for {}"),
+                tr("Add a site, for example vikidia.org"),
+                &rules.exception_sites,
+                tr("These sites open even if the filter blocks them."),
+            ),
+            SiteList::Allowed => (
                 tr("Sites allowed for {}"),
                 tr("Add a site, for example vikidia.org"),
                 &rules.allowed_sites,
-            )
+                tr(
+                    "Only these sites open, with the fonts and libraries many sites load from elsewhere.",
+                ),
+            ),
         };
         let mut adding = widget::column::with_capacity(2).spacing(space_s).push(
             widget::row::with_capacity(2)
@@ -102,7 +114,7 @@ impl App {
             .iter()
             .filter(|(site, _)| !rules.allowed_sites.contains(site))
             .collect();
-        if !blocked && rules.only_allowed && !refused.is_empty() {
+        if list == SiteList::Allowed && rules.only_allowed && !refused.is_empty() {
             let mut section = settings::section().title(tr("Recently blocked"));
             for (site, when) in refused {
                 section = section.add(
@@ -122,15 +134,6 @@ impl App {
             }
             content = content.push(section);
         }
-        let note = match (blocked, rules.only_allowed) {
-            (true, _) => tr(
-                "A site is blocked with all its addresses: youtube.com also blocks m.youtube.com.",
-            ),
-            (false, false) => tr("These sites open even if the filter blocks them."),
-            (false, true) => tr(
-                "Only these sites open, with the fonts and libraries many sites load from elsewhere.",
-            ),
-        };
         content = content.push(
             text::caption(note)
                 .align_x(Alignment::Center)
