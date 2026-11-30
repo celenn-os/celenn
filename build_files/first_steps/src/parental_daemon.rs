@@ -5,7 +5,11 @@
 //       the service (celenn-parental-controls.service), every 15 s:
 //         - counts the screen time of each child account: the time one of
 //           its sessions is the one on screen, not locked; and the same
-//           time by application in front, as the session's agent says;
+//           time by application in front, as the session's agent says.
+//           A session that says it is locked (logind's LockedHint, which
+//           its owner can set) is locked for real once, and again once
+//           its lock screen runs again after being stopped; its time still
+//           counts while the lock screen does not run;
 //         - closes the sessions of an account when its time is up or at
 //           bedtime (the session agent warns 10, 5 and 1 minutes before,
 //           see `celenn-parental-controls --agent`);
@@ -149,8 +153,43 @@ fn libc_flags() -> i32 {
 /// One login session (loginctl)
 struct Session {
     id: String,
-    /// The session on screen, not locked
-    on_screen: bool,
+    /// The session on screen (the active session of its seat), locked or not
+    shown: bool,
+    /// What the session says (logind's LockedHint): the lock screen sets
+    /// it, but so can any program of the session's owner
+    locked: bool,
+}
+
+/// The lock screen, which runs in each session for the whole session and
+/// waits for logind's Lock signal (cosmic-greeter's locker; it sets the
+/// LockedHint, see build_files/greeter/user-switch.patch)
+const LOCKER: &str = "/usr/bin/cosmic-greeter";
+
+/// Whether a /proc/<pid>/stat line is that of a process that runs: not
+/// stopped (SIGSTOP), traced or ended
+fn running(stat: &str) -> bool {
+    // The state comes after the program name, which is in parentheses and
+    // may hold spaces and parentheses itself
+    stat.rsplit_once(')')
+        .and_then(|(_, rest)| rest.trim_start().chars().next())
+        .is_some_and(|state| !matches!(state, 'T' | 't' | 'Z' | 'X' | 'x'))
+}
+
+/// Whether the lock screen runs in an account's sessions
+fn locker_running(uid: u32) -> bool {
+    parental_apps::processes(uid)
+        .into_iter()
+        .any(|(pid, exe, _)| {
+            exe.is_some_and(|exe| exe == Path::new(LOCKER))
+                && std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|s| running(&s))
+        })
+}
+
+/// Whether an account's screen time counts now: one of its sessions is on
+/// screen and not locked, or says it is locked while no lock screen runs
+/// (a child can set the LockedHint itself, and stop the lock screen)
+fn counts(sessions: &[Session], locker: bool) -> bool {
+    sessions.iter().any(|s| s.shown && (!s.locked || !locker))
 }
 
 /// The login sessions of an account (none when it is not logged in)
@@ -177,26 +216,27 @@ fn sessions(user: &str) -> Vec<Session> {
                 ])
                 .output()
                 .ok()?;
-            Some(Session {
-                id: id.to_owned(),
-                on_screen: on_screen(&String::from_utf8_lossy(&props.stdout)),
-            })
+            Some(session(id, &String::from_utf8_lossy(&props.stdout)))
         })
         .collect()
 }
 
-/// Whether a session is the one on screen, not locked, from its State,
-/// LockedHint and Class (loginctl show-session): only then does screen time
-/// count. A session left open behind another account's ("Switch user") or
-/// behind the lock screen does not count.
-fn on_screen(props: &str) -> bool {
+/// A session from its State, LockedHint and Class (loginctl show-session):
+/// on screen when it is its seat's active session and a user's (not one
+/// left open behind another account's, "Switch user", nor the login
+/// screen's own), locked or not
+fn session(id: &str, props: &str) -> Session {
     let prop = |name: &str| {
         props
             .lines()
             .find_map(|line| line.strip_prefix(name)?.strip_prefix('='))
             .unwrap_or_default()
     };
-    prop("State") == "active" && prop("LockedHint") != "yes" && prop("Class").starts_with("user")
+    Session {
+        id: id.to_owned(),
+        shown: prop("State") == "active" && prop("Class").starts_with("user"),
+        locked: prop("LockedHint") == "yes",
+    }
 }
 
 /// Writes a file readable by everyone, all at once
@@ -278,6 +318,33 @@ struct Applied {
     /// Whether each child account was on screen at the last tick (logged
     /// when it changes)
     on_screen: std::collections::BTreeMap<String, bool>,
+    /// The sessions on screen that said they were locked, and were locked
+    /// for real once since (until they say they are unlocked)
+    lock_checked: BTreeSet<String>,
+}
+
+impl Applied {
+    /// The sessions to lock for real: those on screen that say they are
+    /// locked, once per lock while the lock screen runs (a no-op for a
+    /// session the lock screen locked, the lock screen for one whose owner
+    /// only set the LockedHint). While it does not run (stopped), they are
+    /// not marked: once it runs again, they are locked for real.
+    fn sessions_to_lock(&mut self, sessions: &[Session], locker: bool) -> Vec<String> {
+        let mut ids = Vec::new();
+        for session in sessions.iter().filter(|s| s.shown && s.locked) {
+            if !locker {
+                self.lock_checked.remove(&session.id);
+            } else if self.lock_checked.insert(session.id.clone()) {
+                ids.push(session.id.clone());
+            }
+        }
+        ids
+    }
+
+    /// Forgets the sessions no longer locked, or gone
+    fn forget_locks(&mut self, locked: &BTreeSet<String>) {
+        self.lock_checked.retain(|id| locked.contains(id));
+    }
 }
 
 impl Applied {
@@ -342,6 +409,7 @@ fn run() {
 
 fn tick(now: &Now, elapsed: u64, applied: &mut Applied) {
     let mut filtered = BTreeSet::new();
+    let mut locked = BTreeSet::new();
     for user in parental_rules::children() {
         let Some(rules) = Rules::load(&user) else {
             continue;
@@ -353,15 +421,29 @@ fn tick(now: &Now, elapsed: u64, applied: &mut Applied) {
             filtered.insert(uid);
         }
         let mine = sessions(&user);
-        let on_screen = mine.iter().any(|s| s.on_screen);
+        let locker = mine.iter().any(|s| s.shown && s.locked) && locker_running(uid);
+        for id in applied.sessions_to_lock(&mine, locker) {
+            println!("{user}: session {id} says it is locked: locking it");
+            if !run_quiet("loginctl", &["lock-session", &id]) {
+                eprintln!("{user}: could not lock the session {id}");
+            }
+        }
+        locked.extend(
+            mine.iter()
+                .filter(|s| s.shown && s.locked)
+                .map(|s| s.id.clone()),
+        );
+        let on_screen = counts(&mine, locker);
         if applied.on_screen.get(&user) != Some(&on_screen) {
             println!(
                 "{user}: {} session(s), {}",
                 mine.len(),
-                if on_screen {
-                    "on screen: counting"
-                } else {
-                    "not on screen"
+                match (on_screen, locker) {
+                    (true, _) if mine.iter().any(|s| s.shown && s.locked) =>
+                        "says it is locked, but no lock screen runs: counting",
+                    (true, _) => "on screen: counting",
+                    (false, true) => "locked",
+                    (false, false) => "not on screen",
                 }
             );
             applied.on_screen.insert(user.clone(), on_screen);
@@ -405,6 +487,7 @@ fn tick(now: &Now, elapsed: u64, applied: &mut Applied) {
             }
         }
     }
+    applied.forget_locks(&locked);
     applied.web_filter(filtered);
     sync_group(&parental_rules::children());
 }
@@ -663,12 +746,14 @@ fn tell_child(user: &str, uid: u32, stop: &parental_apps::Stop) {
 mod tests {
     use super::*;
 
-    /// Screen time only counts for the session on screen, not locked
+    /// Screen time only counts for the session on screen, not locked by
+    /// the lock screen
     #[test]
     fn counts_only_the_session_on_screen() {
         let props = |state: &str, locked: &str, class: &str| {
             format!("State={state}\nLockedHint={locked}\nClass={class}\n")
         };
+        let on_screen = |props: &str| counts(&[session("2", props)], true);
         assert!(on_screen(&props("active", "no", "user")));
         // Whatever order loginctl prints them in
         assert!(on_screen("Class=user\nLockedHint=no\nState=active\n"));
@@ -768,5 +853,68 @@ mod tests {
             refusal_message(Block::Limit, 6 * 60 + 30),
             "Screen time is over for today.\nYou can log in again tomorrow at 06:30."
         );
+    }
+
+    /// A session, on screen or not, locked or not
+    fn test_session(shown: bool, locked: bool) -> Session {
+        Session {
+            id: "2".to_owned(),
+            shown,
+            locked,
+        }
+    }
+
+    #[test]
+    fn process_runs() {
+        assert!(running("1234 (cosmic-greeter) S 1 1234 1234 0 -1"));
+        assert!(running("1234 (cosmic-greeter) R 1 1234"));
+        // Stopped (kill -STOP), traced, ended
+        assert!(!running("1234 (cosmic-greeter) T 1 1234"));
+        assert!(!running("1234 (cosmic-greeter) t 1 1234"));
+        assert!(!running("1234 (cosmic-greeter) Z 1 1234"));
+        // A program name with spaces and parentheses
+        assert!(!running("99 (a) b) T 1"));
+        assert!(running("99 (my (game)) S 1"));
+        assert!(!running(""));
+    }
+
+    #[test]
+    fn screen_time_counts() {
+        // On screen, unlocked: counts, whether the lock screen runs or not
+        assert!(counts(&[test_session(true, false)], true));
+        assert!(counts(&[test_session(true, false)], false));
+        // Locked by the lock screen: does not count
+        assert!(!counts(&[test_session(true, true)], true));
+        // Says it is locked, but no lock screen runs: counts
+        assert!(counts(&[test_session(true, true)], false));
+        // Not on screen (another console, another account's turn)
+        assert!(!counts(&[test_session(false, false)], true));
+        assert!(!counts(&[test_session(false, true)], false));
+        assert!(!counts(&[], false));
+        // One of two sessions on screen
+        assert!(counts(
+            &[test_session(false, false), test_session(true, false)],
+            true
+        ));
+    }
+
+    /// A session that says it is locked is locked for real once per lock,
+    /// and again once its lock screen runs again after being stopped
+    #[test]
+    fn locks_for_real_while_the_lock_screen_runs() {
+        let mut applied = Applied::default();
+        let locked = [test_session(true, true)];
+        assert_eq!(applied.sessions_to_lock(&locked, true), ["2"]);
+        assert!(applied.sessions_to_lock(&locked, true).is_empty());
+        // The lock screen stopped, then running again
+        assert!(applied.sessions_to_lock(&locked, false).is_empty());
+        assert_eq!(applied.sessions_to_lock(&locked, true), ["2"]);
+        // Unlocked, then locked again
+        applied.forget_locks(&BTreeSet::new());
+        assert_eq!(applied.sessions_to_lock(&locked, true), ["2"]);
+        // Not on screen, or not locked
+        let mut applied = Applied::default();
+        let others = [test_session(false, true), test_session(true, false)];
+        assert!(applied.sessions_to_lock(&others, true).is_empty());
     }
 }
