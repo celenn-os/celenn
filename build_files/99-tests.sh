@@ -390,12 +390,12 @@ systemctl is-enabled --quiet celenn-flatpark-off.service
 for path in /etc/bazaar \
     /usr/lib/systemd/user/bazaar.service /usr/libexec/projectbluefin-countme \
     /usr/lib/systemd/system/projectbluefin-countme.timer /usr/share/ublue-os/agent \
-    /usr/share/ublue-os/just/changelog.just /usr/share/ublue-os/just/flutter.just \
+    /usr/share/ublue-os/just/changelog.just \
     /usr/share/ublue-os/homebrew/full-desktop.Brewfile; do
     test ! -e "${path}"
 done
 for recipe in contribute bluespeed bluefin-apps bazaar-preview toggle-testing changelogs \
-              bluefin-cli flutter install-flutter; do
+              bluefin-cli; do
     # (`! cmd` never stops a set -e script: use if ... exit 1)
     if tr ' ' '\n' <<<"${recipes}" | grep -qx -- "${recipe}"; then echo "ujust ${recipe} left in place"; exit 1; fi
 done
@@ -411,21 +411,28 @@ for recipe in $(tr ' ' '\n' <<<"${recipes}" | grep '^install-'); do
         || { echo "ujust ${recipe} has no remove-${recipe#install-}"; exit 1; }
 done
 odd="$(tr ' ' '\n' <<<"${recipes}" \
-    | grep -vE '^(install|remove|toggle|reset|export|switch|report|enroll|check|show|run|reboot|clean|update)(-|$)' || true)"
+    | grep -vE '^(install|remove|toggle|reset|export|switch|report|enroll|check|show|run|reboot|clean|update|create)(-|$)' || true)"
 if [[ -n "${odd}" ]]; then echo "ujust commands not named verb-object:" ${odd}; exit 1; fi
 for recipe in install-dev-tools install-vms install-lima reset-default-apps install-cncf-tools \
               install-ai-tools install-asus install-jetbrains-toolbox install-opentabletdriver reboot-to-bios show-bios-info show-logs show-previous-logs run-benchmark \
-              check-secure-boot reset-system report-bug; do
+              check-secure-boot reset-system report-bug create-flutter-project; do
     tr ' ' '\n' <<<"${recipes}" | grep -qx -- "${recipe}"
 done
 for recipe in devmode toggle-devmode bug-report setup-vms setup-lima install-system-flatpaks cncf \
               bios bios-info logs-this-boot logs-last-boot benchmark check-sb-key powerwash \
               jetbrains-toolbox toggle-user-motd device-info toggle-vms _bluefin-vms \
               _bluefin-lima _bluefin-cncf-tools _bluefin-ai-tools _bluefin-asus _bluefin-jetbrains-toolbox \
-              _bluefin-opentabletdriver; do
+              _bluefin-opentabletdriver flutter install-flutter; do
     if tr ' ' '\n' <<<"${recipes}" | grep -qx -- "${recipe}"; then echo "ujust ${recipe} still listed"; exit 1; fi
     just --justfile /usr/share/ublue-os/just/00-entry.just --show "${recipe}" >/dev/null
 done
+# Bluefin's Flutter wizard, listed as what it does: it starts in the folder
+# the command is typed in, and its container takes the Wayland socket of
+# the session that opens it (COSMIC's is not GNOME's wayland-0)
+flutter="$(grep -B3 -x 'create-flutter-project:' /usr/share/ublue-os/just/flutter.just)"
+grep -qx '\[no-cd\]' <<<"${flutter}"
+grep -q 'localEnv:WAYLAND_DISPLAY' /usr/share/ublue-os/just/flutter.just
+if grep -q 'wayland-0' /usr/share/ublue-os/just/flutter.just; then echo "flutter.just still names wayland-0"; exit 1; fi
 if grep -q '^export LC_' /etc/zsh/zprofile; then exit 1; fi
 # Kubernetes tools: Headlamp, not OpenLens (end-of-life on Flathub)
 grep -q '^flatpak "io.kinvolk.Headlamp"' /usr/share/ublue-os/homebrew/cncf.Brewfile
