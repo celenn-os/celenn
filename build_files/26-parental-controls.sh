@@ -11,6 +11,11 @@ set -euox pipefail
 # before the session closes
 dnf5 -y install acl dnsmasq libnotify nftables
 
+# SELinux: dnsmasq may fill those nftables sets (Fedora's policy only lets
+# it with the dnsmasq_use_ipset boolean, off by default)
+semodule --noreload -i /usr/share/selinux/packages/celenn/celenn_parental_dns.cil
+semodule -l | grep -qx celenn_parental_dns
+
 # The login check: during bedtime, or once the day's screen time is used up,
 # the login screen refuses a child account with a message saying when it can
 # log in again. Accounts without rules are not affected.
