@@ -1723,6 +1723,18 @@ PROBE
         fi
     done
 
+    # What polkit answers the test user's session for installing an app from
+    # the Store: an administrator's password, remembered a few minutes
+    # (auth_admin_keep), until it becomes a child, below
+    remembered() {
+        local panel
+        panel="$(vm "pgrep -u ${DEMO_USER} -x cosmic-panel | head -n 1")" || panel=""
+        vm "pkcheck --action-id org.freedesktop.Flatpak.app-install --process ${panel}" 2>&1 || true
+    }
+    local before_child
+    before_child="$(remembered)"
+    echo "polkit for the test user, not a child: ${before_child}"
+
     # The test user becomes a child with 10 minutes a day, 4 min 40 s left:
     # the agent of its session warns
     vm "echo '{\"limit\":{\"enabled\":true,\"weekdays\":10,\"weekend\":10},\"bedtime\":{\"enabled\":false,\"start\":0,\"end\":0},\"web_filter\":false}' \
@@ -1745,6 +1757,16 @@ PROBE
         done
         problem "the time used could not be set to $1 s (the service reports ${used:-nothing})"
     }
+    # A parent's password typed in the child's session is asked again for
+    # each change (11-celenn-parental-ask-again.rules)
+    local as_child
+    as_child="$(remembered)"
+    echo "polkit for the test user, a child: ${as_child}"
+    if ! grep -q 'retains_authorization_after_challenge' <<<"${before_child}"; then
+        echo "::warning::Parental controls: polkit did not say it remembers a password before the test user became a child (check skipped)"
+    elif grep -q 'retains_authorization_after_challenge' <<<"${as_child}"; then
+        problem "polkit remembers a parent's password for a few minutes in a child's session"
+    fi
     set_used 320
     vm "pgrep -u ${DEMO_USER} -f -- 'celenn-parental-controls --agent'" >/dev/null \
         || problem "the warnings agent does not run in the session"
