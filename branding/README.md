@@ -136,18 +136,15 @@ writes the JPEG.
 next to the system information, in place of Bluefin's dinosaurs:
 
 - `system_files/usr/share/ublue-os/fastfetch/celenn-dark.txt` /
-  `-light.txt`: the mark as color pixels, two per terminal cell, 20 rows by
-  49 columns so it stays round in COSMIC Terminal, whose cells are about 2.4
-  times higher than wide. COSMIC Terminal draws the usual block elements
-  shorter than the cell (lines between rows), and its translucent background
-  shows any opaque stand-in for it (reverse video, blended edges) as dark
-  squares. So cells with both halves use a background color, and the halves
-  are the upper and lower half glyphs of the Celenn Prompt font
-  (`prompt-font/`), which span exactly half of the line. The
-  light version uses the mark's colors for light backgrounds. Regenerate them
-  with `python3 fastfetch/build.py` (needs `rsvg-convert`, numpy and
-  Pillow); it picks the size and position of the logo that give the
-  cleanest curves.
+  `-light.txt`: the mark as text, 20 rows by 47 columns. Each cell holding
+  part of the mark is a glyph of the Celenn Prompt font (`prompt-font/`)
+  that draws the mark's exact shape inside that cell, in that cell's color,
+  laid out for COSMIC Terminal's cells (8.4 by 20 pixels at its default
+  size). So the disc is as round and smooth as text. Cells have no
+  background color: the terminal is translucent, and opaque backgrounds
+  would show as dark squares. The light version uses the mark's colors for
+  light backgrounds. Regenerate them with `python3 fastfetch/build.py`
+  (needs fontTools), after any change to the font's logo cells.
 - `system_files/usr/share/ublue-os/fastfetch.jsonc`: the modules (image, OS,
   COSMIC version, hardware...), with Nerd Font icons
 - `system_files/usr/bin/ublue-fastfetch`: picks the logo for the COSMIC
@@ -160,8 +157,8 @@ next to the system information, in place of Bluefin's dinosaurs:
 `system_files/usr/share/fonts/celenn/celenn-prompt.ttf`, generated
 by `python3 prompt-font/build.py <output>` (fontTools): the arrows, the logo
 mark and the icons of the Starship prompt
-(`system_files/usr/share/celenn/starship.toml`), in plane 16 private use
-code points. The arrows span COSMIC Terminal's whole line (1.4 times the font
+(`system_files/usr/share/celenn/starship.toml`), and the cells of the
+fastfetch logo, in plane 16 private use code points. The arrows span COSMIC Terminal's whole line (1.4 times the font
 size, with its default font Noto Sans Mono); Nerd Font arrows only reach the
 font's own height there. Rebuild the font after any change to the script:
 the image copies the committed font, and the Lint workflow fails when it is
