@@ -1680,7 +1680,8 @@ sites_checks() {
             vm "ls -l /run/celenn/parental-dns; tail -n 5 /run/celenn/parental-dns/${child_uid}.log" || true
         fi
     fi
-    vm "journalctl -b --no-pager -g 'avc: +denied.*dnsmasq'" | tail -n 5 | sed 's/^/::warning::Parental controls: SELinux: /' || true
+    # (-q: nothing refused prints nothing, not "-- No entries --")
+    vm "journalctl -b -q --no-pager -g 'avc: +denied.*dnsmasq'" | tail -n 5 | sed 's/^/::warning::Parental controls: SELinux: /' || true
     # The rules of the other checks again
     vm "printf '%s\n' '${rules}' | /usr/libexec/celenn-parental-helper set ${PARENTAL_CHILD}" \
         || problem "celenn-parental-helper set failed"
