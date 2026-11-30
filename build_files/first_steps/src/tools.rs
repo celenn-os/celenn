@@ -111,7 +111,8 @@ use tools_view::*;
 const TEXTS: &[&str] = &[
     "Celenn OS Tools",
     SWITCH_USER_FAILED,
-    "Some changes ask for the password of a parent or an administrator.",
+    "A padlock marks what asks for {}'s password.",
+    "A padlock marks what asks for the password of a parent or an administrator.",
     "Toolbox",
     "Open the guide",
     "First steps again",

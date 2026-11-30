@@ -423,9 +423,11 @@ impl Page {
                 .push(text::body(tr("Cleaning up…")))
                 .into()
         } else {
-            widget::button::suggested(tr("Clean up"))
-                .on_press_maybe(idle.then_some(Message::CleanUp))
-                .into()
+            crate::common::admin_only(
+                widget::button::suggested(tr("Clean up"))
+                    .on_press_maybe(idle.then_some(Message::CleanUp))
+                    .into(),
+            )
         };
         disk = disk.add(
             settings::item_row(vec![
@@ -537,11 +539,11 @@ impl Page {
                     .into(),
             );
         } else if !state.missing.is_empty() {
-            apps_row.push(
+            apps_row.push(crate::common::admin_only(
                 widget::button::standard(tr("Reinstall"))
                     .on_press_maybe(idle.then_some(Message::Reinstall))
                     .into(),
-            );
+            ));
         }
         settings::section()
             .add(settings::item_row(apps_row).spacing(space_s))

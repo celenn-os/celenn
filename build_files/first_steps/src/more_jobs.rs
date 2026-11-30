@@ -41,6 +41,13 @@ impl Job {
         }
     }
 
+    /// Whether it asks for an administrator's password: pkexec, or an app
+    /// installed for every account (a padlock in front of its button on
+    /// another account, common.rs)
+    pub(super) fn asks_admin(self) -> bool {
+        matches!(self, Job::Nvidia | Job::DriverKey | Job::Vms(_))
+    }
+
     /// The title of its row, for the card when it does not work
     pub(super) fn title(self) -> &'static str {
         match self {

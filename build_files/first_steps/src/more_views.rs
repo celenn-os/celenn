@@ -295,11 +295,13 @@ impl Page {
                 .push(text::body(tr("Working…")))
                 .into()
         } else {
-            widget::button::suggested(tr("Apply"))
-                .on_press_maybe(
-                    (changed && self.busy.is_none() && idle).then_some(Message::ListApply(n)),
-                )
-                .into()
+            crate::common::admin_only(
+                widget::button::suggested(tr("Apply"))
+                    .on_press_maybe(
+                        (changed && self.busy.is_none() && idle).then_some(Message::ListApply(n)),
+                    )
+                    .into(),
+            )
         };
         let mut notes = vec![tr(apps::TICK_NOTE)];
         if category

@@ -102,6 +102,21 @@ pub fn state_icon<'a, M: 'static>(name: &'static str, accent: bool) -> Element<'
     }
 }
 
+/// A control that asks for an administrator's password: a padlock in
+/// front of it on an account that is not one (the tool's header says whose
+/// password, tools_view.rs); the control alone for an administrator
+pub fn admin_only<'a, M: 'static>(control: Element<'a, M>) -> Element<'a, M> {
+    if crate::system::is_admin() {
+        return control;
+    }
+    widget::row::with_capacity(2)
+        .spacing(theme::spacing().space_xxs)
+        .align_y(cosmic::iced::Alignment::Center)
+        .push(symbol("changes-prevent-symbolic", 16))
+        .push(control)
+        .into()
+}
+
 /// Where things stand, in front of a tool's first row: all well, something
 /// to do, or nothing to judge (the row's own symbol)
 #[derive(Clone, Copy, Debug, PartialEq)]

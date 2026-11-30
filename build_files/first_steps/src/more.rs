@@ -636,14 +636,17 @@ impl Page {
                 .into();
         }
         let message = self.busy.is_none().then_some(Message::Ask(job));
-        if suggested {
+        let button = if suggested {
             widget::button::suggested(tr(name))
-                .on_press_maybe(message)
-                .into()
         } else {
             widget::button::standard(tr(name))
-                .on_press_maybe(message)
-                .into()
+        }
+        .on_press_maybe(message)
+        .into();
+        if job.asks_admin() {
+            crate::common::admin_only(button)
+        } else {
+            button
         }
     }
 

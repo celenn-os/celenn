@@ -98,22 +98,39 @@ impl App {
             ..
         } = theme::spacing();
         let (title, lead, _) = tool.texts();
-        // A child or a standard account: the changes that need root ask for
-        // someone else's password, said once under the purpose of the tools
-        // that have such changes
-        let asks_root = !matches!(
+        // A child or a standard account: the controls that need root ask
+        // for someone else's password, and carry a padlock
+        // (common::admin_only), said under the purpose of the tools that
+        // have such controls
+        let asks_root = matches!(
             tool,
-            Tool::Backup | Tool::Transfer | Tool::Inside | Tool::Look | Tool::Help | Tool::WebApps
+            Tool::Update
+                | Tool::Apps
+                | Tool::Space
+                | Tool::Inside
+                | Tool::Disks
+                | Tool::Nvidia
+                | Tool::Rollback
+                | Tool::Repair
+                | Tool::Advanced
         );
-        let lead = if system::is_admin() || !asks_root {
-            tr(lead).to_owned()
-        } else {
-            format!(
-                "{}\n{}",
-                tr(lead),
-                tr("Some changes ask for the password of a parent or an administrator.")
-            )
-        };
+        // Whose password, by name when one person is the administrator,
+        // next to the padlock the controls that ask for it carry
+        // (common::admin_only)
+        let password = (!system::is_admin() && asks_root).then(|| {
+            let text = match system::admin_names() {
+                [name] => fill(tr("A padlock marks what asks for {}'s password."), name),
+                _ => tr(
+                    "A padlock marks what asks for the password of a parent or an administrator.",
+                )
+                .to_owned(),
+            };
+            widget::row::with_capacity(2)
+                .spacing(space_xxs)
+                .align_y(Alignment::Center)
+                .push(common::symbol("changes-prevent-symbolic", 14))
+                .push(dim_caption(text).wrapping(Wrapping::Word))
+        });
         let help = widget::tooltip(
             widget::button::icon(common::symbol_handle("dialog-question-symbolic", 0))
                 .name(tr("Help on this tool"))
@@ -126,10 +143,11 @@ impl App {
             .align_y(Alignment::Center)
             .push(common::tool_icon(tool.icon(), 44))
             .push(
-                widget::column::with_capacity(2)
+                widget::column::with_capacity(3)
                     .spacing(2)
                     .push(text::title3(tr(title)))
-                    .push(dim_caption(lead).wrapping(Wrapping::Word))
+                    .push(dim_caption(tr(lead)).wrapping(Wrapping::Word))
+                    .push_maybe(password)
                     .width(Length::Fill),
             )
             .push(help);

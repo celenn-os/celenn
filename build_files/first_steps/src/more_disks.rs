@@ -256,11 +256,14 @@ impl Page {
                 .push(text::body(tr("Working…")))
                 .into()
         } else {
-            widget::button::suggested(tr("Apply"))
-                .on_press_maybe(
-                    (changed && self.busy.is_none()).then_some(Message::Disks(DisksMessage::Apply)),
-                )
-                .into()
+            crate::common::admin_only(
+                widget::button::suggested(tr("Apply"))
+                    .on_press_maybe(
+                        (changed && self.busy.is_none())
+                            .then_some(Message::Disks(DisksMessage::Apply)),
+                    )
+                    .into(),
+            )
         };
         widget::column::with_capacity(3)
             .spacing(space_s)

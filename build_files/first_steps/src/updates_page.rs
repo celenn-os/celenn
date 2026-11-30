@@ -585,10 +585,12 @@ impl Page {
         let check: Element<'a, Message> = if self.busy == Some(Busy::Checking) {
             text::body(tr("Checking…")).into()
         } else {
-            widget::button::standard(tr("Check now"))
-                // Not while a new version downloads (the automatic update)
-                .on_press_maybe((idle && self.progress.is_none()).then_some(Message::CheckNow))
-                .into()
+            crate::common::admin_only(
+                widget::button::standard(tr("Check now"))
+                    // Not while a new version downloads (the automatic update)
+                    .on_press_maybe((idle && self.progress.is_none()).then_some(Message::CheckNow))
+                    .into(),
+            )
         };
         // Nothing to wait for: said in words, with the version's day and
         // the last check, rather than with the version's number
@@ -733,12 +735,14 @@ impl Page {
         let button: Element<'a, Message> = if self.downloading() {
             widget::progress_bar::indeterminate_circular().into()
         } else {
-            widget::button::standard(tr("Resume updates"))
-                .on_press_maybe(
-                    (self.busy.is_none() && !status.rollback_queued)
-                        .then_some(Message::Early(false)),
-                )
-                .into()
+            crate::common::admin_only(
+                widget::button::standard(tr("Resume updates"))
+                    .on_press_maybe(
+                        (self.busy.is_none() && !status.rollback_queued)
+                            .then_some(Message::Early(false)),
+                    )
+                    .into(),
+            )
         };
         let mut section = settings::section().add(
             settings::item_row(vec![
@@ -802,7 +806,7 @@ impl Page {
                     row_title(tr("Get new features early")).into(),
                     caption.to_owned(),
                 ),
-                toggler.into(),
+                crate::common::admin_only(toggler.into()),
             ])
             .spacing(space_s),
         );
@@ -869,9 +873,11 @@ impl Page {
                     text::body(fill(tr("Stable version of {}"), &date(tag)))
                         .width(Length::Fill)
                         .into(),
-                    widget::button::standard(tr("Use this one"))
-                        .on_press_maybe(available.then(|| Message::Pin(tag.clone())))
-                        .into(),
+                    crate::common::admin_only(
+                        widget::button::standard(tr("Use this one"))
+                            .on_press_maybe(available.then(|| Message::Pin(tag.clone())))
+                            .into(),
+                    ),
                 ])
                 .spacing(space_s),
             );

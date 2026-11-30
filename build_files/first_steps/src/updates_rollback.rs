@@ -76,9 +76,11 @@ impl Page {
         let button: Element<'a, Message> = if self.busy == Some(Busy::RollingBack) {
             widget::progress_bar::indeterminate_circular().into()
         } else {
-            widget::button::standard(tr("Go back to it"))
-                .on_press_maybe(idle.then_some(Message::Rollback))
-                .into()
+            crate::common::admin_only(
+                widget::button::standard(tr("Go back to it"))
+                    .on_press_maybe(idle.then_some(Message::Rollback))
+                    .into(),
+            )
         };
         section = section.add(
             settings::item_row(vec![

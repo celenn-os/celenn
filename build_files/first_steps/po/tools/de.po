@@ -528,9 +528,6 @@ msgstr "Erneut versuchen"
 msgid "“{}” did not work"
 msgstr "„{}“ hat nicht geklappt"
 
-msgid "Some changes ask for the password of a parent or an administrator."
-msgstr "Manche Änderungen verlangen das Passwort eines Elternteils oder eines Administrators."
-
 msgid "Passwords"
 msgstr "Passwörter"
 
@@ -1849,3 +1846,9 @@ msgstr "Entwicklungswerkzeuge"
 
 msgid "Code editors, languages and containers, in Install apps."
 msgstr "Code-Editoren, Sprachen und Container, in Apps installieren."
+
+msgid "A padlock marks what asks for {}'s password."
+msgstr "Ein Schloss zeigt, was nach dem Passwort von {} fragt."
+
+msgid "A padlock marks what asks for the password of a parent or an administrator."
+msgstr "Ein Schloss zeigt, was nach dem Passwort eines Elternteils oder Administrators fragt."

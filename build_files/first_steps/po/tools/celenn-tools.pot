@@ -526,9 +526,6 @@ msgstr ""
 msgid "“{}” did not work"
 msgstr ""
 
-msgid "Some changes ask for the password of a parent or an administrator."
-msgstr ""
-
 msgid "Passwords"
 msgstr ""
 
@@ -1846,4 +1843,10 @@ msgid "Development tools"
 msgstr ""
 
 msgid "Code editors, languages and containers, in Install apps."
+msgstr ""
+
+msgid "A padlock marks what asks for {}'s password."
+msgstr ""
+
+msgid "A padlock marks what asks for the password of a parent or an administrator."
 msgstr ""
