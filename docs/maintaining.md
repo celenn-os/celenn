@@ -11,6 +11,7 @@ see [CONTRIBUTING.md](../CONTRIBUTING.md).
 | Every day, 05:11 | `check-cosmic-version.yml` | Compares Fedora and COSMIC with the image, opens an update pull request when one moved |
 | Every day, 06:17 | `build.yml` | Builds both images with Fedora's updates and publishes them to `testing` (skipped if `testing` was built in the last hours) |
 | Each merge to `main` | `build.yml` | Builds, boot-tests and publishes to `dev` |
+| Each merge to `main`, and every day at 00:07 | `helpers-cache.yml` | Builds the helper stages (patched COSMIC programs, the tour and Tools) that `main`'s cache lacks, so that pull requests find them instead of building them |
 | Mondays, 04:41 | `check-app-sources.yml` | Checks that the apps the image installs on request still exist on Flathub and Homebrew |
 | Tuesdays, 12:23 | `promote-stable.yml` | Moves `stable` to the daily build from 7 days earlier, after an update test |
 | After each promotion | `release-notes.yml`, `build-live-iso.yml`, `pages.yml` | Release notes and README versions, live ISOs, website (text and screenshots), all from the new `stable` |

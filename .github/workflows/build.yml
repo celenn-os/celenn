@@ -38,6 +38,7 @@ on:
       - 'tests/check-app-sources.sh'
       - '.github/workflows/check-cosmic-version.yml'
       - '.github/workflows/clean-images.yml'
+      - '.github/workflows/helpers-cache.yml'
       - '.github/workflows/pages.yml'
       - '.github/workflows/promote-stable.yml'
       - '.github/workflows/release-notes.yml'
@@ -338,102 +339,13 @@ jobs:
 
       # Helper stages (Containerfile.helpers: rebuilt COSMIC programs, recolored
       # themes): each one restored from the Actions cache while its own inputs
-      # do not change (`just helpers-keys`), built otherwise. Keep the list in
-      # line with `just helper-stages`.
-      - name: Helper stages cache keys
-        id: helpers
-        run: |
-          set -euo pipefail
-          just helpers-keys | while read -r stage key; do
-            echo "${stage}=helper-${stage}-${key}" >> "${GITHUB_OUTPUT}"
-          done
-
-      - name: Helper stage theme
-        uses: ./.github/actions/helper-stage
+      # do not change, built otherwise. A stage that had to be built is named
+      # in the run summary, with the time it took. After a merge,
+      # helpers-cache.yml builds main's missing stages at once, without
+      # waiting for the builds queued here.
+      - name: Helper stages
+        uses: ./.github/actions/helper-stages
         with:
-          stage: theme
-          key: ${{ steps.helpers.outputs.theme }}
-          dir: ${{ runner.temp }}/helpers
-          cargo: 'true'
-          cargo-lock: build_files/theme/Cargo.lock
-          cargo-weekly: 'true'
-
-      - name: Helper stage tour
-        uses: ./.github/actions/helper-stage
-        with:
-          stage: tour
-          key: ${{ steps.helpers.outputs.tour }}
-          dir: ${{ runner.temp }}/helpers
-          cargo: 'true'
-          cargo-lock: build_files/first_steps/Cargo.lock
-          cargo-weekly: 'true'
-
-      - name: Helper stage greeter
-        uses: ./.github/actions/helper-stage
-        with:
-          stage: greeter
-          key: ${{ steps.helpers.outputs.greeter }}
-          dir: ${{ runner.temp }}/helpers
-          cargo: 'true'
-
-      - name: Helper stage compositor
-        uses: ./.github/actions/helper-stage
-        with:
-          stage: compositor
-          key: ${{ steps.helpers.outputs.compositor }}
-          dir: ${{ runner.temp }}/helpers
-          cargo: 'true'
-
-      - name: Helper stage store
-        uses: ./.github/actions/helper-stage
-        with:
-          stage: store
-          key: ${{ steps.helpers.outputs.store }}
-          dir: ${{ runner.temp }}/helpers
-          cargo: 'true'
-
-      - name: Helper stage filemanager
-        uses: ./.github/actions/helper-stage
-        with:
-          stage: filemanager
-          key: ${{ steps.helpers.outputs.filemanager }}
-          dir: ${{ runner.temp }}/helpers
-          cargo: 'true'
-
-      - name: Helper stage applets
-        uses: ./.github/actions/helper-stage
-        with:
-          stage: applets
-          key: ${{ steps.helpers.outputs.applets }}
-          dir: ${{ runner.temp }}/helpers
-          cargo: 'true'
-
-      - name: Helper stage plymouth
-        uses: ./.github/actions/helper-stage
-        with:
-          stage: plymouth
-          key: ${{ steps.helpers.outputs.plymouth }}
-          dir: ${{ runner.temp }}/helpers
-
-      - name: Helper stage icons
-        uses: ./.github/actions/helper-stage
-        with:
-          stage: icons
-          key: ${{ steps.helpers.outputs.icons }}
-          dir: ${{ runner.temp }}/helpers
-
-      - name: Helper stage cursors
-        uses: ./.github/actions/helper-stage
-        with:
-          stage: cursors
-          key: ${{ steps.helpers.outputs.cursors }}
-          dir: ${{ runner.temp }}/helpers
-
-      - name: Helper stage uupd
-        uses: ./.github/actions/helper-stage
-        with:
-          stage: uupd
-          key: ${{ steps.helpers.outputs.uupd }}
           dir: ${{ runner.temp }}/helpers
 
       # This actually builds the container image
@@ -511,12 +423,22 @@ jobs:
       - name: Prepare the boot test
         uses: ./.github/actions/vm-test-setup
 
+      # 50 minutes: the full test takes about 30, and a slow runner must not
+      # fail a build of main.
       - name: Boot test
-        timeout-minutes: 40
+        timeout-minutes: 50
         env:
           TARGET_IMGREF: ${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
           # The virtual machine has no NVIDIA GPU for these to work with
           EXTRA_IGNORED_UNITS: ${{ matrix.image_suffix == 'nvidia' && 'nvidia-persistenced|nvidia-cdi-refresh' || '' }}
+          # Pull requests: the desktop tour and the checks after it run on
+          # celenn only. celenn-nvidia adds a driver to the same system, so
+          # its test stops once the test user has a session (start, units,
+          # Secure Boot, kernel arguments, first-boot apps, login, crashes):
+          # running the tour twice tested nothing more. Builds of main keep
+          # the full test for both: an image is published only after it
+          # passed it itself.
+          BOOT_TEST: ${{ github.event_name == 'pull_request' && matrix.image_suffix == 'nvidia' && 'short' || 'full' }}
         run: |
           tests/vm-boot-test.sh "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" "${RUNNER_TEMP}/boot-test"
 
