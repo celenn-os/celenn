@@ -47,9 +47,12 @@ use celenn_apps::{
 
 mod readiness;
 mod shortcuts;
+mod tour_apps;
+mod tour_frame;
 mod tour_keys;
 mod tour_pages;
 mod tour_view;
+mod tour_windows;
 use apps::{CATEGORIES, DEVELOPMENT};
 use devtools::{
     BITWARDEN, BITWARDEN_EXTENSION, DevTool, ToolKind, brew_install, brew_installed, dev_tools,
@@ -60,9 +63,12 @@ use process::spawn;
 use shortcuts::{KEY_LABELS, SHORTCUTS, close_open_sheet};
 use style::dim_caption;
 use system::{Computer, Package, in_path};
+use tour_apps::*;
+use tour_frame::*;
 use tour_keys::*;
 use tour_pages::*;
 use tour_view::*;
+use tour_windows::*;
 
 const SITE: &str = "https://celenn-os.github.io/celenn/";
 const LOGO: &str = "/usr/share/icons/hicolor/scalable/apps/celenn-logo.svg";
@@ -214,24 +220,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         _ => cosmic::app::run::<App<FirstStepsTour>>(tour, Mode::FirstSteps)?,
     }
     Ok(())
-}
-
-/// The state of the profile installation
-#[derive(Clone, Debug, Default, PartialEq)]
-enum Install {
-    #[default]
-    Idle,
-    /// Flathub apps and developer tools (numbers of dev_tools()), and how
-    /// many of the two installs (flatpak, Homebrew) still run
-    Running {
-        apps: Vec<String>,
-        tools: Vec<usize>,
-        pending: u8,
-        /// The first install that did not work
-        failed: Option<Failure>,
-    },
-    Done,
-    Failed,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -446,50 +434,6 @@ impl<T: Tour> App<T> {
         }
     }
 
-    /// Progress of the first-boot apps: (installed, all), while it runs
-    fn preinstall_progress(&self) -> Option<(usize, usize)> {
-        if !self.preinstall_running {
-            return None;
-        }
-        let done = self
-            .preinstall
-            .iter()
-            .filter(|app| self.installed.contains(*app))
-            .count();
-        (done < self.preinstall.len()).then_some((done, self.preinstall.len()))
-    }
-
-    fn tool_installed(&self, i: usize, tool: &DevTool) -> bool {
-        match tool.kind {
-            ToolKind::Flatpak(app) => self.installed.contains(app),
-            _ => self.brew.contains(&i),
-        }
-    }
-
-    /// The apps of a category that are installed (numbers of
-    /// Category::tools())
-    fn category_installed(&self, n: usize) -> BTreeSet<usize> {
-        CATEGORIES[n]
-            .tools()
-            .enumerate()
-            .filter(|(i, tool)| match tool.kind {
-                // (Firefox and Thunderbird: there, or coming with the
-                // first-boot apps)
-                ToolKind::Flatpak(app) => {
-                    self.installed.contains(app)
-                        || (apps::kept(tool) && self.preinstall.iter().any(|id| id == app))
-                }
-                _ => n == DEVELOPMENT && self.brew.contains(i),
-            })
-            .map(|(i, _)| i)
-            .collect()
-    }
-
-    /// Something to install is chosen
-    fn anything_chosen(&self) -> bool {
-        (0..CATEGORIES.len()).any(|n| !self.picks[n].is_subset(&self.category_installed(n)))
-    }
-
     /// What the suggested button at the bottom of a tour page does (also
     /// Enter): the next page, installing the apps chosen on the apps page;
     /// on the last page, "Get started" closes the first steps tour
@@ -512,75 +456,6 @@ impl<T: Tour> App<T> {
             (self.mode == Mode::FirstSteps).then_some(Message::Exit)
         }
     }
-
-    /// Progress of the chosen apps and tools: (installed, all)
-    /// Installs Flathub apps and developer tools (numbers of dev_tools()) in
-    /// the background: the flatpak and the Homebrew installs run side by side
-    fn start_install(&mut self, apps: Vec<String>, tools: Vec<usize>) -> Vec<Task<Message>> {
-        let pending = u8::from(!apps.is_empty()) + u8::from(!tools.is_empty());
-        if pending == 0 {
-            return Vec::new();
-        }
-        let mut tasks = Vec::new();
-        if !apps.is_empty() {
-            let mut args: Vec<String> =
-                ["install", "--system", "--noninteractive", "-y", "flathub"]
-                    .map(str::to_owned)
-                    .to_vec();
-            args.extend(apps.iter().cloned());
-            tasks.push(Task::perform(
-                failure::run("flatpak", args, None),
-                |outcome| cosmic::Action::App(Message::InstallDone(outcome)),
-            ));
-        }
-        if !tools.is_empty() {
-            let mut formulas: Vec<&'static str> = Vec::new();
-            let mut casks: Vec<String> = Vec::new();
-            for tool in tools.iter().filter_map(|i| dev_tools().nth(*i)) {
-                match tool.kind {
-                    ToolKind::Formula(names) => formulas.extend(names),
-                    ToolKind::Cask(name, tap) => casks.push(devtools::cask_name(name, tap)),
-                    ToolKind::Flatpak(_) => {}
-                }
-            }
-            tasks.push(Task::perform(
-                async move {
-                    Some(
-                        brew_install(formulas, casks)
-                            .await
-                            .map_err(|error| failure::failure(&error)),
-                    )
-                },
-                |outcome| cosmic::Action::App(Message::InstallDone(outcome)),
-            ));
-        }
-        self.install = Install::Running {
-            apps,
-            tools,
-            pending,
-            failed: None,
-        };
-        tasks
-    }
-
-    fn install_count(&self) -> Option<(usize, usize)> {
-        let Install::Running { apps, tools, .. } = &self.install else {
-            return None;
-        };
-        let tools_done = tools
-            .iter()
-            .filter(|i| {
-                dev_tools()
-                    .nth(**i)
-                    .is_some_and(|tool| self.tool_installed(**i, tool))
-            })
-            .count();
-        let apps_done = apps
-            .iter()
-            .filter(|app| self.installed.contains(*app))
-            .count();
-        Some((apps_done + tools_done, apps.len() + tools.len()))
-    }
 }
 
 /// Runs a blocking function off the window's thread
@@ -595,19 +470,6 @@ fn blocking<R: Send + 'static>(
         Some(cosmic::Action::App(message(value)))
     })
     .and_then(cosmic::iced::Task::done)
-}
-
-fn check_apps() -> Task<Message> {
-    blocking(
-        || {
-            (
-                system::installed_apps(),
-                brew_installed(),
-                system::preinstall_running(),
-            )
-        },
-        |(apps, brew, running)| Message::Apps(apps, brew, running),
-    )
 }
 
 impl<T: Tour> Application for App<T> {
@@ -850,74 +712,9 @@ impl<T: Tour> Application for App<T> {
                 }
                 self.sub = sub;
             }
-            Message::InstallAndNext => {
-                let mut apps: Vec<String> = Vec::new();
-                let mut tools = Vec::new();
-                for (n, category) in CATEGORIES.iter().enumerate() {
-                    let installed = self.category_installed(n);
-                    for (i, tool) in category.tools().enumerate() {
-                        if !self.picks[n].contains(&i) || installed.contains(&i) {
-                            continue;
-                        }
-                        match tool.kind {
-                            ToolKind::Flatpak(app) => apps.push(app.to_owned()),
-                            // Homebrew's: the developer tools, numbered as
-                            // dev_tools()
-                            ToolKind::Formula(_) | ToolKind::Cask(..) => tools.push(i),
-                        }
-                    }
-                }
-                self.bitwarden_pending |= apps.iter().any(|app| app == BITWARDEN);
-                for picks in &mut self.picks {
-                    picks.clear();
-                }
-                self.sub = None;
-                let mut tasks = vec![self.update(Message::Turn(1))];
-                tasks.extend(self.start_install(apps, tools));
-                return Task::batch(tasks);
-            }
-            Message::InstallDone(outcome) => {
-                if let Install::Running {
-                    apps,
-                    tools,
-                    pending,
-                    failed,
-                } = &mut self.install
-                {
-                    *pending = pending.saturating_sub(1);
-                    if let Some(Err(failure)) = outcome {
-                        failed.get_or_insert(failure);
-                    }
-                    if *pending == 0 {
-                        let retry =
-                            Message::InstallAgain(std::mem::take(apps), std::mem::take(tools));
-                        match failed.take() {
-                            Some(failure) => {
-                                self.install = Install::Failed;
-                                self.fail(tr("Install and continue"), failure, retry);
-                            }
-                            None => self.install = Install::Done,
-                        }
-                    }
-                }
-                return check_apps();
-            }
-            Message::InstallAgain(apps, tools) => {
-                // What is still missing
-                let apps = apps
-                    .into_iter()
-                    .filter(|app| !self.installed.contains(app))
-                    .collect();
-                let tools = tools
-                    .into_iter()
-                    .filter(|i| {
-                        dev_tools()
-                            .nth(*i)
-                            .is_some_and(|tool| !self.tool_installed(*i, tool))
-                    })
-                    .collect();
-                return Task::batch(self.start_install(apps, tools));
-            }
+            Message::InstallAndNext => return self.install_chosen(),
+            Message::InstallDone(outcome) => return self.install_done(outcome),
+            Message::InstallAgain(apps, tools) => return self.install_again(apps, tools),
             Message::Tick => {
                 return check_apps();
             }
@@ -1085,279 +882,15 @@ impl<T: Tour> Application for App<T> {
 
     fn view(&self) -> Element<'_, Message> {
         match &self.mode {
-            Mode::Open(file) => return self.open_view(file),
-            Mode::Shortcuts => return self.shortcuts_view(),
-            Mode::Phone => return self.phone_view(),
-            Mode::Belongings => return self.belongings_view(),
-            _ => {}
+            Mode::Open(file) => self.open_view(file),
+            Mode::Shortcuts => self.shortcuts_view(),
+            Mode::Phone => self.phone_view(),
+            Mode::Belongings => self.belongings_view(),
+            Mode::FirstSteps | Mode::Live => self.page_view(),
         }
-        let cosmic_theme::Spacing {
-            space_xxs,
-            space_s,
-            space_m,
-            space_l,
-            space_xl,
-            ..
-        } = theme::spacing();
-        let page = &self.pages[self.page_i];
-        let last = self.page_i + 1 == self.pages.len();
-
-        // Buttons, as in cosmic-initial-setup: a link on the left, Back and
-        // the suggested action on the right
-        let close_label = if self.mode == Mode::Live {
-            "Keep trying"
-        } else {
-            "Close"
-        };
-        // In the first steps tour, a clearly visible "Later" button on every
-        // page but the last (where "Get started" closes it): the tour stays
-        // in the app library
-        let close_button = if self.mode == Mode::FirstSteps {
-            if last {
-                Element::from(widget::space::horizontal().width(Length::Shrink))
-            } else {
-                Element::from(widget::button::standard(tr("Later")).on_press(Message::Exit))
-            }
-        } else {
-            Element::from(widget::button::link(tr(close_label)).on_press(Message::Exit))
-        };
-        // Between them, what installs (where the pages started it)
-        let mut button_row = widget::row::with_capacity(4)
-            .spacing(space_xxs)
-            .align_y(Alignment::Center)
-            .push(close_button)
-            .push(
-                self.footer_progress(&page.body)
-                    .unwrap_or_else(|| widget::space::horizontal().into()),
-            );
-        if let Some(page_i) = self.page_i.checked_sub(1) {
-            button_row = button_row
-                .push(widget::button::standard(tr("Back")).on_press(Message::PageOpen(page_i)));
-        }
-        button_row = button_row.push(if !last {
-            // On the apps page, Next installs what is chosen (in the
-            // background: the tour goes on meanwhile)
-            let label = if matches!(page.body, Body::Profiles | Body::Essentials(_))
-                && self.anything_chosen()
-            {
-                "Install and continue"
-            } else {
-                "Next"
-            };
-            widget::button::suggested(tr(label)).on_press_maybe(self.next_message())
-        } else if self.mode == Mode::Live {
-            let install = widget::button::suggested(tr("Install Celenn OS"));
-            if installer().is_some() {
-                install.on_press(Message::Run("Install Celenn OS", Action::Install))
-            } else {
-                install
-            }
-        } else {
-            widget::button::suggested(tr("Get started")).on_press(Message::Exit)
-        });
-
-        let title = text::title2(tr(page.title)).center().width(Length::Fill);
-        // Where we are in the tour: one dot per page, the current one in
-        // the accent color
-        let dots = self
-            .pages
-            .iter()
-            .enumerate()
-            .fold(
-                widget::row::with_capacity(self.pages.len()).spacing(space_xxs),
-                |row, (i, _)| {
-                    let current = i == self.page_i;
-                    row.push(
-                        widget::container(widget::space::horizontal().width(Length::Fixed(0.0)))
-                            .width(if current { 20 } else { 8 })
-                            .height(8)
-                            .class(theme::Container::custom(move |theme| {
-                                let cosmic = theme.cosmic();
-                                let color = if current {
-                                    cosmic.accent_color()
-                                } else {
-                                    let mut color = cosmic.on_bg_color();
-                                    color.alpha = 0.25;
-                                    color
-                                };
-                                cosmic::iced::widget::container::Style {
-                                    background: Some(cosmic::iced::Color::from(color).into()),
-                                    border: cosmic::iced::Border {
-                                        radius: 4.0.into(),
-                                        ..Default::default()
-                                    },
-                                    ..Default::default()
-                                }
-                            })),
-                    )
-                },
-            )
-            // Where we are, in words too (read by the screen reader)
-            .push(widget::space::horizontal().width(Length::Fixed(space_xxs.into())))
-            .push(dim_caption(
-                tr("Step {} of {}")
-                    .replacen("{}", &(self.page_i + 1).to_string(), 1)
-                    .replacen("{}", &self.pages.len().to_string(), 1),
-            ))
-            .align_y(Alignment::Center)
-            .apply(widget::container)
-            .center_x(Length::Fill);
-
-        let mut content = widget::column::with_capacity(6)
-            .spacing(space_m)
-            .align_x(Alignment::Center);
-        if let Some(description) = page.description {
-            content = content.push(
-                text::body(tr(description))
-                    .align_x(Alignment::Center)
-                    .width(Length::Fill),
-            );
-        }
-        content = content.push(self.body(&page.body, space_s));
-        if let Some((label, action)) = &page.button_after {
-            content = content.push(action_button(label, label, action));
-        }
-        if let Some(note) = page.note {
-            content = content.push(
-                with_keys_centered(tr(note))
-                    .apply(widget::container)
-                    .center_x(Length::Fill),
-            );
-        }
-        let content = content
-            .apply(widget::scrollable)
-            .apply(widget::container)
-            .height(Length::Fill);
-
-        let page_view = widget::column::with_capacity(11)
-            .push(widget::space::vertical().height(space_xl))
-            .push(title)
-            .push(widget::space::vertical().height(space_l))
-            .push(content)
-            .push(widget::space::vertical().height(space_s))
-            .push(dots)
-            .push(widget::space::vertical().height(space_s))
-            .push(button_row)
-            .push(widget::space::vertical().height(space_l))
-            .max_width(640.0)
-            .width(640.0)
-            .align_x(Alignment::Center)
-            .apply(widget::container)
-            .center_x(Length::Fill);
-
-        widget::toaster(&self.toasts, page_view)
     }
-}
-
-/// A button that starts a program or opens a page. `title`: the words of
-/// its card when that does not work, the button's own or, when they say too
-/// little ("Try", "Open"), the title of its row.
-fn action_button<'a>(
-    label: &'static str,
-    title: &'static str,
-    action: &Action,
-) -> Element<'a, Message> {
-    let available = match action {
-        Action::Launch(command) => in_path(command[0]),
-        Action::Try(thing) => thing.program().is_none_or(in_path),
-        _ => true,
-    };
-    let button = widget::button::standard(tr(label));
-    if available {
-        button.on_press(Message::Run(title, action.clone()))
-    } else {
-        button
-    }
-    .into()
 }
 
 fn installer() -> Option<&'static str> {
     INSTALLERS.into_iter().find(|path| Path::new(path).exists())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::tour_keys::{Piece, pieces};
-
-    /// The live tour's "What you get" cards fill both columns, and no more
-    /// rows than the window holds without scrolling (five)
-    #[test]
-    fn highlights_fill_two_columns() {
-        let cards = super::HIGHLIGHTS.len();
-        assert_eq!(cards % 2, 0, "{cards} cards leave a hole");
-        assert!(cards <= 10, "{cards} cards do not fit without scrolling");
-    }
-
-    /// The card of a button that did not work is named after the button,
-    /// or after its row when the button's one word says too little
-    #[test]
-    fn card_titles() {
-        use super::card_title;
-        assert_eq!(
-            card_title("Bookmarks and passwords", "Open Firefox"),
-            "Open Firefox"
-        );
-        assert_eq!(card_title("Finder → Files", "Try"), "Finder → Files");
-        assert_eq!(
-            card_title("The system is an image", "Updates"),
-            "The system is an image"
-        );
-    }
-
-    #[test]
-    fn key_combinations() {
-        use Piece::{Keys, Word};
-        assert_eq!(pieces("Super + A"), vec![Keys(vec!["Super", "A"])]);
-        assert_eq!(
-            pieces("Screen reader: Super + Alt + S"),
-            vec![
-                Word("Screen"),
-                Word("reader:"),
-                Keys(vec!["Super", "Alt", "S"])
-            ]
-        );
-        assert_eq!(
-            pieces("Tiling: Super + Y. The app"),
-            vec![
-                Word("Tiling:"),
-                Keys(vec!["Super", "Y"]),
-                Word("."),
-                Word("The"),
-                Word("app")
-            ]
-        );
-        assert_eq!(
-            pieces("Super + = and Super + -"),
-            vec![
-                Keys(vec!["Super", "="]),
-                Word("and"),
-                Keys(vec!["Super", "-"])
-            ]
-        );
-        assert_eq!(
-            pieces("Super + ← ↑ ↓ →"),
-            vec![Keys(vec!["Super", "←", "↑", "↓", "→"])]
-        );
-        assert_eq!(
-            pieces("Super + 1 … 9"),
-            vec![Keys(vec!["Super", "1", "…", "9"])]
-        );
-        assert_eq!(
-            pieces("Super + Ctrl + flèches"),
-            vec![Keys(vec!["Super", "Ctrl"]), Word("+"), Word("flèches")]
-        );
-        assert_eq!(
-            pieces("Every shortcut: Super + F1."),
-            vec![
-                Word("Every"),
-                Word("shortcut:"),
-                Keys(vec!["Super", "F1"]),
-                Word(".")
-            ]
-        );
-        assert_eq!(
-            pieces("Press Super, type"),
-            vec![Word("Press"), Word("Super,"), Word("type")]
-        );
-    }
 }

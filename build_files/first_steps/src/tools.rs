@@ -19,7 +19,8 @@
 //                          an older version, the firmware settings, virtual
 //                          machines, FlatPark
 //
-// The tools come from the pages that hold their code and state:
+// The tools are listed in tool_list.rs, and tools_view.rs draws a tool's
+// page. They come from the pages that hold their code and state:
 // updates_page.rs, maintenance.rs, more.rs (more_disks.rs,
 // more_transfer.rs), help.rs and overview.rs; a tool may show parts of
 // several. The window keeps one toaster for all of them, and shows what
@@ -48,7 +49,7 @@
 //   celenn-tools --housekeeping  empties the old trash, warns when the
 //                                   disk is almost full (no window; run by
 //                                   celenn-housekeeping.timer)
-//   celenn-tools --status / --older   see updates_page.rs (tests)
+//   celenn-tools --status / --older   see updates_status.rs (tests)
 //   celenn-tools --check       image build test: every text has its
 //                                   translations (no window)
 //
@@ -82,353 +83,35 @@ mod maintenance;
 mod more;
 mod overview;
 mod quick;
+mod tool_list;
+mod tools_view;
 mod transfer;
 mod update_progress;
 mod updates_page;
+mod updates_status;
 mod webapp_folder;
 mod webapp_icons;
 mod webapp_launcher;
 mod webapp_site;
 mod webapps;
 use i18n::tr;
+pub use tool_list::{GROUPS, Tool};
+use tools_view::*;
 
-/// The window's own texts and the tools'; each page lists its own
+/// The window's own texts; each page lists its own, and the tools theirs
+/// (tool_list.rs)
 const TEXTS: &[&str] = &[
     "Celenn OS Tools",
     SWITCH_USER_FAILED,
     "Some changes ask for the password of a parent or an administrator.",
     "Toolbox",
-    "Every day",
-    "My computer",
-    "When something is wrong",
     "For experienced users…",
     "First steps again",
     "Help on this tool",
     "In a terminal:",
     "Copy",
-    "Update",
-    "Celenn OS updates itself in the background. A new version starts at the next restart, without interrupting you.",
-    "System, apps and devices",
-    "Install apps",
-    "Ready in one click. In each list, the apps most used on Linux are already ticked.",
-    "Office, games, school…",
-    "Web apps",
-    "Your favourite sites in their own window, with their icon in your apps and the dock.",
-    "WhatsApp, Netflix, Gmail…",
-    "Free up space",
-    "Remove what nothing uses any more. Your files stay as they are.",
-    "Disk space and the trash",
-    "Protect your files",
-    "A copy of your files on a USB drive or another disk, made by itself every day.",
-    "A copy of your files",
-    "Print and scan",
-    "Printers on the network or plugged in by USB show up by themselves. Add one or set it up here.",
-    "Printers and scanners",
-    "Change computers",
-    "Take your settings, your apps and your files to another Celenn OS computer.",
-    "Settings, apps and files",
-    "What's inside",
-    "Its name, what it is made of, and how it starts.",
-    "Name, processor, memory",
-    "Spare the battery",
-    "Charging stops at 80 %: the battery lasts longer when the laptop stays plugged in.",
-    "The battery charge limit",
-    "Other disks",
-    "Turn on the ones you want open at every startup, without clicking them in Files.",
-    "Disks open at startup",
-    "Make it yours",
-    "Dark or light, and the layout of the desktop.",
-    "Theme and layout",
-    "NVIDIA driver",
-    "Use the NVIDIA edition of Celenn OS, with NVIDIA's own driver, for games and graphics apps.",
-    "The graphics card's driver",
-    "Microsoft fonts",
-    "Arial, Times New Roman, Verdana… for documents made on Windows.",
-    "Arial, Times New Roman, Verdana…",
-    "Parental controls",
-    "Screen time, bedtime, websites and apps, for each child.",
-    "Screen time, bedtime, websites",
     "Installed.",
-    "Go back",
-    "Something wrong since the last update? Go back to the previous version. Your files and settings stay as they are.",
-    "To the previous version",
-    "Repair",
-    "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your COSMIC settings.",
-    "Apps, look, settings",
-    "Get help",
-    "Find answers, ask a question, or tell us what goes wrong.",
-    "Guide, questions, report a problem",
-    "For experienced users",
-    "Useful when you know what you are doing. Each one is also a ujust command.",
-    "Channel, versions, firmware, virtual machines",
 ];
-
-/// A tool: a tile on the toolbox, then its own page
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Tool {
-    Update,
-    Apps,
-    WebApps,
-    Space,
-    Backup,
-    Print,
-    Transfer,
-    Inside,
-    Battery,
-    Disks,
-    Look,
-    Nvidia,
-    Fonts,
-    /// Opens the Parental controls app (no page of its own)
-    Parental,
-    Rollback,
-    Repair,
-    Help,
-    Advanced,
-}
-
-/// The toolbox's groups of tiles, in order (Advanced: a button under them)
-pub const GROUPS: &[(&str, &[Tool])] = &[
-    (
-        "Every day",
-        &[
-            Tool::Update,
-            Tool::Apps,
-            Tool::WebApps,
-            Tool::Space,
-            Tool::Backup,
-            Tool::Print,
-        ],
-    ),
-    (
-        "My computer",
-        &[
-            Tool::Inside,
-            Tool::Transfer,
-            Tool::Battery,
-            Tool::Disks,
-            Tool::Look,
-            Tool::Nvidia,
-            Tool::Fonts,
-            Tool::Parental,
-        ],
-    ),
-    (
-        "When something is wrong",
-        &[Tool::Rollback, Tool::Repair, Tool::Help],
-    ),
-];
-
-impl Tool {
-    pub const ALL: [Tool; 18] = [
-        Tool::Update,
-        Tool::Apps,
-        Tool::WebApps,
-        Tool::Space,
-        Tool::Backup,
-        Tool::Print,
-        Tool::Transfer,
-        Tool::Inside,
-        Tool::Battery,
-        Tool::Disks,
-        Tool::Look,
-        Tool::Nvidia,
-        Tool::Fonts,
-        Tool::Parental,
-        Tool::Rollback,
-        Tool::Repair,
-        Tool::Help,
-        Tool::Advanced,
-    ];
-
-    /// Its name on the command line (--tool NAME)
-    pub fn name(self) -> &'static str {
-        match self {
-            Tool::Update => "update",
-            Tool::Apps => "apps",
-            Tool::WebApps => "web-apps",
-            Tool::Space => "space",
-            Tool::Backup => "backup",
-            Tool::Print => "print",
-            Tool::Transfer => "transfer",
-            Tool::Inside => "inside",
-            Tool::Battery => "battery",
-            Tool::Disks => "disks",
-            Tool::Look => "look",
-            Tool::Nvidia => "nvidia",
-            Tool::Fonts => "fonts",
-            Tool::Parental => "parental-controls",
-            Tool::Rollback => "rollback",
-            Tool::Repair => "repair",
-            Tool::Help => "help",
-            Tool::Advanced => "advanced",
-        }
-    }
-
-    /// Its title, what it does (under the title), and its tile's caption
-    /// until its state is known. The first steps tour's titles where it
-    /// shows the same thing (Protect your files, Make it yours).
-    pub fn texts(self) -> (&'static str, &'static str, &'static str) {
-        match self {
-            Tool::Update => (
-                "Update",
-                "Celenn OS updates itself in the background. A new version starts at the next restart, without interrupting you.",
-                "System, apps and devices",
-            ),
-            Tool::Apps => (
-                "Install apps",
-                "Ready in one click. In each list, the apps most used on Linux are already ticked.",
-                "Office, games, school…",
-            ),
-            Tool::WebApps => (
-                "Web apps",
-                "Your favourite sites in their own window, with their icon in your apps and the dock.",
-                "WhatsApp, Netflix, Gmail…",
-            ),
-            Tool::Space => (
-                "Free up space",
-                "Remove what nothing uses any more. Your files stay as they are.",
-                "Disk space and the trash",
-            ),
-            Tool::Backup => (
-                "Protect your files",
-                "A copy of your files on a USB drive or another disk, made by itself every day.",
-                "A copy of your files",
-            ),
-            Tool::Print => (
-                "Print and scan",
-                "Printers on the network or plugged in by USB show up by themselves. Add one or set it up here.",
-                "Printers and scanners",
-            ),
-            Tool::Transfer => (
-                "Change computers",
-                "Take your settings, your apps and your files to another Celenn OS computer.",
-                "Settings, apps and files",
-            ),
-            Tool::Inside => (
-                "What's inside",
-                "Its name, what it is made of, and how it starts.",
-                "Name, processor, memory",
-            ),
-            Tool::Battery => (
-                "Spare the battery",
-                "Charging stops at 80 %: the battery lasts longer when the laptop stays plugged in.",
-                "The battery charge limit",
-            ),
-            Tool::Disks => (
-                "Other disks",
-                "Turn on the ones you want open at every startup, without clicking them in Files.",
-                "Disks open at startup",
-            ),
-            Tool::Look => (
-                "Make it yours",
-                "Dark or light, and the layout of the desktop.",
-                "Theme and layout",
-            ),
-            Tool::Nvidia => (
-                "NVIDIA driver",
-                "Use the NVIDIA edition of Celenn OS, with NVIDIA's own driver, for games and graphics apps.",
-                "The graphics card's driver",
-            ),
-            Tool::Fonts => (
-                "Microsoft fonts",
-                "Arial, Times New Roman, Verdana… for documents made on Windows.",
-                "Arial, Times New Roman, Verdana…",
-            ),
-            Tool::Parental => (
-                "Parental controls",
-                "Screen time, bedtime, websites and apps, for each child.",
-                "Screen time, bedtime, websites",
-            ),
-            Tool::Rollback => (
-                "Go back",
-                "Something wrong since the last update? Go back to the previous version. Your files and settings stay as they are.",
-                "To the previous version",
-            ),
-            Tool::Repair => (
-                "Repair",
-                "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your COSMIC settings.",
-                "Apps, look, settings",
-            ),
-            Tool::Help => (
-                "Get help",
-                "Find answers, ask a question, or tell us what goes wrong.",
-                "Guide, questions, report a problem",
-            ),
-            Tool::Advanced => (
-                "For experienced users",
-                "Useful when you know what you are doing. Each one is also a ujust command.",
-                "Channel, versions, firmware, virtual machines",
-            ),
-        }
-    }
-
-    pub fn title(self) -> &'static str {
-        self.texts().0
-    }
-
-    /// Its symbol, on its tile and at the top of its page
-    pub fn icon(self) -> &'static str {
-        match self {
-            Tool::Update => "software-update-available-symbolic",
-            Tool::Apps => "system-software-install-symbolic",
-            Tool::WebApps => "web-browser-symbolic",
-            Tool::Space => "edit-clear-all-symbolic",
-            Tool::Backup => "document-save-symbolic",
-            Tool::Print => "printer-symbolic",
-            // Drawn for Celenn OS (branding/icons/build.py)
-            Tool::Transfer => "celenn-tools-transfer-symbolic",
-            Tool::Inside => "computer-symbolic",
-            Tool::Battery => "battery-symbolic",
-            Tool::Disks => "drive-multidisk-symbolic",
-            Tool::Look => "preferences-appearance-symbolic",
-            Tool::Nvidia => "video-display-symbolic",
-            Tool::Fonts => "font-symbolic",
-            Tool::Parental => "preferences-system-parental-controls-symbolic",
-            Tool::Rollback => "edit-undo-symbolic",
-            Tool::Repair => "emblem-system-symbolic",
-            Tool::Help => "help-browser-symbolic",
-            Tool::Advanced => "preferences-other-symbolic",
-        }
-    }
-
-    /// Its part of the documentation on the site (the "?" button)
-    pub fn docs(self) -> &'static str {
-        match self {
-            Tool::Update => "docs/#updates",
-            Tool::Rollback => "docs/troubleshooting/#bad-update",
-            Tool::Apps | Tool::WebApps | Tool::Fonts => "docs/#apps",
-            Tool::Space => "docs/#tools",
-            Tool::Repair => "docs/troubleshooting/#settings",
-            Tool::Backup | Tool::Transfer => "docs/#data",
-            Tool::Inside => "docs/#computer-name",
-            Tool::Print | Tool::Battery | Tool::Disks | Tool::Nvidia => "docs/#hardware",
-            Tool::Look => "docs/#look",
-            Tool::Parental => "docs/#parental",
-            Tool::Help => "docs/#help",
-            Tool::Advanced => "docs/#ujust",
-        }
-    }
-
-    /// The command that does the same, for experienced users
-    pub fn command(self) -> Option<&'static str> {
-        match self {
-            Tool::Space => Some("ujust clean-system"),
-            Tool::Battery => Some("ujust toggle-battery-limit"),
-            Tool::Look => Some("ujust toggle-dark-mode"),
-            // Its name and what it is made of; `hostnamectl hostname NAME`
-            // renames it
-            Tool::Inside => Some("hostnamectl"),
-            Tool::Fonts => Some("ujust install-microsoft-fonts"),
-            Tool::Nvidia => Some("ujust enroll-secure-boot-key"),
-            Tool::Rollback => Some("sudo bootc rollback"),
-            Tool::Repair => Some("ujust reset-cosmic-theme"),
-            Tool::Help => Some("ujust report-bug"),
-            Tool::Advanced => Some("ujust"),
-            _ => None,
-        }
-    }
-}
 
 /// What `celenn-switch-user` says when it cannot lock the screen
 const SWITCH_USER_FAILED: &str = "Could not switch user: the screen could not be locked.";
@@ -479,6 +162,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .concat();
         let mut sorted = texts.clone();
         sorted.extend(apps::texts());
+        sorted.extend(tool_list::texts());
         sorted.sort_unstable();
         sorted.dedup();
         let checked = i18n::check(&i18n::TOOLS, &sorted);
@@ -493,7 +177,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if options.iter().any(|arg| arg == "--switch-user-failed") {
         std::process::exit(switch_user_failed());
     }
-    if let Some(code) = updates_page::command_line(options) {
+    if let Some(code) = updates_status::command_line(options) {
         std::process::exit(code);
     }
     // (web apps made by an older version, without opening their page)
@@ -864,179 +548,6 @@ impl App {
             _ => true,
         }
     }
-
-    /// A tool's rows: the parts of the pages it shows
-    fn tool_view(&self, tool: Tool) -> Element<'_, Message> {
-        let space_s = theme::spacing().space_s;
-        let more = |part| self.more.view(part).map(Message::More);
-        let parts: Vec<Element<'_, Message>> = match tool {
-            Tool::Update => {
-                let mut parts = vec![
-                    self.updates
-                        .view(updates_page::Part::Main)
-                        .map(Message::Updates),
-                ];
-                if self.maintenance.has_firmware() {
-                    parts.push(
-                        self.maintenance
-                            .view(maintenance::Part::Firmware)
-                            .map(Message::Maintenance),
-                    );
-                }
-                parts
-            }
-            Tool::Space => vec![
-                self.maintenance
-                    .view(maintenance::Part::Space)
-                    .map(Message::Maintenance),
-            ],
-            Tool::Backup => vec![self.overview.backup_view().map(Message::Overview)],
-            Tool::Rollback => vec![
-                self.updates
-                    .view(updates_page::Part::Rollback)
-                    .map(Message::Updates),
-            ],
-            Tool::Repair => vec![
-                self.maintenance
-                    .view(maintenance::Part::Repair)
-                    .map(Message::Maintenance),
-                more(more::Part::Repair),
-            ],
-            Tool::Help => vec![self.help.view().map(Message::Help)],
-            Tool::WebApps => vec![self.webapps.view().map(Message::WebApps)],
-            Tool::Advanced => vec![
-                self.updates
-                    .view(updates_page::Part::Advanced)
-                    .map(Message::Updates),
-                more(more::Part::Advanced),
-            ],
-            _ => vec![more(more_part(tool))],
-        };
-        parts
-            .into_iter()
-            .fold(
-                widget::column::with_capacity(3).spacing(space_s),
-                |column, part| column.push(part),
-            )
-            .into()
-    }
-
-    /// A tool's page: its header, its rows, then the way back and its
-    /// command
-    fn tool_page(&self, tool: Tool) -> Element<'_, Message> {
-        let cosmic_theme::Spacing {
-            space_xxs,
-            space_s,
-            space_m,
-            ..
-        } = theme::spacing();
-        let (title, lead, _) = tool.texts();
-        // A child or a standard account: the changes that need root ask for
-        // someone else's password, said once under the purpose of the tools
-        // that have such changes
-        let asks_root = !matches!(
-            tool,
-            Tool::Backup | Tool::Transfer | Tool::Inside | Tool::Look | Tool::Help | Tool::WebApps
-        );
-        let lead = if system::is_admin() || !asks_root {
-            tr(lead).to_owned()
-        } else {
-            format!(
-                "{}\n{}",
-                tr(lead),
-                tr("Some changes ask for the password of a parent or an administrator.")
-            )
-        };
-        let help = widget::tooltip(
-            widget::button::icon(common::symbol_handle("help-browser-symbolic", 0))
-                .name(tr("Help on this tool"))
-                .on_press(Message::Docs(Some(tool))),
-            text::body(tr("Help on this tool")),
-            widget::tooltip::Position::Bottom,
-        );
-        let header = widget::row::with_capacity(3)
-            .spacing(space_s)
-            .align_y(Alignment::Center)
-            .push(common::tool_icon(tool.icon(), 44))
-            .push(
-                widget::column::with_capacity(2)
-                    .spacing(2)
-                    .push(text::title3(tr(title)))
-                    .push(dim_caption(lead).wrapping(Wrapping::Word))
-                    .width(Length::Fill),
-            )
-            .push(help);
-        // (until what it shows is read: its header only)
-        let rows = if self.ready(tool) {
-            self.tool_view(tool)
-        } else {
-            widget::space::vertical().height(Length::Shrink).into()
-        };
-        let body = widget::column::with_capacity(3)
-            .push(header)
-            .push(widget::space::vertical().height(space_m))
-            .push(rows)
-            .push(widget::space::vertical().height(space_m));
-        let mut footer = widget::row::with_capacity(5)
-            .spacing(space_xxs)
-            .align_y(Alignment::Center)
-            .push(
-                widget::button::standard(tr("Toolbox"))
-                    .leading_icon(common::symbol_handle("go-previous-symbolic", 0))
-                    .on_press(Message::Open(None)),
-            )
-            .push(widget::space::horizontal().width(Length::Fill));
-        if let Some(command) = tool.command() {
-            footer = footer
-                .push(dim_caption(tr("In a terminal:")))
-                .push(text::monotext(command).size(13))
-                .push(
-                    widget::button::icon(common::symbol_handle("edit-copy-symbolic", 0))
-                        .name(tr("Copy"))
-                        .tooltip(tr("Copy"))
-                        .on_press(Message::CopyCommand(command)),
-                );
-        }
-        // Web apps: its tiles as wide as the toolbox's
-        let width = if tool == Tool::WebApps { WIDE } else { 640.0 };
-        frame(body.into(), footer.into(), width)
-    }
-}
-
-/// The width of the toolbox (and of the pages with tiles)
-const WIDE: f32 = 880.0;
-
-/// The scroll area of the pages (back to the top when one opens)
-const SCROLL: &str = "page";
-
-/// A page: its content, which scrolls only when the window is made smaller
-/// than its default size, and its footer always at the bottom
-fn frame<'a>(
-    body: Element<'a, Message>,
-    footer: Element<'a, Message>,
-    width: f32,
-) -> Element<'a, Message> {
-    let cosmic_theme::Spacing {
-        space_xxs, space_s, ..
-    } = theme::spacing();
-    let center = |element: Element<'a, Message>| {
-        element
-            .apply(widget::container)
-            .max_width(width)
-            .apply(widget::container)
-            .center_x(Length::Fill)
-    };
-    widget::column::with_capacity(2)
-        .push(
-            center(body)
-                .padding([space_xxs, 0])
-                .apply(widget::scrollable)
-                .id(cosmic::iced::widget::Id::new(SCROLL))
-                .height(Length::Fill),
-        )
-        .push(center(footer).padding([space_s, 0, 0, 0]))
-        .padding([0, 0, space_s, 0])
-        .into()
 }
 
 /// The part of more.rs that is a tool

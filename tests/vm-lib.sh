@@ -722,7 +722,7 @@ desktop_tour() {
     # on the stable channel shows it once the weekly update has downloaded:
     # the website shows this one (06-updates-light shows the test system's
     # own state). The test system has no such update, so the page reads a
-    # made-up rpm-ostree status (CELENN_UPDATES_STATUS_JSON, updates_page.rs):
+    # made-up rpm-ostree status (CELENN_UPDATES_STATUS_JSON, updates_status.rs):
     # this image's version as the update, the stable versions of one and two
     # weeks before as the current and previous ones
     local booted ready=/run/celenn/updates-ready.json

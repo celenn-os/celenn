@@ -177,3 +177,65 @@ fn keys_aligned<'a>(caption: &'a str, align: Alignment) -> Element<'a, Message> 
         .width(Length::Fill)
         .into()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Piece, pieces};
+
+    #[test]
+    fn key_combinations() {
+        use Piece::{Keys, Word};
+        assert_eq!(pieces("Super + A"), vec![Keys(vec!["Super", "A"])]);
+        assert_eq!(
+            pieces("Screen reader: Super + Alt + S"),
+            vec![
+                Word("Screen"),
+                Word("reader:"),
+                Keys(vec!["Super", "Alt", "S"])
+            ]
+        );
+        assert_eq!(
+            pieces("Tiling: Super + Y. The app"),
+            vec![
+                Word("Tiling:"),
+                Keys(vec!["Super", "Y"]),
+                Word("."),
+                Word("The"),
+                Word("app")
+            ]
+        );
+        assert_eq!(
+            pieces("Super + = and Super + -"),
+            vec![
+                Keys(vec!["Super", "="]),
+                Word("and"),
+                Keys(vec!["Super", "-"])
+            ]
+        );
+        assert_eq!(
+            pieces("Super + ← ↑ ↓ →"),
+            vec![Keys(vec!["Super", "←", "↑", "↓", "→"])]
+        );
+        assert_eq!(
+            pieces("Super + 1 … 9"),
+            vec![Keys(vec!["Super", "1", "…", "9"])]
+        );
+        assert_eq!(
+            pieces("Super + Ctrl + flèches"),
+            vec![Keys(vec!["Super", "Ctrl"]), Word("+"), Word("flèches")]
+        );
+        assert_eq!(
+            pieces("Every shortcut: Super + F1."),
+            vec![
+                Word("Every"),
+                Word("shortcut:"),
+                Keys(vec!["Super", "F1"]),
+                Word(".")
+            ]
+        );
+        assert_eq!(
+            pieces("Press Super, type"),
+            vec![Word("Press"), Word("Super,"), Word("type")]
+        );
+    }
+}

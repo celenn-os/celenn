@@ -669,3 +669,15 @@ pub(super) const TEXTS: &[&str] = &[
     "Change them in Settings",
     "Escape closes this window.",
 ];
+
+#[cfg(test)]
+mod tests {
+    /// The live tour's "What you get" cards fill both columns, and no more
+    /// rows than the window holds without scrolling (five)
+    #[test]
+    fn highlights_fill_two_columns() {
+        let cards = super::HIGHLIGHTS.len();
+        assert_eq!(cards % 2, 0, "{cards} cards leave a hole");
+        assert!(cards <= 10, "{cards} cards do not fit without scrolling");
+    }
+}

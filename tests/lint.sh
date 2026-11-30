@@ -1,7 +1,8 @@
 #!/usr/bin/bash
 # Static checks, run on pull requests (.github/workflows/lint.yml) and by
 # `just lint`: shellcheck on every shell script of the repository and the
-# image (warnings and errors only), rustfmt on the Rust programs, the apps'
+# image (warnings and errors only), rustfmt on the Rust programs and the
+# length of their source files (1,000 lines at most), the apps'
 # translatable texts (tests/check-translations.py), the texts added to
 # packaged apps' translations (build_files/app_translations), the developer tools
 # lists (tests/check-dev-tools.py), the COSMIC settings versions
@@ -40,6 +41,19 @@ done
 mapfile -t roots < <(printf '%s\n' "${roots[@]}" | sort -u)
 echo "rustfmt: ${#roots[@]} crate roots"
 rustfmt --edition 2024 --check "${roots[@]}"
+
+# A source file stays short enough to be read in one go: past 1,000 lines, a
+# part of it moves to a file of its own (as tools.rs did with tool_list.rs
+# and tools_view.rs)
+long=0
+while IFS= read -r file; do
+    lines=$(wc -l <"${file}")
+    if ((lines > 1000)); then
+        echo "${file}: ${lines} lines, more than 1000: move a part of it to a file of its own"
+        long=1
+    fi
+done < <(git ls-files 'build_files/*/src/*.rs')
+((long == 0))
 
 # Every tr("...") of the apps is in its program's translation template
 tests/check-translations.py
