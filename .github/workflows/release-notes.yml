@@ -221,15 +221,19 @@ jobs:
           set -euo pipefail
           image="${IMAGE_REGISTRY,,}/${IMAGE_NAME,,}"
           out="${RUNNER_TEMP}/notes"
+          # The version as people read it, with F for Fedora (F45.20261130.1,
+          # as in the image's os-release, build_files/40-image-info.sh); the
+          # README's screenshot addresses keep the number alone
+          shown="${VERSION:+F${VERSION}}"
           if [[ "${GITHUB_EVENT_NAME}" == pull_request ]]; then
-            title="Preview: testing${VERSION:+ (${VERSION})} compared with stable"
+            title="Preview: testing${shown:+ (${shown})} compared with stable"
             ref="${image}:testing"
           else
-            # stable-20261117 -> Celenn OS 44.20261110 (stable 2026-11-17)
+            # stable-20261117 -> Celenn OS F45.20261110 (stable 2026-11-17)
             date="${RELEASE_TAG#stable-}"
             date="${date:0:4}-${date:4:2}-${date:6:2}"
-            if [[ -n "${VERSION}" ]]; then
-              title="Celenn OS ${VERSION} (stable ${date})"
+            if [[ -n "${shown}" ]]; then
+              title="Celenn OS ${shown} (stable ${date})"
             else
               title="Celenn OS stable ${date}"
             fi
@@ -238,7 +242,7 @@ jobs:
           eval "args=($(< "${out}/args"))"
           python3 -I .github/scripts/release-notes.py "${args[@]}" \
             --title "${title}" --image "${ref}" \
-            --versions-block "${out}/versions.md" --version "${VERSION}" \
+            --versions-block "${out}/versions.md" --version "${shown}" \
             > "${out}/notes.md"
           cat "${out}/notes.md" >> "${GITHUB_STEP_SUMMARY}"
           # Check the README block can be replaced, and preview it

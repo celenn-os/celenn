@@ -800,7 +800,7 @@ mod tests {
             .map(|tool| (tool.texts().2, ""))
             .collect();
         captions.extend([
-            ("Up to date, version {}", "45.20261128.1"),
+            ("Up to date, version {}", "F45.20261128.1"),
             ("Ready at the next restart.", ""),
             ("Updates are paused", ""),
             ("One device has an update.", ""),

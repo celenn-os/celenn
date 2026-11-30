@@ -47,6 +47,19 @@ pub struct Deployment {
     staged: bool,
 }
 
+/// A version as Celenn OS shows it: F (Fedora) before the release number,
+/// as os-release's VERSION and the release notes write it
+/// (40-image-info.sh). rpm-ostree and bootc list the image's version label,
+/// the number alone (45.20261130.1, also on the versions installed before
+/// the F): it is shown as F45.20261130.1. Anything else stays as it is.
+pub fn shown_version(version: &str) -> String {
+    if version.starts_with(|c: char| c.is_ascii_digit()) {
+        format!("F{version}")
+    } else {
+        version.to_owned()
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Channel {
     Stable,
@@ -57,6 +70,11 @@ pub enum Channel {
 }
 
 impl Deployment {
+    /// Its version as Celenn OS shows it (F45.20261130.1)
+    pub fn shown_version(&self) -> String {
+        shown_version(&self.version)
+    }
+
     /// The image name with its tag
     pub fn image(&self) -> &str {
         let image = self
@@ -427,6 +445,28 @@ mod tests {
             "current: 45.20261128.1\nchannel: testing\nstaged: 45.20261130\n\
              previous: none\nrollback-queued: no\nheld: none"
         );
+    }
+
+    /// Versions are shown with F for Fedora; the summary (--status, for
+    /// the tests) keeps rpm-ostree's numbers
+    #[test]
+    fn shows_the_versions_with_f_for_fedora() {
+        assert_eq!(shown_version("45.20261130.1"), "F45.20261130.1");
+        assert_eq!(shown_version("45.20261130"), "F45.20261130");
+        assert_eq!(
+            shown_version("45.20261130-dev.abc1234"),
+            "F45.20261130-dev.abc1234"
+        );
+        assert_eq!(shown_version("F45.20261130"), "F45.20261130");
+        assert_eq!(shown_version("?"), "?");
+        assert_eq!(shown_version(""), "");
+        let status = parse_status(
+            &json(&[("45.20261128.1", &format!("{IMAGE}:stable"), true, false)]),
+            None,
+        )
+        .unwrap();
+        assert_eq!(status.booted.shown_version(), "F45.20261128.1");
+        assert!(status.summary().starts_with("current: 45.20261128.1\n"));
     }
 
     #[test]

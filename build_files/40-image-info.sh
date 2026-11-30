@@ -6,6 +6,14 @@ IMAGE_PRETTY_NAME="Celenn OS"
 # One repository for all the images (celenn-nvidia included)
 HOME_URL="https://github.com/${IMAGE_VENDOR}/celenn"
 VERSION="${VERSION:-${FEDORA_MAJOR_VERSION}.$(date +%Y%m%d)}"
+# The version as people read it: F (Fedora) before the release number, as
+# Bluefin names its releases, so that it does not read as a string of
+# digits: F45.20261130.1. The machine identifiers keep the number alone:
+# IMAGE_VERSION (lower case only, as os-release asks), the image tags and
+# its version label (bootc status, rpm-ostree status, the CI's comparisons).
+# Celenn OS Tools (updates_status.rs, shown_version) and the release notes
+# (release-notes.yml) add the same F.
+SHOWN_VERSION="F${VERSION}"
 
 # The image is verified with cosign.pub (see 10-system-files.sh); without it,
 # bootc cannot verify the signature and the image is referenced as "unverified".
@@ -36,7 +44,11 @@ JSON
 
 # Keep ID=fedora (avoids EFI/GRUB path issues); only change the displayed name.
 sed -i "s|^NAME=.*|NAME=\"${IMAGE_PRETTY_NAME}\"|" /usr/lib/os-release
-sed -i "s|^PRETTY_NAME=.*|PRETTY_NAME=\"${IMAGE_PRETTY_NAME} ${VERSION}\"|" /usr/lib/os-release
+# PRETTY_NAME: COSMIC Settings (About), fastfetch, the boot menu's entries;
+# VERSION: the live session's readiness report (tour)
+sed -i "s|^PRETTY_NAME=.*|PRETTY_NAME=\"${IMAGE_PRETTY_NAME} ${SHOWN_VERSION}\"|" /usr/lib/os-release
+sed -i "/^VERSION=/d" /usr/lib/os-release
+echo "VERSION=\"${SHOWN_VERSION}\"" >> /usr/lib/os-release
 # Fedora's base os-release has no VARIANT_ID line to replace: add it. The
 # live ISO's installer finds its Celenn OS profile with it.
 sed -i "/^VARIANT_ID=/d" /usr/lib/os-release
