@@ -12,8 +12,8 @@
 
 use super::{LOCALSEND, Message, Page, State, apply_list, refresh};
 use crate::apps::{CATEGORIES, DEVELOPMENT};
-use crate::common::{spawn, state_icon};
-use crate::failure;
+use crate::common::{open_title, state_icon};
+use crate::failure::{self, Failed};
 use crate::i18n::{fill, tr};
 use crate::transfer::{self, Group, Report, Restore};
 use cosmic::app::Task;
@@ -153,13 +153,23 @@ impl Page {
                     ),
                     Err(error) => {
                         eprintln!("Could not save the settings: {error}");
-                        self.toast("This did not work.")
+                        self.failed = Some(Failed::new(
+                            tr("Save my settings"),
+                            failure::local(&error),
+                            Message::Transfer(TransferMessage::Save),
+                        ));
+                        Task::none()
                     }
                 };
             }
             TransferMessage::ShowFolder => {
                 let folder = transfer::documents_folder();
-                spawn("xdg-open", &[&folder.to_string_lossy()]);
+                return self.launch(
+                    "xdg-open",
+                    &[&folder.to_string_lossy()],
+                    tr("Show"),
+                    Message::Transfer(TransferMessage::ShowFolder),
+                );
             }
             TransferMessage::Open => {
                 use cosmic::dialog::file_chooser;
@@ -310,7 +320,14 @@ impl Page {
                 return refresh();
             }
             TransferMessage::Close => self.restore = None,
-            TransferMessage::OpenLocalSend => spawn("flatpak", &["run", LOCALSEND]),
+            TransferMessage::OpenLocalSend => {
+                return self.launch(
+                    "flatpak",
+                    &["run", LOCALSEND],
+                    open_title("LocalSend"),
+                    Message::Transfer(TransferMessage::OpenLocalSend),
+                );
+            }
         }
         Task::none()
     }

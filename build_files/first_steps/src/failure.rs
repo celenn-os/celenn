@@ -1,12 +1,18 @@
-// When a change made by a button does not work: a card that stays at the
-// top of the page until it is closed (a toast goes away before it is read).
-// It says what did not work and why, in plain words, and what to do:
-// retry, open the network settings, or report the problem. Shared by the
-// welcome tour (its app installs), Celenn OS Tools and Parental controls.
+// When a change made by a button does not work: a card in a dialog over the
+// window, until it is answered (a toast goes away before it is read, and a
+// card in the page would push its rows down). It says what did not work and
+// why, in plain words, and what to do: retry, open the network settings, or
+// report the problem. The same in the welcome tour, Celenn OS Tools and
+// Parental controls: a failure is never silent, and never shown another
+// way. (One screen shows the card as its content: Update, when the system
+// version cannot be read and there is nothing else to show.)
 //
 // The cause is guessed from what the command wrote on its error output
 // (the technical details, shown folded in the card) and from the state of
 // the computer: no network, a full disk, a server that does not answer.
+// A program started from a button (another app, the browser) is watched
+// for a moment: one that is not there, or ends at once with an error, is a
+// failure too.
 //
 // "Report a problem" first says what the report holds, in the card, then
 // runs /usr/libexec/celenn-report-bug (the script of `ujust
@@ -21,6 +27,7 @@ use cosmic::iced::{Alignment, Length};
 use cosmic::widget::{self, text};
 use cosmic::{Apply, Element, theme};
 use std::process::Stdio;
+use std::time::Duration;
 
 const REPORT: &str = "/usr/libexec/celenn-report-bug";
 /// Lines of the error output kept for the details and the report
@@ -42,12 +49,15 @@ pub const TEXTS: &[&str] = &[
     "Close",
 ];
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Cause {
     Offline,
     DiskFull,
     Server,
     Other,
+    /// Known, and told in the page's own words (`known`): a file still open
+    /// on a disk, a site that does not answer
+    Known(String),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -55,6 +65,37 @@ pub struct Failure {
     pub cause: Cause,
     /// The last lines of the error output, and the command's exit status
     pub details: String,
+}
+
+/// What a page hands to its window when a change did not work (the window
+/// shows the card): what it was, why, and the page's message that tries
+/// again
+#[derive(Clone, Debug)]
+pub struct Failed<M> {
+    /// What did not work: the words of its button or of its row, translated
+    pub title: String,
+    pub failure: Failure,
+    pub retry: M,
+}
+
+impl<M> Failed<M> {
+    pub fn new(title: impl Into<String>, failure: Failure, retry: M) -> Self {
+        Failed {
+            title: title.into(),
+            failure,
+            retry,
+        }
+    }
+
+    /// The same for the window, whose message carries the page's
+    #[allow(dead_code)] // (Tools only: its pages)
+    pub fn map<N>(self, wrap: impl FnOnce(M) -> N) -> Failed<N> {
+        Failed {
+            title: self.title,
+            failure: self.failure,
+            retry: wrap(self.retry),
+        }
+    }
 }
 
 /// What a command gave: done, cancelled (the password prompt dismissed, or
@@ -124,15 +165,147 @@ pub async fn run(program: &str, args: Vec<String>, input: Option<String>) -> Out
     }
 }
 
+/// How long a program that was started is watched: one that is not
+/// installed, or that cannot open its window, ends with an error well before
+const LAUNCH_WATCH: Duration = Duration::from_secs(2);
+
+/// Starts a program that keeps running (another app, the browser) and tells
+/// only when that did not work: the program could not be started, or it
+/// ended with an error right away (an app that is not installed, no
+/// browser). None when it runs, or ended well.
+pub async fn started(program: &str, args: Vec<String>) -> Option<Failure> {
+    started_within(program, args, LAUNCH_WATCH).await
+}
+
+async fn started_within(program: &str, args: Vec<String>, watch: Duration) -> Option<Failure> {
+    // What it says on its error output goes to a file, not to a pipe: the
+    // program outlives this window, and a pipe that nobody reads any more
+    // would stop it at its next message
+    let log = launch_log();
+    let mut command = tokio::process::Command::new(program);
+    command.args(&args).stdin(Stdio::null());
+    if let Some(file) = log.as_ref().and_then(|(_, file)| file.try_clone().ok()) {
+        command.stderr(file);
+    }
+    let said = |log: Option<(std::path::PathBuf, std::fs::File)>| {
+        let (path, _) = log?;
+        let said = std::fs::read_to_string(&path).ok();
+        // (the program keeps the file it writes to; its name goes)
+        let _ = std::fs::remove_file(&path);
+        said
+    };
+    let mut child = match command.spawn() {
+        Ok(child) => child,
+        Err(error) => {
+            said(log);
+            eprintln!("Could not start {program}: {error}");
+            return Some(local(&format!("{program}: {error}")));
+        }
+    };
+    let ended = tokio::time::timeout(watch, child.wait()).await;
+    let said = said(log).unwrap_or_default();
+    match ended {
+        // Still running: it works. Waited for aside, so that it does not
+        // stay in the process list as a zombie once it ends
+        Err(_) => {
+            tokio::spawn(async move {
+                let _ = child.wait().await;
+            });
+            None
+        }
+        Ok(Ok(status)) if status.success() => None,
+        Ok(Ok(status)) => {
+            eprintln!("{program} {args:?}: {status}\n{said}");
+            Some(local(&format!("{said}\n{program}: {status}")))
+        }
+        Ok(Err(error)) => {
+            eprintln!("{program}: {error}");
+            Some(local(&format!("{program}: {error}")))
+        }
+    }
+}
+
+/// A file of its own for what a started program says (the cache folder: a
+/// talkative program must not fill the memory that holds /tmp)
+fn launch_log() -> Option<(std::path::PathBuf, std::fs::File)> {
+    static NEXT: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    let dir = std::env::var_os("XDG_CACHE_HOME")
+        .map(std::path::PathBuf::from)
+        .filter(|path| path.is_absolute())
+        .or_else(|| Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join(".cache")))?
+        .join("celenn");
+    std::fs::create_dir_all(&dir).ok()?;
+    let path = dir.join(format!(
+        "started-{}-{}.log",
+        std::process::id(),
+        NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+    ));
+    let file = std::fs::File::create(&path).ok()?;
+    Some((path, file))
+}
+
+/// Starts a program from a button (`started`), in the background. The page
+/// hears back only when it did not work, with what its card needs (`title`:
+/// the button's words; `retry`: the button's message) in its message
+/// `failed`: each message draws the whole window again, so nothing is sent
+/// for a program that started.
+pub fn launch<M: Send + 'static>(
+    program: &str,
+    args: &[&str],
+    title: impl Into<String>,
+    retry: M,
+    failed: fn(Box<Failed<M>>) -> M,
+) -> cosmic::app::Task<M> {
+    let program = program.to_owned();
+    let args: Vec<String> = args.iter().map(|arg| (*arg).to_owned()).collect();
+    let title = title.into();
+    cosmic::iced::Task::future(async move {
+        let failure = started(&program, args).await?;
+        let failed = failed(Box::new(Failed::new(title, failure, retry)));
+        Some(cosmic::Action::App(failed))
+    })
+    .and_then(cosmic::iced::Task::done)
+}
+
 /// The last lines of an error output, and why it most likely failed
 pub fn failure(error: &str) -> Failure {
+    let cause = cause(error, crate::network::online(), free_space());
+    Failure {
+        cause,
+        details: details(error),
+    }
+}
+
+/// The same for what needs no network (a setting written, a program
+/// started, the system asked something): never blamed on the connection
+pub fn local(error: &str) -> Failure {
+    let cause = cause(error, None, free_space());
+    Failure {
+        cause: if cause == Cause::DiskFull {
+            cause
+        } else {
+            Cause::Other
+        },
+        details: details(error),
+    }
+}
+
+/// A failure whose reason is known and told as it is (translated, in
+/// sentences): not a bug to report
+#[allow(dead_code)] // (Tools only)
+pub fn known(reason: String) -> Failure {
+    Failure {
+        cause: Cause::Known(reason),
+        details: String::new(),
+    }
+}
+
+fn details(error: &str) -> String {
     let lines: Vec<&str> = error
         .lines()
         .filter(|line| !line.trim().is_empty())
         .collect();
-    let details = lines[lines.len().saturating_sub(DETAIL_LINES)..].join("\n");
-    let cause = cause(error, crate::network::online(), free_space());
-    Failure { cause, details }
+    lines[lines.len().saturating_sub(DETAIL_LINES)..].join("\n")
 }
 
 fn cause(error: &str, online: Option<bool>, free: Option<u64>) -> Cause {
@@ -200,7 +373,7 @@ pub enum CardMessage {
     Close,
 }
 
-/// A failure shown on a page, and what the person opened in its card
+/// A failure shown to the person, and what they opened in its card
 #[derive(Clone, Debug)]
 pub struct Card<J> {
     /// What did not work: the button's row title, translated
@@ -210,6 +383,12 @@ pub struct Card<J> {
     pub job: J,
     reporting: bool,
     details: bool,
+}
+
+impl<M: Clone> From<Failed<M>> for Card<M> {
+    fn from(failed: Failed<M>) -> Self {
+        Card::new(&failed.title, failed.failure, failed.retry)
+    }
 }
 
 /// What the page does after a message of the card
@@ -249,7 +428,8 @@ impl<J: Clone> Card<J> {
 
     /// What went wrong and what to do, in words
     fn reason(&self) -> String {
-        match self.failure.cause {
+        match &self.failure.cause {
+            Cause::Known(reason) => reason.clone(),
             Cause::Offline => tr(
                 "No internet connection. Connect to a network, then try again. Nothing was changed.",
             )
@@ -263,11 +443,9 @@ impl<J: Clone> Card<J> {
         }
     }
 
-    /// The same as a dialog over the window, for pages that have no room
-    /// for the card (the tour): the reason, Try again and Close, the
-    /// network settings or the report as a third button, and the
-    /// technical details under a link
-    #[allow(dead_code)] // (used by the tour only)
+    /// The card, as a dialog over the window: the reason, Try again and
+    /// Close, the network settings or the report as a third button, and
+    /// the technical details under a link
     pub fn dialog<'a, M: Clone + 'static>(
         &'a self,
         map: impl Fn(CardMessage) -> M + 'a,
@@ -301,14 +479,14 @@ impl<J: Clone> Card<J> {
                         .on_press(map(CardMessage::Network)),
                 );
             }
-            // A full disk is not a bug
+            // A full disk, or a reason that is known, is not a bug
             Cause::Other | Cause::Server => {
                 dialog = dialog.tertiary_action(
                     widget::button::text(tr("Report the problem"))
                         .on_press(map(CardMessage::Report)),
                 );
             }
-            Cause::DiskFull => {}
+            Cause::DiskFull | Cause::Known(_) => {}
         }
         if !self.failure.details.is_empty() {
             let mut details = widget::column::with_capacity(2)
@@ -334,16 +512,17 @@ impl<J: Clone> Card<J> {
         dialog.into()
     }
 
-    #[allow(dead_code)] // (the tour shows the dialog instead)
+    /// The card in a page, as its content (nothing else to show: Update,
+    /// when the system version cannot be read), so without Close: the
+    /// icon, then the title with the technical details at its end, the
+    /// reason and the buttons
+    #[allow(dead_code)] // (Tools only)
     pub fn view<'a, M: Clone + 'static>(
         &'a self,
         map: impl Fn(CardMessage) -> M + 'a,
     ) -> Element<'a, M> {
         let space = theme::spacing();
         let reason = self.reason();
-        // As short as it can be, so that the pages still fit without
-        // scrolling: the icon, then the title with the technical details
-        // and Close at its end, the reason and the buttons
         let icon = crate::style::symbol("dialog-warning-symbolic", 24)
             .apply(widget::container)
             .class(theme::Container::custom(|theme| {
@@ -369,7 +548,7 @@ impl<J: Clone> Card<J> {
                     .on_press(map(CardMessage::Report)),
             );
         }
-        let mut title = widget::row::with_capacity(3)
+        let mut title = widget::row::with_capacity(2)
             .spacing(space.space_xs)
             .align_y(Alignment::Center)
             .push(
@@ -391,13 +570,6 @@ impl<J: Clone> Card<J> {
                     .on_press(map(CardMessage::Details)),
             );
         }
-        title = title.push(
-            // (the tooltip is not read by screen readers: the name is)
-            widget::button::icon(crate::style::symbol_handle("window-close-symbolic", 0))
-                .name(tr("Close"))
-                .tooltip(tr("Close"))
-                .on_press(map(CardMessage::Close)),
-        );
         let mut column = widget::column::with_capacity(5)
             .spacing(space.space_xxs)
             .width(Length::Fill)
@@ -506,6 +678,93 @@ mod tests {
         ));
         assert!(!cancelled(Some(1), refused));
         assert!(!cancelled(None, ""));
+    }
+
+    fn wait<T>(future: impl std::future::Future<Output = T>) -> T {
+        tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap()
+            .block_on(future)
+    }
+
+    /// A program started from a button: nothing to say when it runs or
+    /// ended well, a failure with what it said when it is not there or
+    /// ended with an error right away
+    #[test]
+    fn started_programs() {
+        let short = Duration::from_millis(200);
+        let args = |args: &[&str]| args.iter().map(|arg| (*arg).to_owned()).collect();
+        wait(async {
+            assert_eq!(started_within("true", Vec::new(), short).await, None);
+            // Still running after the watch: it works
+            assert_eq!(started_within("sleep", args(&["2"]), short).await, None);
+            let missing = started_within("/usr/bin/celenn-not-there", Vec::new(), short)
+                .await
+                .expect("a program that is not there is a failure");
+            assert!(missing.details.contains("/usr/bin/celenn-not-there"));
+            let failed =
+                started_within("sh", args(&["-c", "echo not installed >&2; exit 3"]), short)
+                    .await
+                    .expect("a program that ends with an error is a failure");
+            assert!(
+                failed.details.contains("not installed"),
+                "{}",
+                failed.details
+            );
+            assert!(
+                failed.details.contains("exit status: 3"),
+                "{}",
+                failed.details
+            );
+        });
+    }
+
+    /// What needs no network is never blamed on the connection or on a
+    /// server, whatever the error says
+    #[test]
+    fn local_failures_never_blame_the_network() {
+        for error in [
+            "Could not resolve host",
+            "connection timed out",
+            "503 Service Unavailable",
+            "Permission denied (os error 13)",
+        ] {
+            let failure = local(error);
+            assert!(
+                matches!(failure.cause, Cause::Other | Cause::DiskFull),
+                "{error}: {:?}",
+                failure.cause
+            );
+            assert_eq!(failure.details, error);
+        }
+        assert_eq!(local("No space left on device").cause, Cause::DiskFull);
+    }
+
+    /// A reason that is known is told as it is, with nothing to unfold
+    #[test]
+    fn known_reasons_are_told_as_they_are() {
+        let failure = known("A file is still open on this disk.".to_owned());
+        assert_eq!(failure.details, "");
+        let card = Card::new("Other disks", failure, ());
+        assert_eq!(card.reason(), "A file is still open on this disk.");
+    }
+
+    /// What a page hands to its window becomes the card, with the message
+    /// that tries again as the window sees it
+    #[test]
+    fn a_card_tries_the_same_thing_again() {
+        let failed = Failed::new("Clean up", local("exit status: 1"), 7).map(|job| job + 1);
+        let mut card = Card::from(failed);
+        assert!(matches!(
+            card.update(CardMessage::Details),
+            CardAction::None
+        ));
+        assert!(matches!(
+            card.update(CardMessage::Retry),
+            CardAction::Retry(8)
+        ));
+        assert!(matches!(card.update(CardMessage::Close), CardAction::Close));
     }
 
     #[test]

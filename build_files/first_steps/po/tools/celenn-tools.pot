@@ -88,7 +88,7 @@ msgstr ""
 msgid "GB"
 msgstr ""
 
-msgid "The system version could not be read: is this computer installed with Celenn OS?"
+msgid "Read the system version"
 msgstr ""
 
 msgid "Apps from COSMIC Store update by themselves too."
@@ -115,7 +115,7 @@ msgstr ""
 msgid "Use this one"
 msgstr ""
 
-msgid "No older version found. Are you online?"
+msgid "No older version found."
 msgstr ""
 
 msgid "{y}-{m}-{d}"
@@ -382,7 +382,10 @@ msgstr ""
 msgid "Off: they hide when a window covers them."
 msgstr ""
 
-msgid "This did not work."
+msgid "Open {}"
+msgstr ""
+
+msgid "Document Scanner"
 msgstr ""
 
 msgid "Layout"
@@ -849,6 +852,9 @@ msgstr ""
 msgid "Other disks"
 msgstr ""
 
+msgid "Open {} at startup"
+msgstr ""
+
 msgid "No other disk in this computer."
 msgstr ""
 
@@ -1189,7 +1195,10 @@ msgstr ""
 msgid "Posters and cards"
 msgstr ""
 
-msgid "Remove {}? You will have to sign in again if you add it back."
+msgid "Remove {}?"
+msgstr ""
+
+msgid "You will have to sign in again if you add it back."
 msgstr ""
 
 msgid "They open with Firefox: the protection against ads and tracking, and the parental controls, apply to them too. Sign in once in each one."
@@ -1220,7 +1229,10 @@ msgstr ""
 msgid "Photos and stories"
 msgstr ""
 
-msgid "{} could not be added. Is this computer connected to the internet?"
+msgid "Add {}"
+msgstr ""
+
+msgid "{} does not answer. Check its address, then try again."
 msgstr ""
 
 msgid "{} is in your apps."

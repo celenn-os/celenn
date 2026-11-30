@@ -158,8 +158,8 @@ msgstr "So geht’s"
 msgid "Copy the report"
 msgstr "Bericht kopieren"
 
-msgid "Copied"
-msgstr "Kopiert"
+msgid "Copied."
+msgstr "Kopiert."
 
 msgid "A printer or a game controller: plug it in to check it."
 msgstr "Ein Drucker oder ein Gamecontroller: Schließen Sie ihn zum Prüfen an."
@@ -304,9 +304,6 @@ msgstr "Leiste und Dock"
 
 msgid "Bar at the bottom"
 msgstr "Leiste unten"
-
-msgid "This did not work."
-msgstr "Das hat nicht funktioniert."
 
 msgid "Development"
 msgstr "Entwicklung"

@@ -44,6 +44,9 @@ use cosmic::{Application, ApplicationExt, Apply, Element, cosmic_theme, executor
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+// What did not work shows as in Celenn OS Tools and the tour; this app starts
+// no other program and writes no setting of the session, so not all of it
+#[allow(dead_code)]
 mod failure;
 mod i18n;
 mod network;
@@ -1038,20 +1041,19 @@ impl Application for App {
             (Mode::Parent(_), Page::Apps(user)) => self.apps_page(user),
             (Mode::Parent(_), Page::Add) => self.add(),
         };
-        let page = match &self.card {
-            None => page,
-            Some(card) => widget::column::with_capacity(2)
-                .push(
-                    widget::container(card.view(Message::Card))
-                        .max_width(640)
-                        .padding(theme::spacing().space_s)
-                        .apply(widget::container)
-                        .center_x(Length::Fill),
-                )
-                .push(page)
-                .into(),
-        };
         widget::toaster(&self.toasts, page)
+    }
+
+    /// A change that did not work: a dialog over the page (a card in the
+    /// page would push its rows down), as in Celenn OS Tools and the tour
+    fn dialog(&self) -> Option<Element<'_, Message>> {
+        self.card.as_ref().map(|card| card.dialog(Message::Card))
+    }
+
+    /// Escape closes that dialog
+    fn on_escape(&mut self) -> Task<Message> {
+        self.card = None;
+        Task::none()
     }
 }
 #[cfg(test)]

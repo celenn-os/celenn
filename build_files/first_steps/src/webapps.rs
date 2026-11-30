@@ -10,8 +10,12 @@
 // parental controls (the DNS filter, Firefox allowed or not for a child).
 // People sign in once in each web app: each has its own cookies.
 // "Also add to the dock" (off by default) pins it to the dock's favorites.
+// A web app that could not be made is handed to the window with why (the
+// site does not answer, no network, a full disk), for its card (tools.rs);
+// removing one asks first, in a dialog over the window.
 
 use crate::common::{ToastAsk, dim_caption, label, row_title, toast, tool_icon};
+use crate::failure::{self, Failed, Failure};
 use crate::i18n::{fill, tr};
 use crate::webapp_folder::{restart_app_library, update_folder};
 use crate::webapp_icons::{
@@ -88,10 +92,13 @@ pub const TEXTS: &[&str] = &[
     "They open with Firefox: the protection against ads and tracking, and the parental controls, apply to them too. Sign in once in each one.",
     "{} is in your apps.",
     "Open",
-    "Remove {}? You will have to sign in again if you add it back.",
+    "Remove {}?",
+    "You will have to sign in again if you add it back.",
+    "Cancel",
     "{} was removed.",
     "This address does not look right. Type it as in the address bar, for example laposte.fr.",
-    "{} could not be added. Is this computer connected to the internet?",
+    "Add {}",
+    "{} does not answer. Check its address, then try again.",
     "Firefox is missing. Put it back in Repair.",
 ];
 
@@ -102,13 +109,21 @@ pub enum Message {
     Address(String),
     AddAddress,
     Dock(bool),
-    Added(Result<WebApp, String>),
+    /// Make a web app: the name of a site of the grid (None: found on the
+    /// site), and its address
+    Add(Option<&'static str>, String),
+    /// Made, or why not: the same name and address, then the outcome
+    Added(Option<&'static str>, String, Result<WebApp, Failure>),
     /// Ask before removing (its id)
     AskRemove(String),
+    /// Not after all
+    Keep,
     Remove(String),
     /// Removed in the background (its name)
     Removed(Option<String>),
     Launch(String),
+    /// It did not open
+    Failed(Box<Failed<Message>>),
     Toast(ToastAsk<Message>),
     /// The web apps read again when the tool was opened, and whether some
     /// popular sites' icons are still to fetch (sent only when one or the
@@ -128,6 +143,10 @@ pub struct Page {
     site_icons: Vec<Option<PathBuf>>,
     /// Their icons being fetched
     caching: usize,
+    /// The web app (its id) whose removal waits for an answer
+    asking: Option<String>,
+    /// What did not work, until the window takes it for its dialog
+    failed: Option<Failed<Message>>,
 }
 
 impl Page {
@@ -139,7 +158,14 @@ impl Page {
             adding: Vec::new(),
             site_icons: site_icons(),
             caching: 0,
+            asking: None,
+            failed: None,
         }
+    }
+
+    /// What did not work, for the window's dialog (tools.rs)
+    pub fn take_failed(&mut self) -> Option<Failed<Message>> {
+        self.failed.take()
     }
 
     /// The tool was opened: its web apps read again, and the popular sites'
@@ -212,13 +238,14 @@ impl Page {
         }
         self.adding.push(url.clone());
         let dock = self.dock;
+        let address = url.clone();
         Task::perform(
             async move {
                 tokio::task::spawn_blocking(move || create(name, &url, dock))
                     .await
-                    .unwrap_or_else(|error| Err(error.to_string()))
+                    .unwrap_or_else(|error| Err(failure::local(&error.to_string())))
             },
-            |result| cosmic::Action::App(Message::Added(result)),
+            move |result| cosmic::Action::App(Message::Added(name, address.clone(), result)),
         )
     }
 
@@ -253,47 +280,42 @@ impl Page {
                 self.dock = on;
                 Task::none()
             }
-            Message::Added(result) => {
+            Message::Add(name, url) => self.add(name, url),
+            Message::Added(name, url, result) => {
                 self.apps = installed();
+                self.adding.retain(|adding| *adding != url);
                 match result {
-                    Ok(app) => {
-                        self.adding.retain(|url| *url != app.url);
-                        toast(
-                            fill(tr("{} is in your apps."), &app.name),
-                            Some((tr("Open").to_owned(), Message::Launch(app.id.clone()))),
-                            Message::Toast,
-                        )
-                    }
-                    Err(url) => {
-                        self.adding.retain(|adding| *adding != url);
-                        let host = host(&url).unwrap_or(&url).to_owned();
-                        toast(
-                            fill(
-                                tr("{} could not be added. Is this computer connected to the internet?"),
-                                &host,
-                            ),
-                            None,
-                            Message::Toast,
-                        )
+                    Ok(app) => toast(
+                        fill(tr("{} is in your apps."), &app.name),
+                        Some((tr("Open").to_owned(), Message::Launch(app.id.clone()))),
+                        Message::Toast,
+                    ),
+                    // The card, with why, and the same site to try again
+                    Err(failure) => {
+                        let site = name.unwrap_or_else(|| host(&url).unwrap_or(&url));
+                        self.failed = Some(Failed::new(
+                            fill(tr("Add {}"), site),
+                            failure,
+                            Message::Add(name, url.clone()),
+                        ));
+                        Task::none()
                     }
                 }
             }
             Message::AskRemove(id) => {
-                let Some(app) = self.apps.iter().find(|app| app.id == id) else {
-                    return Task::none();
-                };
-                toast(
-                    fill(
-                        tr("Remove {}? You will have to sign in again if you add it back."),
-                        &app.name,
-                    ),
-                    Some((tr("Remove").to_owned(), Message::Remove(id))),
-                    Message::Toast,
-                )
+                if self.apps.iter().any(|app| app.id == id) {
+                    self.asking = Some(id);
+                }
+                Task::none()
+            }
+            Message::Keep => {
+                self.asking = None;
+                Task::none()
             }
             // (its Firefox profile can hold thousands of files: removed in
             // the background)
             Message::Remove(id) => {
+                self.asking = None;
                 let name = self
                     .apps
                     .iter()
@@ -324,7 +346,21 @@ impl Page {
             }
             Message::Launch(id) => {
                 let file = launcher(&id);
-                crate::common::spawn("gio", &["launch", &file.to_string_lossy()]);
+                let name = self
+                    .apps
+                    .iter()
+                    .find(|app| app.id == id)
+                    .map_or_else(|| id.clone(), |app| app.name.clone());
+                failure::launch(
+                    "gio",
+                    &["launch", &file.to_string_lossy()],
+                    crate::common::open_title(&name),
+                    Message::Launch(id),
+                    Message::Failed,
+                )
+            }
+            Message::Failed(failed) => {
+                self.failed = Some(*failed);
                 Task::none()
             }
             Message::IconCached(index) => {
@@ -339,6 +375,23 @@ impl Page {
             // (tools.rs shows it)
             Message::Toast(_) => Task::none(),
         }
+    }
+
+    /// Removing a web app loses its sign-ins: asked first, in a dialog over
+    /// the window (a question in the page would push its tiles down)
+    pub fn dialog(&self) -> Option<Element<'_, Message>> {
+        let id = self.asking.as_ref()?;
+        let app = self.apps.iter().find(|app| app.id == *id)?;
+        Some(
+            widget::dialog()
+                .title(fill(tr("Remove {}?"), &app.name))
+                .body(tr("You will have to sign in again if you add it back."))
+                .primary_action(
+                    widget::button::destructive(tr("Remove")).on_press(Message::Remove(id.clone())),
+                )
+                .secondary_action(widget::button::standard(tr("Cancel")).on_press(Message::Keep))
+                .into(),
+        )
     }
 
     pub fn view(&self) -> Element<'_, Message> {
@@ -503,15 +556,34 @@ fn tile<'a>(
         .into()
 }
 
+/// Why a site of an address typed by the person gave no page: no network
+/// (`online`: false when the computer is known to be offline), else the
+/// address, most likely mistyped
+fn no_answer(url: &str, online: Option<bool>) -> Failure {
+    if online == Some(false) {
+        return Failure {
+            cause: failure::Cause::Offline,
+            details: format!("{url}: no answer"),
+        };
+    }
+    failure::known(fill(
+        tr("{} does not answer. Check its address, then try again."),
+        host(url).unwrap_or(url),
+    ))
+}
+
 /// Makes a web app: its icon, its profile, its launcher; maybe pins it to
-/// the dock. The error is its address.
-fn create(name: Option<&str>, url: &str, dock: bool) -> Result<WebApp, String> {
-    let fail = |_| url.to_owned();
-    let id = app_id(url).ok_or_else(|| url.to_owned())?;
+/// the dock. The error is why it could not be made, for the card.
+fn create(name: Option<&str>, url: &str, dock: bool) -> Result<WebApp, Failure> {
+    // (a file that could not be written: which one, and why)
+    fn fail(path: &std::path::Path) -> impl Fn(std::io::Error) -> Failure + '_ {
+        move |error| failure::local(&format!("{}: {error}", path.display()))
+    }
+    let id = app_id(url).ok_or_else(|| no_answer(url, Some(true)))?;
     let page = fetch(url);
     // A site we do not know must answer (a typing mistake otherwise)
     if name.is_none() && page.is_none() {
-        return Err(url.to_owned());
+        return Err(no_answer(url, crate::network::online()));
     }
     let name = match name {
         Some(name) => name.to_owned(),
@@ -523,6 +595,7 @@ fn create(name: Option<&str>, url: &str, dock: bool) -> Result<WebApp, String> {
     let base = page
         .as_ref()
         .map_or_else(|| url.to_owned(), |(_, final_url)| final_url.clone());
+    let launcher_file = launcher(&id);
     install_icon(
         &id,
         &name,
@@ -530,14 +603,14 @@ fn create(name: Option<&str>, url: &str, dock: bool) -> Result<WebApp, String> {
         page.as_ref().map(|(html, _)| html.as_str()),
         &base,
     )
-    .map_err(fail)?;
+    .map_err(|error| failure::local(&format!("{id} (icon): {error}")))?;
     let profile = profile(&id);
-    write_profile(&profile).map_err(fail)?;
-    let launcher_file = launcher(&id);
+    write_profile(&profile).map_err(fail(&profile))?;
     if let Some(dir) = launcher_file.parent() {
-        std::fs::create_dir_all(dir).map_err(fail)?;
+        std::fs::create_dir_all(dir).map_err(fail(dir))?;
     }
-    std::fs::write(&launcher_file, desktop_entry(&id, &name, url, &profile)).map_err(fail)?;
+    std::fs::write(&launcher_file, desktop_entry(&id, &name, url, &profile))
+        .map_err(fail(&launcher_file))?;
     if dock {
         pin(&id, true);
     }
@@ -618,5 +691,29 @@ pub fn update_older() {
     }
     if update_folder() || restart {
         restart_app_library();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use failure::Cause;
+
+    /// A site that gives no page: the connection when the computer is
+    /// offline, else its address, in words (not "something unexpected", and
+    /// nothing to report)
+    #[test]
+    fn says_why_a_site_did_not_answer() {
+        let url = "https://exampel.org/mail";
+        assert_eq!(no_answer(url, Some(false)).cause, Cause::Offline);
+        for online in [Some(true), None] {
+            let failure = no_answer(url, online);
+            let said = fill(
+                tr("{} does not answer. Check its address, then try again."),
+                "exampel.org",
+            );
+            assert_eq!(failure.cause, Cause::Known(said));
+            assert_eq!(failure.details, "");
+        }
     }
 }

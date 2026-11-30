@@ -37,7 +37,7 @@
 // The look is the tours' (main.rs): same banner, title, rows and buttons.
 
 use crate::common::{ToastAsk, fill, row_title, state_icon, two_lines};
-use crate::failure::{self, Card, CardAction, CardMessage, Outcome};
+use crate::failure::{self, Card, CardAction, CardMessage, Failed, Outcome};
 use crate::i18n::tr;
 use crate::update_progress::{self, Progress};
 use cosmic::app::Task;
@@ -77,7 +77,7 @@ pub const TEXTS: &[&str] = &[
     "Off (recommended): one tested update a week.\nOn: an update every day, sooner but less tested.",
     "You follow the dev channel, chosen in a terminal. Turn this off to go back to one tested update a week.",
     "Downloading the new version… This can take a few minutes.",
-    "The system version could not be read: is this computer installed with Celenn OS?",
+    "Read the system version",
     "Apps from COSMIC Store update by themselves too.",
     "What's new",
     "An older version",
@@ -86,7 +86,7 @@ pub const TEXTS: &[&str] = &[
     "Hide",
     "Stable version of {}",
     "Use this one",
-    "No older version found. Are you online?",
+    "No older version found.",
     "{y}-{m}-{d}",
     "Updates are paused",
     "This system stays on this version. Resume them to get one tested update a week again.",
@@ -111,7 +111,7 @@ pub fn command_line(args: &[String]) -> Option<i32> {
         }
     };
     if older {
-        for tag in stable_tags(status.booted.image()) {
+        for tag in stable_tags(status.booted.image()).unwrap_or_default() {
             println!("{tag}");
         }
     } else {
@@ -342,16 +342,19 @@ pub enum Message {
     Early(bool),
     /// Show or hide the list of older stable versions
     ShowOlder,
-    Older(Vec<String>),
+    /// The list, or why the registry did not give it
+    Older(Result<Vec<String>, String>),
     /// Stay on an older stable version (its tag)
     Pin(String),
     /// End of a background command: what it was, and whether it worked
     /// (None: the password prompt was cancelled)
     Done(Job, Outcome),
-    /// The error card of the last change that did not work
-    Card(CardMessage),
+    /// The card shown in place of a version that cannot be read
+    StatusCard(CardMessage),
     Restart,
     OpenReleases,
+    /// A program a button starts did not start
+    Failed(Box<Failed<Message>>),
     /// A toast for the window to show (tools.rs)
     Toast(ToastAsk<Message>),
     /// The download progress changed (None: no download, or it ended)
@@ -374,8 +377,12 @@ pub struct Page {
     /// Download of a new version under way, by this page or by the
     /// automatic updates
     progress: Option<Progress>,
-    /// The last change that did not work, until closed or tried again
-    card: Option<Card<Job>>,
+    /// What did not work, until the window takes it for its dialog
+    /// (tools.rs)
+    failed: Option<Failed<Message>>,
+    /// The version cannot be read: the card that says so, in place of the
+    /// rows (its "Try again" reads it again)
+    status_card: Option<Card<()>>,
 }
 
 /// The parts of the page, each in its own tool (tools.rs): the version and
@@ -466,9 +473,27 @@ impl Page {
 
 impl Page {
     fn start(&mut self, job: Job) -> Task<Message> {
-        self.card = None;
         self.busy = Some(job.busy());
         background(job)
+    }
+
+    /// The status just read. One that cannot be read shows as a card, kept
+    /// while the error stays the same (the person may have opened its
+    /// technical details).
+    fn set_status(&mut self, status: Result<Status, String>) {
+        let same = matches!((&self.status, &status), (Some(Err(old)), Err(new)) if old == new);
+        if !same {
+            self.status_card = status
+                .as_ref()
+                .err()
+                .map(|error| Card::new(tr("Read the system version"), failure::local(error), ()));
+        }
+        self.status = Some(status);
+    }
+
+    /// What did not work, for the window's dialog (tools.rs)
+    pub fn take_failed(&mut self) -> Option<Failed<Message>> {
+        self.failed.take()
     }
 
     pub fn new() -> (Self, Task<Message>) {
@@ -478,14 +503,15 @@ impl Page {
             busy: None,
             older: None,
             progress: update_progress::read(),
-            card: None,
+            failed: None,
+            status_card: None,
         };
         (page, refresh())
     }
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::Status(status) => self.status = Some(status),
+            Message::Status(status) => self.set_status(status),
             Message::CheckNow => return self.start(Job::Check),
             Message::Rollback => return self.start(Job::Rollback),
             Message::Early(early) => return self.start(Job::Early(early)),
@@ -501,15 +527,23 @@ impl Page {
                         async move {
                             tokio::task::spawn_blocking(move || stable_tags(&image))
                                 .await
-                                .unwrap_or_default()
+                                .unwrap_or_else(|error| Err(error.to_string()))
                         },
                         |tags| cosmic::Action::App(Message::Older(tags)),
                     );
                 }
             }
-            Message::Older(tags) => {
+            // The registry did not answer: the card, with why
+            Message::Older(Err(error)) => {
+                self.failed = Some(Failed::new(
+                    tr("An older version"),
+                    failure::failure(&error),
+                    Message::ShowOlder,
+                ));
+            }
+            Message::Older(Ok(tags)) => {
                 if tags.is_empty() {
-                    return self.toast("No older version found. Are you online?");
+                    return self.toast("No older version found.");
                 }
                 self.older = Some(tags);
             }
@@ -528,7 +562,7 @@ impl Page {
                     (_, None) => self.busy = None,
                     (_, Some(Err(failure))) => {
                         self.busy = None;
-                        self.card = Some(Card::new(job.title(), failure, job.clone()));
+                        self.failed = Some(Failed::new(job.title(), failure, job.message()));
                     }
                     // Nothing new staged by the check: said once the status
                     // is read again (Checked)
@@ -550,39 +584,42 @@ impl Page {
             }
             Message::Changed(status) => {
                 self.busy = None;
-                self.status = Some(status);
+                self.set_status(status);
             }
             Message::Checked(status, staged_before) => {
                 let same = matches!(&status, Ok(status) if status.staged == staged_before);
-                self.status = Some(status);
+                self.set_status(status);
                 // (a new version shows as its own row)
                 if same {
                     return self.toast("You are up to date.");
                 }
             }
-            Message::Card(message) => {
-                let Some(card) = &mut self.card else {
-                    return Task::none();
-                };
-                match card.update(message) {
-                    CardAction::None => {}
-                    CardAction::Close => self.card = None,
-                    CardAction::Retry(job) => return self.update(job.message()),
+            Message::StatusCard(message) => {
+                if let Some(card) = &mut self.status_card
+                    && let CardAction::Retry(()) = card.update(message)
+                {
+                    return self.refresh();
                 }
             }
             Message::Restart => {
-                if let Err(error) = std::process::Command::new("systemctl")
-                    .arg("reboot")
-                    .spawn()
-                {
-                    eprintln!("Could not restart: {error}");
-                }
+                return failure::launch(
+                    "systemctl",
+                    &["reboot"],
+                    tr("Restart"),
+                    Message::Restart,
+                    Message::Failed,
+                );
             }
             Message::OpenReleases => {
-                if let Err(error) = std::process::Command::new("xdg-open").arg(RELEASES).spawn() {
-                    eprintln!("Could not open {RELEASES}: {error}");
-                }
+                return failure::launch(
+                    "xdg-open",
+                    &[RELEASES],
+                    tr("What's new"),
+                    Message::OpenReleases,
+                    Message::Failed,
+                );
             }
+            Message::Failed(failed) => self.failed = Some(*failed),
             // The window shows it (tools.rs)
             Message::Toast(_) => {}
             Message::Progress(progress) => {
@@ -658,21 +695,13 @@ impl Page {
         let mut content = widget::column::with_capacity(8)
             .spacing(space_s)
             .align_x(Alignment::Center);
-        if let Some(card) = &self.card {
-            content = content.push(card.view(Message::Card));
-        }
         match &self.status {
             None => {}
-            Some(Err(error)) => {
-                content = content.push(
-                    settings::section().add(settings::item_row(vec![two_lines(
-                        row_title(tr(
-                            "The system version could not be read: is this computer installed with Celenn OS?",
-                        ))
-                        .into(),
-                        error.clone(),
-                    )])),
-                );
+            // Nothing else to show: the card is the content
+            Some(Err(_)) => {
+                if let Some(card) = &self.status_card {
+                    content = content.push(card.view(Message::StatusCard));
+                }
             }
             Some(Ok(status)) => match part {
                 Part::Main => {
@@ -1067,46 +1096,51 @@ impl Page {
 /// Older stable versions of the image (newest first, at most 8): its
 /// stable-YYYYMMDD tags, listed anonymously from the registry. The newest
 /// is the current stable, which the "Get new features early" switch covers.
-fn stable_tags(image: &str) -> Vec<String> {
+/// The error: what the registry (or curl) said, when the list could not be
+/// read. An image that is not from the registry has no older versions.
+fn stable_tags(image: &str) -> Result<Vec<String>, String> {
     let Some(path) = image
         .strip_prefix("ghcr.io/")
         .and_then(|rest| rest.rsplit_once(':'))
         .map(|(path, _)| path.to_owned())
     else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
-    let curl = |args: &[&str]| -> Option<serde_json::Value> {
+    let curl = |args: &[&str]| -> Result<serde_json::Value, String> {
         let output = std::process::Command::new("curl")
             .args(["-fsSL", "--max-time", "20"])
             .args(args)
             .output()
-            .ok()?;
+            .map_err(|error| format!("curl: {error}"))?;
         if !output.status.success() {
-            eprintln!("curl: {}", String::from_utf8_lossy(&output.stderr).trim());
-            return None;
+            let error = format!(
+                "{}\ncurl: {}",
+                String::from_utf8_lossy(&output.stderr).trim(),
+                output.status
+            );
+            eprintln!("{error}");
+            return Err(error);
         }
-        serde_json::from_slice(&output.stdout).ok()
+        serde_json::from_slice(&output.stdout).map_err(|error| format!("ghcr.io: {error}"))
     };
-    let Some(token) = curl(&[&format!(
+    let token = curl(&[&format!(
         "https://ghcr.io/token?scope=repository:{path}:pull"
-    )])
-    .and_then(|value| value["token"].as_str().map(str::to_owned)) else {
-        return Vec::new();
-    };
-    let Some(list) = curl(&[
+    )])?;
+    let token = token["token"]
+        .as_str()
+        .ok_or("ghcr.io: no token in the answer")?;
+    let list = curl(&[
         "-H",
         &format!("Authorization: Bearer {token}"),
         &format!("https://ghcr.io/v2/{path}/tags/list?n=10000"),
-    ]) else {
-        return Vec::new();
-    };
-    older_stable(
+    ])?;
+    Ok(older_stable(
         list["tags"]
             .as_array()
             .into_iter()
             .flatten()
             .filter_map(|tag| tag.as_str()),
-    )
+    ))
 }
 
 /// The stable-YYYYMMDD tags among an image's, newest first, without the

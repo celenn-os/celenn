@@ -90,8 +90,8 @@ msgstr "MB"
 msgid "GB"
 msgstr "GB"
 
-msgid "The system version could not be read: is this computer installed with Celenn OS?"
-msgstr "No se pudo leer la versión del sistema: ¿este ordenador está instalado con Celenn OS?"
+msgid "Read the system version"
+msgstr "Leer la versión del sistema"
 
 msgid "Apps from COSMIC Store update by themselves too."
 msgstr "Las aplicaciones de COSMIC Store también se actualizan solas."
@@ -117,8 +117,8 @@ msgstr "Versión estable del {}"
 msgid "Use this one"
 msgstr "Usar esta"
 
-msgid "No older version found. Are you online?"
-msgstr "No se encontró ninguna versión anterior. ¿Tienes conexión a Internet?"
+msgid "No older version found."
+msgstr "No se encontró ninguna versión anterior."
 
 msgid "{y}-{m}-{d}"
 msgstr "{d}/{m}/{y}"
@@ -384,8 +384,11 @@ msgstr "Panel y dock siempre visibles"
 msgid "Off: they hide when a window covers them."
 msgstr "Desactivado: se ocultan cuando una ventana los tapa."
 
-msgid "This did not work."
-msgstr "No ha funcionado."
+msgid "Open {}"
+msgstr "Abrir {}"
+
+msgid "Document Scanner"
+msgstr "Escáner de documentos"
 
 msgid "Layout"
 msgstr "Disposición"
@@ -851,6 +854,9 @@ msgstr "Nada que recuperar: todo lo de este archivo ya está aquí."
 msgid "Other disks"
 msgstr "Otros discos"
 
+msgid "Open {} at startup"
+msgstr "Abrir {} al inicio"
+
 msgid "No other disk in this computer."
 msgstr "No hay otros discos en este ordenador."
 
@@ -1191,8 +1197,11 @@ msgstr "Si no, su icono aparece en el dock mientras está abierta."
 msgid "Posters and cards"
 msgstr "Carteles y tarjetas"
 
-msgid "Remove {}? You will have to sign in again if you add it back."
-msgstr "¿Quitar {}? Tendrá que volver a iniciar sesión si la añade de nuevo."
+msgid "Remove {}?"
+msgstr "¿Quitar {}?"
+
+msgid "You will have to sign in again if you add it back."
+msgstr "Tendrá que volver a iniciar sesión si la añade de nuevo."
 
 msgid "They open with Firefox: the protection against ads and tracking, and the parental controls, apply to them too. Sign in once in each one."
 msgstr "Se abren con Firefox: la protección contra anuncios y rastreo, y el control parental, también se aplican. Inicia sesión una vez en cada una."
@@ -1222,8 +1231,11 @@ msgstr "Tus fotos"
 msgid "Photos and stories"
 msgstr "Fotos e historias"
 
-msgid "{} could not be added. Is this computer connected to the internet?"
-msgstr "No se pudo añadir {}. ¿Está este equipo conectado a Internet?"
+msgid "Add {}"
+msgstr "Añadir {}"
+
+msgid "{} does not answer. Check its address, then try again."
+msgstr "{} no responde. Comprueba su dirección y vuelve a intentarlo."
 
 msgid "{} is in your apps."
 msgstr "{} está en tus aplicaciones."

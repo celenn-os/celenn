@@ -12,7 +12,8 @@
 // what it tells changed, rather than going from its usual words to how
 // things are as each part is read.
 
-use crate::common::{Summary, dim_caption, fill, label, row_title, spawn, state_icon, tool_icon};
+use crate::common::{Summary, dim_caption, fill, label, row_title, state_icon, tool_icon};
+use crate::failure::{self, Failed};
 use crate::i18n::tr;
 use crate::maintenance::{self, Disk};
 use crate::updates_page::Summary as System;
@@ -183,6 +184,8 @@ pub enum Message {
     Tour,
     /// The documentation
     Docs,
+    /// A program a button starts did not start
+    Failed(Box<Failed<Message>>),
 }
 
 pub struct Page {
@@ -197,6 +200,8 @@ pub struct Page {
     /// When fwupd was last asked
     firmware_at: Instant,
     query: String,
+    /// What did not work, until the window takes it for its dialog
+    failed: Option<Failed<Message>>,
 }
 
 fn backup() -> Option<Backup> {
@@ -454,6 +459,7 @@ impl Page {
                 deja_dup: crate::system::in_path(DEJA_DUP),
                 firmware_at: Instant::now(),
                 query: String::new(),
+                failed: None,
             },
             Task::batch([
                 Task::perform(
@@ -503,13 +509,43 @@ impl Page {
             Message::Facts(facts) => self.facts = Some(*facts),
             Message::Firmware(devices) => self.firmware = Some(devices),
             Message::Search(query) => self.query = query,
-            Message::Backups => spawn("deja-dup", &[]),
-            Message::Tour => spawn(crate::TOUR, &[]),
-            Message::Docs => spawn("xdg-open", &[&crate::common::site_url("docs/")]),
+            Message::Backups => {
+                return failure::launch(
+                    DEJA_DUP,
+                    &[],
+                    crate::common::open_title(tr("Backups")),
+                    Message::Backups,
+                    Message::Failed,
+                );
+            }
+            Message::Tour => {
+                return failure::launch(
+                    crate::TOUR,
+                    &[],
+                    tr("First steps again"),
+                    Message::Tour,
+                    Message::Failed,
+                );
+            }
+            Message::Docs => {
+                return failure::launch(
+                    "xdg-open",
+                    &[&crate::common::site_url("docs/")],
+                    tr("Help on this tool"),
+                    Message::Docs,
+                    Message::Failed,
+                );
+            }
+            Message::Failed(failed) => self.failed = Some(*failed),
             // tools.rs opens the tool
             Message::Go(_) => {}
         }
         Task::none()
+    }
+
+    /// What did not work, for the window's dialog (tools.rs)
+    pub fn take_failed(&mut self) -> Option<Failed<Message>> {
+        self.failed.take()
     }
 
     /// What Update's tile says: the system (from the Update tool,

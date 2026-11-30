@@ -602,7 +602,6 @@ pub(super) const TEXTS: &[&str] = &[
     "Panel and dock: like the Mac. One bar at the bottom: like Windows.",
     "Panel and dock",
     "Bar at the bottom",
-    "This did not work.",
     // Send without a cable (--phone)
     "Send without a cable",
     "With LocalSend, already on this computer. The files go straight through your Wi-Fi, encrypted, not through the internet.",

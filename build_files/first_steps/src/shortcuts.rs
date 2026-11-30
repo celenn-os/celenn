@@ -147,10 +147,10 @@ impl<T: Tour> App<T> {
                     )
                     .push(
                         widget::button::standard(tr("Change them in Settings")).on_press_maybe(
-                            in_path("cosmic-settings").then_some(Message::Run(Action::Launch(&[
-                                "cosmic-settings",
-                                "keyboard",
-                            ]))),
+                            in_path("cosmic-settings").then_some(Message::Run(
+                                "Change them in Settings",
+                                Action::Launch(&["cosmic-settings", "keyboard"]),
+                            )),
                         ),
                     ),
             )

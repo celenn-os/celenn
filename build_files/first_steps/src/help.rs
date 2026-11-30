@@ -3,9 +3,11 @@
 // "Report a problem" runs /usr/libexec/celenn-report-bug, the same
 // script as `ujust report-bug`: it opens the bug report form with the system
 // details filled in (celenn-system-info: no personal data). The page
-// shows those details first, and can copy them.
+// shows those details first, and can copy them. A page or a form that does
+// not open is handed to the window, which shows its card (tools.rs).
 
-use crate::common::{label, spawn, state_icon};
+use crate::common::{ToastAsk, label, open_title, state_icon};
+use crate::failure::{self, Failed};
 use crate::i18n::tr;
 use cosmic::app::Task;
 use cosmic::iced::{Alignment, Length};
@@ -42,12 +44,17 @@ pub enum Message {
     Info(String),
     Copy,
     Report,
+    /// A toast for the window to show (tools.rs)
+    Toast(ToastAsk<Message>),
+    /// A page or the form did not open
+    Failed(Box<Failed<Message>>),
 }
 
 pub struct Page {
     /// The system details, once shown
     details: Option<String>,
-    copied: bool,
+    /// What did not work, until the window takes it for its dialog
+    failed: Option<Failed<Message>>,
 }
 
 fn system_info() -> String {
@@ -68,7 +75,7 @@ impl Page {
         (
             Page {
                 details: None,
-                copied: false,
+                failed: None,
             },
             Task::none(),
         )
@@ -76,8 +83,24 @@ impl Page {
 
     pub fn update(&mut self, message: Message) -> Task<Message> {
         match message {
-            Message::Docs => spawn(DOCS, &[]),
-            Message::Questions => spawn("xdg-open", &[QUESTIONS]),
+            Message::Docs => {
+                return failure::launch(
+                    DOCS,
+                    &[],
+                    open_title(tr("Documentation")),
+                    Message::Docs,
+                    Message::Failed,
+                );
+            }
+            Message::Questions => {
+                return failure::launch(
+                    "xdg-open",
+                    &[QUESTIONS],
+                    tr("Ask a question"),
+                    Message::Questions,
+                    Message::Failed,
+                );
+            }
             Message::Details => {
                 if self.details.take().is_none() {
                     // Reading the details takes a few seconds (rpm-ostree)
@@ -90,18 +113,35 @@ impl Page {
                         |info| cosmic::Action::App(Message::Info(info)),
                     );
                 }
-                self.copied = false;
             }
             Message::Info(info) => self.details = Some(info),
             Message::Copy => {
                 if let Some(details) = &self.details {
-                    self.copied = true;
-                    return cosmic::iced::clipboard::write(details.clone());
+                    return Task::batch([
+                        cosmic::iced::clipboard::write(details.clone()),
+                        crate::common::toast(tr("Copied.").to_owned(), None, Message::Toast),
+                    ]);
                 }
             }
-            Message::Report => spawn(REPORT, &["open"]),
+            Message::Report => {
+                return failure::launch(
+                    REPORT,
+                    &["open"],
+                    tr("Report a problem"),
+                    Message::Report,
+                    Message::Failed,
+                );
+            }
+            Message::Failed(failed) => self.failed = Some(*failed),
+            // The window shows it (tools.rs)
+            Message::Toast(_) => {}
         }
         Task::none()
+    }
+
+    /// What did not work, for the window's dialog (tools.rs)
+    pub fn take_failed(&mut self) -> Option<Failed<Message>> {
+        self.failed.take()
     }
 
     pub fn view(&self) -> Element<'_, Message> {
@@ -157,13 +197,7 @@ impl Page {
                             .size(12)
                             .width(Length::Fill),
                     )
-                    .push(
-                        widget::row::with_capacity(2)
-                            .spacing(space_xxs)
-                            .align_y(Alignment::Center)
-                            .push(widget::button::standard(tr("Copy")).on_press(Message::Copy))
-                            .push_maybe(self.copied.then(|| text::caption(tr("Copied.")))),
-                    )
+                    .push(widget::button::standard(tr("Copy")).on_press(Message::Copy))
                     .padding([space_xxs, space_s]),
             );
         }
