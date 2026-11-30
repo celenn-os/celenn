@@ -115,7 +115,7 @@ impl App {
             )
         };
         let help = widget::tooltip(
-            widget::button::icon(common::symbol_handle("help-browser-symbolic", 0))
+            widget::button::icon(common::symbol_handle("dialog-question-symbolic", 0))
                 .name(tr("Help on this tool"))
                 .on_press(Message::Docs(Some(tool))),
             text::body(tr("Help on this tool")),

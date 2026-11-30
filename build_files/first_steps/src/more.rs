@@ -157,10 +157,10 @@ pub const TEXTS: &[&str] = &[
     "The Celenn OS look",
     "Back to the Celenn OS colors, dark theme, icons, fonts and wallpaper. Panel, dock, keyboard and shortcuts stay.",
     "Restore",
-    "All COSMIC settings",
+    "All desktop settings",
     "Back to the Celenn OS defaults, for every setting. A copy of the current ones is kept.",
     "Reset",
-    "Every COSMIC setting goes back to the defaults. A copy is kept in your settings folder.",
+    "Every desktop setting goes back to the defaults. A copy is kept in your settings folder.",
     "Log out and back in to finish.",
     "Save",
     "No printer added yet.",
@@ -168,8 +168,8 @@ pub const TEXTS: &[&str] = &[
     "Off: charges to 100 %.",
     "None opens at startup yet.",
     "Its driver waits for your OK.",
-    "NVIDIA's own driver.",
-    "The open Linux driver.",
+    "Installed and in use.",
+    "The open driver is in use.",
 ];
 
 /// The parts of these pages, each one tool (tools.rs)
@@ -755,12 +755,12 @@ impl Page {
                     (None, false) => hw.model.clone(),
                     (None, true) => tr("Unknown").to_owned(),
                 };
-                if hw.memory_gb > 0 {
-                    // Memory first: a long model name is cut at the end
-                    Summary::Says(format!(
-                        "{}, {model}",
-                        fill(tr("{} GB of memory"), &hw.memory_gb.to_string())
-                    ))
+                // The model, then its memory, short ("Lenovo IdeaPad Slim
+                // 5, 16 GB"); the model alone when both would not fit on
+                // the tile (its memory is on the page)
+                let memory = fill(tr("{} GB"), &hw.memory_gb.to_string());
+                if hw.memory_gb > 0 && model.chars().count() + memory.chars().count() <= 30 {
+                    Summary::Says(format!("{model}, {memory}"))
                 } else {
                     Summary::Says(model)
                 }
@@ -794,8 +794,8 @@ impl Page {
                 (Some(true), Some(DriverKey::Missing)) => {
                     Summary::Warns(tr("Its driver waits for your OK.").to_owned())
                 }
-                (Some(true), _) => Summary::Says(tr("NVIDIA's own driver.").to_owned()),
-                (Some(false), _) => Summary::Says(tr("The open Linux driver.").to_owned()),
+                (Some(true), _) => Summary::Says(tr("Installed and in use.").to_owned()),
+                (Some(false), _) => Summary::Says(tr("The open driver is in use.").to_owned()),
             },
             Part::Fonts => Summary::Says(
                 tr(if state.fonts {

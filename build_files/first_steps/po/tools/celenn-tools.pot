@@ -148,7 +148,7 @@ msgstr ""
 msgid "Free up space"
 msgstr ""
 
-msgid "Removes what nothing uses any more: leftover parts of removed apps, unused container images, old downloads of tools."
+msgid "Removes what nothing uses any more: what removed apps left behind, and old downloads."
 msgstr ""
 
 msgid "Clean up"
@@ -220,7 +220,7 @@ msgstr ""
 msgid "The apps are back."
 msgstr ""
 
-msgid "Firmware updates"
+msgid "Device updates"
 msgstr ""
 
 msgid "New versions of the BIOS, SSD, dock… from their makers."
@@ -283,7 +283,7 @@ msgstr ""
 msgid "Accept and install"
 msgstr ""
 
-msgid "All COSMIC settings"
+msgid "All desktop settings"
 msgstr ""
 
 msgid "Arial, Times New Roman, Verdana… for documents made on Windows."
@@ -355,7 +355,7 @@ msgstr ""
 msgid "Dark theme"
 msgstr ""
 
-msgid "Every COSMIC setting goes back to the defaults. A copy is kept in your settings folder."
+msgid "Every desktop setting goes back to the defaults. A copy is kept in your settings folder."
 msgstr ""
 
 msgid "Firmware settings (BIOS/UEFI)"
@@ -993,9 +993,6 @@ msgstr ""
 msgid "For experienced users"
 msgstr ""
 
-msgid "For experienced users…"
-msgstr ""
-
 msgid "Get help"
 msgstr ""
 
@@ -1044,7 +1041,7 @@ msgstr ""
 msgid "Protect your files"
 msgstr ""
 
-msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your COSMIC settings."
+msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your desktop settings."
 msgstr ""
 
 msgid "Remove what nothing uses any more. Your files stay as they are."
@@ -1125,7 +1122,7 @@ msgstr ""
 msgid "Its driver waits for your OK."
 msgstr ""
 
-msgid "NVIDIA's own driver."
+msgid "Installed and in use."
 msgstr ""
 
 msgid "No previous version"
@@ -1137,7 +1134,7 @@ msgstr ""
 msgid "Off: charges to 100 %."
 msgstr ""
 
-msgid "The open Linux driver."
+msgid "The open driver is in use."
 msgstr ""
 
 msgid "This computer has only ever run this version."
@@ -1339,4 +1336,55 @@ msgid "Use at least one letter or digit."
 msgstr ""
 
 msgid "Could not switch user: the screen could not be locked."
+msgstr ""
+
+msgid "Open the guide"
+msgstr ""
+
+msgid "Up to date"
+msgstr ""
+
+msgid "Last backup yesterday."
+msgstr ""
+
+msgid "January"
+msgstr ""
+
+msgid "February"
+msgstr ""
+
+msgid "March"
+msgstr ""
+
+msgid "April"
+msgstr ""
+
+msgid "May"
+msgstr ""
+
+msgid "June"
+msgstr ""
+
+msgid "July"
+msgstr ""
+
+msgid "August"
+msgstr ""
+
+msgid "September"
+msgstr ""
+
+msgid "October"
+msgstr ""
+
+msgid "November"
+msgstr ""
+
+msgid "December"
+msgstr ""
+
+msgid "{month} {day}"
+msgstr ""
+
+msgid "Version of {}"
 msgstr ""

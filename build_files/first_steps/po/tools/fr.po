@@ -150,8 +150,8 @@ msgstr "Voir ce qui prend de la place"
 msgid "Free up space"
 msgstr "Libérer de l’espace"
 
-msgid "Removes what nothing uses any more: leftover parts of removed apps, unused container images, old downloads of tools."
-msgstr "Supprime ce qui ne sert plus : restes d’applications supprimées, images de conteneurs inutilisées, anciens téléchargements d’outils."
+msgid "Removes what nothing uses any more: what removed apps left behind, and old downloads."
+msgstr "Supprime ce qui ne sert plus : ce que des applications supprimées ont laissé, et les anciens téléchargements."
 
 msgid "Clean up"
 msgstr "Nettoyer"
@@ -222,8 +222,8 @@ msgstr "Installation…"
 msgid "The apps are back."
 msgstr "Les applications sont de retour."
 
-msgid "Firmware updates"
-msgstr "Mises à jour des micrologiciels"
+msgid "Device updates"
+msgstr "Mises à jour des appareils"
 
 msgid "New versions of the BIOS, SSD, dock… from their makers."
 msgstr "Nouvelles versions du BIOS, du SSD, de la station d’accueil… publiées par leurs fabricants."
@@ -285,8 +285,8 @@ msgstr "Couleur d’accentuation, fond d’écran, panneau, dock, polices…"
 msgid "Accept and install"
 msgstr "Accepter et installer"
 
-msgid "All COSMIC settings"
-msgstr "Tous les réglages COSMIC"
+msgid "All desktop settings"
+msgstr "Tous les réglages du bureau"
 
 msgid "Arial, Times New Roman, Verdana… for documents made on Windows."
 msgstr "Arial, Times New Roman, Verdana… pour les documents créés sous Windows."
@@ -357,8 +357,8 @@ msgstr "La charge s’arrête à 80 % : la batterie dure plus longtemps quand le
 msgid "Dark theme"
 msgstr "Thème sombre"
 
-msgid "Every COSMIC setting goes back to the defaults. A copy is kept in your settings folder."
-msgstr "Tous les réglages COSMIC reviennent aux valeurs par défaut. Une copie est gardée dans votre dossier de configuration."
+msgid "Every desktop setting goes back to the defaults. A copy is kept in your settings folder."
+msgstr "Tous les réglages du bureau reviennent aux valeurs par défaut. Une copie est gardée dans votre dossier de configuration."
 
 msgid "Firmware settings (BIOS/UEFI)"
 msgstr "Réglages du micrologiciel (BIOS/UEFI)"
@@ -451,7 +451,7 @@ msgid "The computer restarts now. Save your work first."
 msgstr "L’ordinateur redémarre tout de suite. Enregistrez votre travail avant."
 
 msgid "The Celenn OS look"
-msgstr "Le look Celenn OS"
+msgstr "L’apparence de Celenn OS"
 
 msgid "Use it"
 msgstr "L’utiliser"
@@ -577,10 +577,10 @@ msgid "Set up"
 msgstr "Mettre en place"
 
 msgid "Last backup today."
-msgstr "Dernière sauvegarde aujourd’hui."
+msgstr "Dernière copie aujourd’hui."
 
 msgid "Last backup {} days ago."
-msgstr "Dernière sauvegarde il y a {} jours."
+msgstr "Dernière copie il y a {} jours."
 
 msgid "Almost full: {} free."
 msgstr "Presque plein : {} libres."
@@ -995,9 +995,6 @@ msgstr "Revoir Premiers pas"
 msgid "For experienced users"
 msgstr "Pour les initiés"
 
-msgid "For experienced users…"
-msgstr "Pour les initiés…"
-
 msgid "Get help"
 msgstr "Obtenir de l’aide"
 
@@ -1005,7 +1002,7 @@ msgid "Go back"
 msgstr "Revenir en arrière"
 
 msgid "Guide, questions, report a problem"
-msgstr "Guide, questions, signaler un souci"
+msgstr "Guide, questions, problèmes"
 
 msgid "Help on this tool"
 msgstr "Aide sur cet outil"
@@ -1026,7 +1023,7 @@ msgid "NVIDIA driver"
 msgstr "Pilote NVIDIA"
 
 msgid "Not set up yet."
-msgstr "Pas encore configurée."
+msgstr "Pas encore en place."
 
 msgid "Office, games, school…"
 msgstr "Bureautique, jeux, école…"
@@ -1046,8 +1043,8 @@ msgstr "Nom, processeur, mémoire"
 msgid "Protect your files"
 msgstr "Protéger vos fichiers"
 
-msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your COSMIC settings."
-msgstr "Remettre ce qui manque : les applications fournies avec Celenn OS, l’apparence de Celenn OS, vos réglages COSMIC."
+msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your desktop settings."
+msgstr "Remettre ce qui manque : les applications fournies avec Celenn OS, l’apparence de Celenn OS, vos réglages du bureau."
 
 msgid "Remove what nothing uses any more. Your files stay as they are."
 msgstr "Supprimer ce qui ne sert plus. Vos fichiers restent tels quels."
@@ -1107,7 +1104,7 @@ msgid "When something is wrong"
 msgstr "Quand ça ne va pas"
 
 msgid "Settings, apps and files"
-msgstr "Réglages, applis et fichiers"
+msgstr "Réglages, applications et fichiers"
 
 msgid "Celenn OS updates itself in the background. A new version starts at the next restart, without interrupting you."
 msgstr "Celenn OS se met à jour en arrière-plan. Une nouvelle version démarre au prochain redémarrage, sans vous interrompre."
@@ -1127,8 +1124,8 @@ msgstr "Nettoyer le système"
 msgid "Its driver waits for your OK."
 msgstr "Son pilote attend votre accord."
 
-msgid "NVIDIA's own driver."
-msgstr "Le pilote de NVIDIA."
+msgid "Installed and in use."
+msgstr "Installé et utilisé."
 
 msgid "No previous version"
 msgstr "Pas de version précédente"
@@ -1139,8 +1136,8 @@ msgstr "Aucune imprimante ajoutée."
 msgid "Off: charges to 100 %."
 msgstr "Désactivé : charge à 100 %."
 
-msgid "The open Linux driver."
-msgstr "Le pilote libre de Linux."
+msgid "The open driver is in use."
+msgstr "Le pilote libre est utilisé."
 
 msgid "This computer has only ever run this version."
 msgstr "Cet ordinateur n’a encore connu que cette version."
@@ -1342,3 +1339,54 @@ msgstr "Utilisez au moins une lettre ou un chiffre."
 
 msgid "Could not switch user: the screen could not be locked."
 msgstr "Impossible de changer d’utilisateur : l’écran n’a pas pu être verrouillé."
+
+msgid "Open the guide"
+msgstr "Ouvrir le guide"
+
+msgid "Up to date"
+msgstr "À jour"
+
+msgid "Last backup yesterday."
+msgstr "Dernière copie hier."
+
+msgid "January"
+msgstr "janvier"
+
+msgid "February"
+msgstr "février"
+
+msgid "March"
+msgstr "mars"
+
+msgid "April"
+msgstr "avril"
+
+msgid "May"
+msgstr "mai"
+
+msgid "June"
+msgstr "juin"
+
+msgid "July"
+msgstr "juillet"
+
+msgid "August"
+msgstr "août"
+
+msgid "September"
+msgstr "septembre"
+
+msgid "October"
+msgstr "octobre"
+
+msgid "November"
+msgstr "novembre"
+
+msgid "December"
+msgstr "décembre"
+
+msgid "{month} {day}"
+msgstr "{day} {month}"
+
+msgid "Version of {}"
+msgstr "Version du {}"

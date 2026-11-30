@@ -41,6 +41,7 @@ pub const TEXTS: &[&str] = &[
     "All is well: Celenn OS looks after itself.",
     "One thing needs your attention: {}",
     "{} things need your attention: {}",
+    "Up to date",
     "Up to date, version {}",
     "Ready at the next restart.",
     "Updates are paused",
@@ -49,6 +50,7 @@ pub const TEXTS: &[&str] = &[
     "{} devices have an update.",
     "Not set up yet.",
     "Last backup today.",
+    "Last backup yesterday.",
     "Last backup {} days ago.",
     "{} free",
     "Almost full: {} free.",
@@ -307,7 +309,7 @@ impl Page {
                 return failure::launch(
                     "xdg-open",
                     &[&crate::common::site_url("docs/")],
-                    tr("Help on this tool"),
+                    tr("Open the guide"),
                     Message::Docs,
                     Message::Failed,
                 );
@@ -346,12 +348,12 @@ impl Page {
             Some(Ok(System {
                 staged: Some(_), ..
             })) => Summary::Says(tr("Ready at the next restart.").to_owned()),
-            Some(Ok(system)) => match firmware {
+            Some(Ok(_)) => match firmware {
                 Some(1) => Summary::Warns(tr("One device has an update.").to_owned()),
                 Some(devices) if devices > 1 => {
                     Summary::Warns(fill(tr("{} devices have an update."), &devices.to_string()))
                 }
-                _ => Summary::Says(fill(tr("Up to date, version {}"), &system.version)),
+                _ => Summary::Says(tr("Up to date").to_owned()),
             },
             Some(Err(_)) => Summary::Warns(tr("Could not read the version.").to_owned()),
             None => Summary::Unknown,
@@ -383,6 +385,7 @@ impl Page {
                 None => Summary::Hidden,
                 Some(Backup::Never) => Summary::Warns(tr("Not set up yet.").to_owned()),
                 Some(Backup::Last(0)) => Summary::Says(tr("Last backup today.").to_owned()),
+                Some(Backup::Last(1)) => Summary::Says(tr("Last backup yesterday.").to_owned()),
                 Some(Backup::Last(days)) => {
                     let text = fill(tr("Last backup {} days ago."), &days.to_string());
                     if days > BACKUP_DAYS {
@@ -418,6 +421,10 @@ impl Page {
                 tr("Last backup today.").to_owned(),
                 widget::button::standard(tr("Open")),
             ),
+            Some(Backup::Last(1)) => (
+                tr("Last backup yesterday.").to_owned(),
+                widget::button::standard(tr("Open")),
+            ),
             Some(Backup::Last(days)) => (
                 fill(tr("Last backup {} days ago."), &days.to_string()),
                 if days > BACKUP_DAYS {
@@ -430,7 +437,7 @@ impl Page {
         settings::section()
             .add(
                 settings::item_row(vec![
-                    state_icon("document-save-symbolic", false),
+                    state_icon("security-high-symbolic", false),
                     label(tr("Backups"), caption),
                     button.on_press(Message::Backups).into(),
                 ])
@@ -550,16 +557,16 @@ impl Page {
             .spacing(space_xxs)
             .align_y(Alignment::Center)
             .push(
-                widget::button::standard(tr("For experienced users…"))
+                widget::button::standard(tr("For experienced users"))
                     .on_press(Message::Go(Tool::Advanced)),
             )
             .push(widget::space::horizontal().width(Length::Fill))
             .push(widget::button::standard(tr("First steps again")).on_press(Message::Tour))
             .push(widget::tooltip(
-                widget::button::icon(crate::common::symbol_handle("help-browser-symbolic", 0))
-                    .name(tr("Help on this tool"))
+                widget::button::icon(crate::common::symbol_handle("dialog-question-symbolic", 0))
+                    .name(tr("Open the guide"))
                     .on_press(Message::Docs),
-                text::body(tr("Help on this tool")),
+                text::body(tr("Open the guide")),
                 widget::tooltip::Position::Top,
             ));
         (body.into(), footer.into())
@@ -622,18 +629,21 @@ const ROOMY_LINES: usize = 5;
 fn tile<'a>(tool: Tool, summary: &Summary, height: f32) -> Element<'a, Message> {
     let cosmic_theme::Spacing { space_s, .. } = theme::spacing();
     let (title, _, usual) = tool.texts();
-    // (also what a screen reader says after the tile's name)
+    // A label, as the title: without the final period of the sentences
+    // some captions share with the pages. Also what a screen reader says
+    // after the tile's name.
     let said = match summary {
-        Summary::Warns(caption) | Summary::Says(caption) => caption.clone(),
-        Summary::Unknown | Summary::Hidden => tr(usual).to_owned(),
-        Summary::Pending => String::new(),
-    };
+        Summary::Warns(caption) | Summary::Says(caption) => caption.as_str(),
+        Summary::Unknown | Summary::Hidden => tr(usual),
+        Summary::Pending => "",
+    }
+    .trim_end_matches('.')
+    .to_owned();
     let caption: Element<'a, Message> = match summary {
-        Summary::Warns(caption) => {
-            warning(text::caption(caption.clone()).ellipsize(ONE_LINE).into())
+        Summary::Warns(_) => warning(text::caption(said.clone()).ellipsize(ONE_LINE).into()),
+        Summary::Says(_) | Summary::Unknown | Summary::Hidden => {
+            dim_caption(said.clone()).ellipsize(ONE_LINE).into()
         }
-        Summary::Says(caption) => dim_caption(caption.clone()).ellipsize(ONE_LINE).into(),
-        Summary::Unknown | Summary::Hidden => dim_caption(tr(usual)).ellipsize(ONE_LINE).into(),
         // (a line as high, empty, so that the title stays where it is)
         Summary::Pending => dim_caption(" ").into(),
     };
@@ -832,7 +842,10 @@ mod tests {
             .map(|tool| (tool.texts().2, ""))
             .collect();
         captions.extend([
+            ("Up to date", ""),
             ("Up to date, version {}", "45.20261128.1"),
+            ("Version of {}", "28 de fevereiro"),
+            ("Last backup yesterday.", ""),
             ("Ready at the next restart.", ""),
             ("Updates are paused", ""),
             ("One device has an update.", ""),
@@ -850,8 +863,8 @@ mod tests {
             ("Dark theme", ""),
             ("Light theme", ""),
             ("Its driver waits for your OK.", ""),
-            ("NVIDIA's own driver.", ""),
-            ("The open Linux driver.", ""),
+            ("Installed and in use.", ""),
+            ("The open driver is in use.", ""),
             ("Installed.", ""),
         ]);
         let po = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("po/tools");

@@ -70,7 +70,7 @@ impl Page {
     pub(super) fn battery<'a>(&self, state: &State) -> Element<'a, Message> {
         match state.battery_limit {
             Some(on) => self.row(
-                "battery-good-symbolic",
+                "battery-level-80-symbolic",
                 "Battery charge limit",
                 "Charging stops at 80 %: the battery lasts longer when the laptop stays plugged in.",
                 self.toggler(on, Job::BatteryLimit),
@@ -91,19 +91,19 @@ impl Page {
             Some(true) => {
                 section = section.add(match state.driver_key {
                     None => self.row(
-                        "video-display-symbolic",
+                        "pci-card-symbolic",
                         "NVIDIA graphics card",
                         "You use the NVIDIA edition, with NVIDIA's own driver.",
                         widget::space::horizontal().width(0).into(),
                     ),
                     Some(DriverKey::Missing) => self.row(
-                        "video-display-symbolic",
+                        "pci-card-symbolic",
                         "NVIDIA graphics card",
                         "Secure Boot does not let NVIDIA's driver load yet. Allow it once: at the next restart, a blue screen asks for the password celennos.",
                         self.button(Job::DriverKey, "Allow", true),
                     ),
                     Some(DriverKey::Queued) => self.row(
-                        "video-display-symbolic",
+                        "pci-card-symbolic",
                         "NVIDIA graphics card",
                         "At the next restart, a blue screen asks for the password celennos: choose Enroll MOK, Continue, Yes, type celennos, then Reboot. The keyboard may be in QWERTY.",
                         widget::space::horizontal().width(0).into(),
@@ -112,7 +112,7 @@ impl Page {
             }
             Some(false) => {
                 section = section.add(self.row(
-                    "video-display-symbolic",
+                    "pci-card-symbolic",
                     "NVIDIA graphics card",
                     "Use the NVIDIA edition of Celenn OS, with NVIDIA's own driver, for games and graphics apps.",
                     self.button(Job::Nvidia, "Use it", true),
@@ -122,7 +122,7 @@ impl Page {
         }
         if state.nvidia.is_none() {
             section = section.add(self.row(
-                "video-display-symbolic",
+                "pci-card-symbolic",
                 "NVIDIA graphics card",
                 "No NVIDIA graphics card in this computer: its open driver is already the right one.",
                 widget::space::horizontal().width(0).into(),
@@ -158,7 +158,7 @@ impl Page {
                 self.install(state.vms, Job::Vms),
             ))
             .add(self.row(
-                "system-software-install-symbolic",
+                "software-store-symbolic",
                 "FlatPark",
                 "More apps in COSMIC Store, from outside Flathub. Less checked.",
                 self.toggler(state.flatpark, Job::FlatPark),
@@ -333,7 +333,7 @@ impl Page {
             ))
             .add(self.row(
                 "document-revert-symbolic",
-                "All COSMIC settings",
+                "All desktop settings",
                 "Back to the Celenn OS defaults, for every setting. A copy of the current ones is kept.",
                 self.button(Job::ResetConfig, "Reset", false),
             ))

@@ -150,8 +150,8 @@ msgstr "Vedere cosa occupa spazio"
 msgid "Free up space"
 msgstr "Liberare spazio"
 
-msgid "Removes what nothing uses any more: leftover parts of removed apps, unused container images, old downloads of tools."
-msgstr "Rimuove ciò che non serve più: resti di app rimosse, immagini di container inutilizzate, vecchi download di strumenti."
+msgid "Removes what nothing uses any more: what removed apps left behind, and old downloads."
+msgstr "Rimuove ciò che non serve più: quello che le app rimosse hanno lasciato e i vecchi download."
 
 msgid "Clean up"
 msgstr "Pulisci"
@@ -222,8 +222,8 @@ msgstr "Installazione in corso…"
 msgid "The apps are back."
 msgstr "Le app sono tornate."
 
-msgid "Firmware updates"
-msgstr "Aggiornamenti del firmware"
+msgid "Device updates"
+msgstr "Aggiornamenti dei dispositivi"
 
 msgid "New versions of the BIOS, SSD, dock… from their makers."
 msgstr "Nuove versioni di BIOS, SSD, dock… dai loro produttori."
@@ -285,8 +285,8 @@ msgstr "Colore di accento, sfondo, pannello, dock, caratteri…"
 msgid "Accept and install"
 msgstr "Accetta e installa"
 
-msgid "All COSMIC settings"
-msgstr "Tutte le impostazioni di COSMIC"
+msgid "All desktop settings"
+msgstr "Tutte le impostazioni del desktop"
 
 msgid "Arial, Times New Roman, Verdana… for documents made on Windows."
 msgstr "Arial, Times New Roman, Verdana… per i documenti creati su Windows."
@@ -357,8 +357,8 @@ msgstr "La carica si ferma all’80 %: la batteria dura di più quando il portat
 msgid "Dark theme"
 msgstr "Tema scuro"
 
-msgid "Every COSMIC setting goes back to the defaults. A copy is kept in your settings folder."
-msgstr "Tutte le impostazioni di COSMIC tornano a quelle predefinite. Una copia resta nella cartella delle impostazioni."
+msgid "Every desktop setting goes back to the defaults. A copy is kept in your settings folder."
+msgstr "Tutte le impostazioni del desktop tornano a quelle predefinite. Una copia resta nella cartella delle impostazioni."
 
 msgid "Firmware settings (BIOS/UEFI)"
 msgstr "Impostazioni del firmware (BIOS/UEFI)"
@@ -995,9 +995,6 @@ msgstr "Rivedi Primi passi"
 msgid "For experienced users"
 msgstr "Per utenti esperti"
 
-msgid "For experienced users…"
-msgstr "Per utenti esperti…"
-
 msgid "Get help"
 msgstr "Ottenere aiuto"
 
@@ -1046,8 +1043,8 @@ msgstr "Nome, processore, memoria"
 msgid "Protect your files"
 msgstr "Proteggi i tuoi file"
 
-msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your COSMIC settings."
-msgstr "Rimetti ciò che manca: le app incluse in Celenn OS, l’aspetto di Celenn OS, le tue impostazioni di COSMIC."
+msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your desktop settings."
+msgstr "Rimetti ciò che manca: le app incluse in Celenn OS, l’aspetto di Celenn OS, le tue impostazioni del desktop."
 
 msgid "Remove what nothing uses any more. Your files stay as they are."
 msgstr "Rimuovi ciò che non serve più. I tuoi file restano come sono."
@@ -1127,8 +1124,8 @@ msgstr "Pulire il sistema"
 msgid "Its driver waits for your OK."
 msgstr "Il driver attende il tuo OK."
 
-msgid "NVIDIA's own driver."
-msgstr "Il driver di NVIDIA."
+msgid "Installed and in use."
+msgstr "Installato e in uso."
 
 msgid "No previous version"
 msgstr "Nessuna versione precedente"
@@ -1139,8 +1136,8 @@ msgstr "Nessuna stampante aggiunta."
 msgid "Off: charges to 100 %."
 msgstr "Disattivato: carica al 100 %."
 
-msgid "The open Linux driver."
-msgstr "Il driver libero di Linux."
+msgid "The open driver is in use."
+msgstr "È in uso il driver libero."
 
 msgid "This computer has only ever run this version."
 msgstr "Questo computer ha sempre usato solo questa versione."
@@ -1342,3 +1339,54 @@ msgstr "Usa almeno una lettera o una cifra."
 
 msgid "Could not switch user: the screen could not be locked."
 msgstr "Impossibile cambiare utente: non è stato possibile bloccare lo schermo."
+
+msgid "Open the guide"
+msgstr "Apri la guida"
+
+msgid "Up to date"
+msgstr "Aggiornato"
+
+msgid "Last backup yesterday."
+msgstr "Ultimo backup ieri."
+
+msgid "January"
+msgstr "gennaio"
+
+msgid "February"
+msgstr "febbraio"
+
+msgid "March"
+msgstr "marzo"
+
+msgid "April"
+msgstr "aprile"
+
+msgid "May"
+msgstr "maggio"
+
+msgid "June"
+msgstr "giugno"
+
+msgid "July"
+msgstr "luglio"
+
+msgid "August"
+msgstr "agosto"
+
+msgid "September"
+msgstr "settembre"
+
+msgid "October"
+msgstr "ottobre"
+
+msgid "November"
+msgstr "novembre"
+
+msgid "December"
+msgstr "dicembre"
+
+msgid "{month} {day}"
+msgstr "{day} {month}"
+
+msgid "Version of {}"
+msgstr "Versione del {}"

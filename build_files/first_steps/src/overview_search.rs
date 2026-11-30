@@ -12,7 +12,7 @@ const SETTINGS: &[(&str, &str, Tool)] = &[
     ("Check now", "", Tool::Update),
     ("What's new", "", Tool::Update),
     (
-        "Firmware updates",
+        "Device updates",
         "New versions of the BIOS, SSD, dock… from their makers.",
         Tool::Update,
     ),
@@ -64,7 +64,7 @@ const SETTINGS: &[(&str, &str, Tool)] = &[
         Tool::Look,
     ),
     ("The Celenn OS look", "", Tool::Repair),
-    ("All COSMIC settings", "", Tool::Repair),
+    ("All desktop settings", "COSMIC", Tool::Repair),
     ("Apps that come with Celenn OS", "", Tool::Repair),
     ("Documentation", "", Tool::Help),
     ("Ask a question", "", Tool::Help),

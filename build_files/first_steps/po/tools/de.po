@@ -150,8 +150,8 @@ msgstr "Anzeigen, was Platz belegt"
 msgid "Free up space"
 msgstr "Speicherplatz freigeben"
 
-msgid "Removes what nothing uses any more: leftover parts of removed apps, unused container images, old downloads of tools."
-msgstr "Entfernt, was nichts mehr braucht: Reste entfernter Apps, ungenutzte Container-Images, alte Downloads von Werkzeugen."
+msgid "Removes what nothing uses any more: what removed apps left behind, and old downloads."
+msgstr "Entfernt, was nicht mehr gebraucht wird: Reste entfernter Apps und alte Downloads."
 
 msgid "Clean up"
 msgstr "Aufräumen"
@@ -222,8 +222,8 @@ msgstr "Wird installiert…"
 msgid "The apps are back."
 msgstr "Die Apps sind wieder da."
 
-msgid "Firmware updates"
-msgstr "Firmware-Updates"
+msgid "Device updates"
+msgstr "Geräte-Updates"
 
 msgid "New versions of the BIOS, SSD, dock… from their makers."
 msgstr "Neue Versionen von BIOS, SSD, Dock… von ihren Herstellern."
@@ -285,8 +285,8 @@ msgstr "Akzentfarbe, Hintergrundbild, Leiste, Dock, Schriften…"
 msgid "Accept and install"
 msgstr "Akzeptieren und installieren"
 
-msgid "All COSMIC settings"
-msgstr "Alle COSMIC-Einstellungen"
+msgid "All desktop settings"
+msgstr "Alle Desktop-Einstellungen"
 
 msgid "Arial, Times New Roman, Verdana… for documents made on Windows."
 msgstr "Arial, Times New Roman, Verdana… für Dokumente aus Windows."
@@ -357,8 +357,8 @@ msgstr "Das Laden stoppt bei 80 %: Der Akku hält länger, wenn der Laptop einge
 msgid "Dark theme"
 msgstr "Dunkles Thema"
 
-msgid "Every COSMIC setting goes back to the defaults. A copy is kept in your settings folder."
-msgstr "Alle COSMIC-Einstellungen gehen auf die Vorgaben zurück. Eine Kopie bleibt in Ihrem Einstellungsordner."
+msgid "Every desktop setting goes back to the defaults. A copy is kept in your settings folder."
+msgstr "Alle Desktop-Einstellungen gehen auf die Vorgaben zurück. Eine Kopie bleibt in Ihrem Einstellungsordner."
 
 msgid "Firmware settings (BIOS/UEFI)"
 msgstr "Firmware-Einstellungen (BIOS/UEFI)"
@@ -451,7 +451,7 @@ msgid "The computer restarts now. Save your work first."
 msgstr "Der Computer startet sofort neu. Speichern Sie vorher Ihre Arbeit."
 
 msgid "The Celenn OS look"
-msgstr "Der Celenn-OS-Look"
+msgstr "Das Aussehen von Celenn OS"
 
 msgid "Use it"
 msgstr "Verwenden"
@@ -995,9 +995,6 @@ msgstr "Erste Schritte erneut ansehen"
 msgid "For experienced users"
 msgstr "Für Erfahrene"
 
-msgid "For experienced users…"
-msgstr "Für Erfahrene…"
-
 msgid "Get help"
 msgstr "Hilfe erhalten"
 
@@ -1046,8 +1043,8 @@ msgstr "Name, Prozessor, Speicher"
 msgid "Protect your files"
 msgstr "Dateien schützen"
 
-msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your COSMIC settings."
-msgstr "Fehlendes zurückholen: die Apps von Celenn OS, das Aussehen von Celenn OS, Ihre COSMIC-Einstellungen."
+msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your desktop settings."
+msgstr "Fehlendes zurückholen: die Apps von Celenn OS, das Aussehen von Celenn OS, Ihre Desktop-Einstellungen."
 
 msgid "Remove what nothing uses any more. Your files stay as they are."
 msgstr "Entfernen, was nicht mehr gebraucht wird. Ihre Dateien bleiben, wie sie sind."
@@ -1127,8 +1124,8 @@ msgstr "System aufräumen"
 msgid "Its driver waits for your OK."
 msgstr "Sein Treiber wartet auf Ihr OK."
 
-msgid "NVIDIA's own driver."
-msgstr "Der Treiber von NVIDIA."
+msgid "Installed and in use."
+msgstr "Installiert und aktiv."
 
 msgid "No previous version"
 msgstr "Keine vorherige Version"
@@ -1139,8 +1136,8 @@ msgstr "Noch kein Drucker hinzugefügt."
 msgid "Off: charges to 100 %."
 msgstr "Aus: lädt bis 100 %."
 
-msgid "The open Linux driver."
-msgstr "Der offene Linux-Treiber."
+msgid "The open driver is in use."
+msgstr "Der freie Treiber ist aktiv."
 
 msgid "This computer has only ever run this version."
 msgstr "Dieser Computer lief bisher nur mit dieser Version."
@@ -1342,3 +1339,54 @@ msgstr "Verwenden Sie mindestens einen Buchstaben oder eine Ziffer."
 
 msgid "Could not switch user: the screen could not be locked."
 msgstr "Benutzerwechsel nicht möglich: Der Bildschirm konnte nicht gesperrt werden."
+
+msgid "Open the guide"
+msgstr "Anleitung öffnen"
+
+msgid "Up to date"
+msgstr "Aktuell"
+
+msgid "Last backup yesterday."
+msgstr "Letzte Sicherung gestern."
+
+msgid "January"
+msgstr "Januar"
+
+msgid "February"
+msgstr "Februar"
+
+msgid "March"
+msgstr "März"
+
+msgid "April"
+msgstr "April"
+
+msgid "May"
+msgstr "Mai"
+
+msgid "June"
+msgstr "Juni"
+
+msgid "July"
+msgstr "Juli"
+
+msgid "August"
+msgstr "August"
+
+msgid "September"
+msgstr "September"
+
+msgid "October"
+msgstr "Oktober"
+
+msgid "November"
+msgstr "November"
+
+msgid "December"
+msgstr "Dezember"
+
+msgid "{month} {day}"
+msgstr "{day}. {month}"
+
+msgid "Version of {}"
+msgstr "Version vom {}"

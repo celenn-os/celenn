@@ -177,7 +177,7 @@ mod tests {
         );
         // Not on this computer, whatever was kept
         assert_eq!(
-            tile_shown(Summary::Hidden, false, Some(&says("NVIDIA's own driver."))),
+            tile_shown(Summary::Hidden, false, Some(&says("Installed and in use."))),
             Summary::Hidden
         );
     }

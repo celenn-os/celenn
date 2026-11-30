@@ -98,6 +98,7 @@ mod webapp_icons;
 mod webapp_launcher;
 mod webapp_site;
 mod webapps;
+mod when;
 use i18n::tr;
 pub use tool_list::{GROUPS, Tool};
 use tools_view::*;
@@ -109,7 +110,7 @@ const TEXTS: &[&str] = &[
     SWITCH_USER_FAILED,
     "Some changes ask for the password of a parent or an administrator.",
     "Toolbox",
-    "For experienced users…",
+    "Open the guide",
     "First steps again",
     "Help on this tool",
     "In a terminal:",
@@ -162,6 +163,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             disks::TEXTS,
             webapps::TEXTS,
             quick::TEXTS,
+            when::TEXTS,
         ]
         .concat();
         let mut sorted = texts.clone();
@@ -515,7 +517,7 @@ impl App {
             Tool::Update => self.overview.update_summary(self.updates.system()),
             Tool::Backup | Tool::Space => self.overview.summary(tool),
             Tool::Rollback => match self.updates.previous() {
-                Some(version) => Summary::Says(fill(tr("Version {}"), version)),
+                Some(version) => Summary::Says(when::version(version)),
                 None => Summary::Unknown,
             },
             Tool::Repair => match self.maintenance.missing() {
@@ -615,6 +617,8 @@ impl Application for App {
             cards: Vec::new(),
             kept: overview::kept_tiles(),
         };
+        // Its name in the header bar too, as in the dock and the launcher
+        app.set_header_title(tr("Celenn OS Tools").to_owned());
         let title = match app.core.main_window_id() {
             Some(id) => app.set_window_title(tr("Celenn OS Tools").to_owned(), id),
             None => Task::none(),

@@ -52,7 +52,7 @@ impl Job {
             Job::FlatPark(_) => "FlatPark",
             Job::Dark(_) => "Dark theme",
             Job::ResetTheme => "The Celenn OS look",
-            Job::ResetConfig => "All COSMIC settings",
+            Job::ResetConfig => "All desktop settings",
         }
     }
 
@@ -65,7 +65,7 @@ impl Job {
             Job::Firmware => Some("The computer restarts now. Save your work first."),
             Job::Fonts(true) => Some("Microsoft's license applies to these fonts."),
             Job::ResetConfig => Some(
-                "Every COSMIC setting goes back to the defaults. A copy is kept in your settings folder.",
+                "Every desktop setting goes back to the defaults. A copy is kept in your settings folder.",
             ),
             _ => None,
         }
