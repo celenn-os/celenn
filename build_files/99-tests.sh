@@ -276,9 +276,9 @@ printf '%s\n' "${PROMPT_OUT}" | cat -v
 if printf '%s' "${PROMPT_OUT}" | grep -qiE 'warn|error'; then exit 1; fi
 printf '%s' "${PROMPT_OUT}" | grep -q '/tmp'
 grep -q 'STARSHIP_CONFIG="${CELENN_STARSHIP}"' /etc/profile.d/90-starship.sh
-# The prompt's arrows, logo and icons, and the fastfetch logo's half cells,
-# come from the Celenn Prompt font
-for cp in 10cb00 10cb01 10cb02 10cb03 10cb04 10cb05 10cb06; do
+# The prompt's arrows, logo and icons, and the fastfetch logo's cells, come
+# from the Celenn Prompt font
+for cp in 10cb00 10cb01 10cb02 10cb03 10cb04 10cc00; do
     fc-list --format '%{file}\n' ":charset=${cp}" | grep -F /celenn-prompt.ttf >/dev/null
 done
 if grep -q 'Fedora\|\\ue0b0' /usr/share/celenn/starship.toml; then exit 1; fi

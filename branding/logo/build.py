@@ -1,68 +1,63 @@
 #!/usr/bin/env python3
 """Generate the Celenn OS logo SVGs.
 
-The wordmark uses Montserrat Light outlines (glyphs.json: one path per glyph
-plus its horizontal extent), so the SVGs need no font at runtime.
-Usage: python3 build.py  (writes the SVGs next to this script)
+The mark, "sky layers", is drawn by mark.py. The wordmark uses Manrope
+SemiBold outlines (glyphs.json, written by glyphs.py), so the SVGs need no
+font at runtime.
+Usage: python3 build.py  (writes the SVGs next to this script and the
+installed copies of the mark, and the PNGs when rsvg-convert is there)
 """
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
+import mark
+
 HERE = Path(__file__).resolve().parent
-J = json.loads((HERE / "glyphs.json").read_text())
-# the wordmark "celenn", and the full name "Celenn OS" (wallpaper, boot screen)
-WORD, NAME = (J["gl"], J["bb"]), (J["name"]["gl"], J["name"]["bb"])
-TOP, BASE = 2607.672, 2670.336  # ascender top and baseline of the outlines
-
-DEFS = """<defs>
-<linearGradient id="cb-orbit" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7fe0ff"/><stop offset="1" stop-color="#2f6bff"/></linearGradient>
-<linearGradient id="cb-planet" x1=".2" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#cfeeff"/><stop offset=".45" stop-color="#4f98f5"/><stop offset="1" stop-color="#14399e"/></linearGradient>
-</defs>"""
-
-
-def mark(moon="#e6f3ff"):
-    """The "orbit c": an open orbit around a planet, with a moon in the gap."""
-    return (
-        '<path d="M30.3 -25.4 A40 40 0 1 0 30.3 25.4" fill="none" stroke="url(#cb-orbit)" '
-        'stroke-width="13" stroke-linecap="round"/>'
-        '<circle cx="-2" cy="0" r="13" fill="url(#cb-planet)"/>'
-        f'<circle cx="38" cy="0" r="6.5" fill="{moon}"/>'
-    )
-
-
-def wordmark(fill, letters=WORD, tracking=12):
-    parts, x = [], 0.0
-    for glyph, (x0, x1) in zip(*letters):
-        if glyph:  # a space has no outline
-            parts.append(f'<path transform="translate({x - x0:.2f} 0)" d="{glyph}"/>')
-        x += (x1 - x0) + tracking
-    return f'<g fill="{fill}">{"".join(parts)}</g>', x - tracking
+SHARE = HERE.parents[1] / "system_files/usr/share"
+WORDS = json.loads((HERE / "glyphs.json").read_text())
+# Letters sized so that the "l" is 54 units high, like the mark's 92 unit
+# disc beside them; the baseline sits at y 73, so the letters span y 19 to 73
+# (wallpaper/logo_mark.py and plymouth/render.js rely on this layout, and on
+# the text starting at x 118)
+ASCENDER, BASELINE, TEXT_X = 54.0, 73.0, 118
 
 
 def svg(viewbox, body, title="Celenn OS"):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{viewbox}">'
-            f"<title>{title}</title>{DEFS}{body}</svg>\n")
+            f"<title>{title}</title>{body}</svg>\n")
 
 
-def horizontal(fill, moon, letters=WORD):
-    text, width = wordmark(fill, letters)
-    height = 54.0                      # wordmark height, in mark units
-    scale = height / (BASE - TOP)
-    body = (f'<g transform="translate(50 50)">{mark(moon)}</g>'
-            f'<g transform="translate(118 {50 - height / 2 - 4:.2f}) scale({scale:.5f}) '
-            f'translate(0 {-TOP})">{text}</g>')
-    return svg(f"0 0 {118 + width * scale + 6:.1f} 100", body)
+def horizontal(fill, colors, word="celenn"):
+    """The mark, then the word, in a box 100 units high."""
+    letters = WORDS[word]
+    scale = ASCENDER / letters["ascender"]
+    body = (f'<g transform="translate(50 50)">{mark.svg(colors)}</g>'
+            f'<g transform="translate({TEXT_X} {BASELINE:g}) scale({scale:.6f})">'
+            f'<path fill="{fill}" d="{letters["d"]}"/></g>')
+    return svg(f"0 0 {TEXT_X + letters['width'] * scale + 6:.1f} 100", body)
 
 
-(HERE / "celenn-logo.svg").write_text(svg("-50 -50 100 100", mark()))
-# One-color mark for symbolic uses (the Celenn OS group of the App Library);
-# the desktop recolors symbolic icons, #bebebe is only the convention
-(HERE / "celenn-logo-symbolic.svg").write_text(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100"><title>Celenn OS</title>'
-    '<g fill="#bebebe"><path d="M30.3 -25.4 A40 40 0 1 0 30.3 25.4" fill="none" stroke="#bebebe" '
-    'stroke-width="13" stroke-linecap="round"/><circle cx="-2" cy="0" r="13"/>'
-    '<circle cx="38" cy="0" r="6.5"/></g></svg>\n')
-(HERE / "celenn-logo-horizontal-dark.svg").write_text(horizontal("#e6f3ff", "#e6f3ff"))
-(HERE / "celenn-logo-horizontal-light.svg").write_text(horizontal("#0b2a8a", "#2f6bff"))
+# The mark, also installed as the celenn-logo icon (os-release's LOGO, the
+# first steps tour)
+for path in (HERE, SHARE / "icons/hicolor/scalable/apps", SHARE / "pixmaps"):
+    (path / "celenn-logo.svg").write_text(svg("-50 -50 100 100", mark.svg()))
+# One-color mark for symbolic uses (the Celenn OS group of the App Library),
+# with wider gaps; the desktop recolors symbolic icons, #bebebe is only the
+# convention
+for path in (HERE, SHARE / "icons/hicolor/symbolic/apps"):
+    (path / "celenn-logo-symbolic.svg").write_text(
+        svg("-50 -50 100 100", mark.svg("#bebebe", mark.GAP_SMALL)))
+(HERE / "celenn-logo-horizontal-dark.svg").write_text(horizontal("#e6f3ff", mark.COLORS))
+(HERE / "celenn-logo-horizontal-light.svg").write_text(horizontal("#0b2a8a", mark.COLORS_LIGHT))
 # Mark + "Celenn OS", for the default wallpaper and the boot screen
-(HERE / "celenn-os-logo-horizontal-dark.svg").write_text(horizontal("#e6f3ff", "#e6f3ff", NAME))
+(HERE / "celenn-os-logo-horizontal-dark.svg").write_text(
+    horizontal("#e6f3ff", mark.COLORS, "Celenn OS"))
+# The mark as a 512 px PNG (Artifact Hub, image-template.env), and the
+# horizontal logo 200 px high for the website's link previews (og:image)
+if shutil.which("rsvg-convert"):
+    subprocess.run(["rsvg-convert", "-w", "512", "-h", "512", str(HERE / "celenn-logo.svg"),
+                    "-o", str(HERE / "celenn-logo.png")], check=True)
+    subprocess.run(["rsvg-convert", "-h", "200", str(HERE / "celenn-logo-horizontal-dark.svg"),
+                    "-o", str(HERE.parents[1] / "website/og-logo.png")], check=True)

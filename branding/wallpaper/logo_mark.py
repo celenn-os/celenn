@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Draw the logo mark (orbit, planet, moon) and optionally the name over a
-rendered background, with a soft blue glow.
+"""Draw the logo mark and optionally the name over a rendered background,
+with a soft blue glow.
 Usage: logo_mark.py BACKGROUND.png OUT.jpg [none|corner|below]
-The mark sits at MARK (pixels), its orbit radius is 40 * SCALE pixels: keep
-LOGO and R of shaders/echoes.frag in step (see defines()).
+The mark sits at MARK (pixels), the orbits around it are spaced from
+40 * SCALE pixels: keep LOGO and R of shaders/echoes.frag in step (see
+defines()).
 Needs numpy, pillow and scipy, and node with playwright (render.js).
 """
 import subprocess
@@ -69,7 +70,7 @@ def main():
     bg_path, out = sys.argv[1:3]
     text_mode = sys.argv[3] if len(sys.argv) > 3 else "none"
     logo = LOGO
-    defs = logo[logo.index("<defs>"):logo.index("</defs>") + 7]
+    defs = logo[logo.index("<defs>"):logo.index("</defs>") + 7] if "<defs>" in logo else ""
     icon = logo[logo.index('<g transform="translate(50 50)">') + 32:logo.index('</g><g transform="translate(118')]
     text = logo[logo.index('<g transform="translate(118'):logo.rindex("</svg>")]
     parts = [f'<g transform="translate({MARK[0]:.1f} {MARK[1]:.1f}) scale({SCALE:.4f})">{icon}</g>']

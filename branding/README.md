@@ -2,10 +2,14 @@
 
 ## Logo
 
-The "orbit c": an open orbit around a planet, with a moon in the gap. The
-wordmark "celenn" is Montserrat Light, stored as outlines in `logo/glyphs.json`
-(written by `logo/glyphs.py`) so the SVGs need no font. The same file holds the
-full name "Celenn OS", which the default wallpaper and the boot screen show.
+"Sky layers": a disc cut into three bands by two curved gaps, like the
+layers of the sky seen from space, tilted a little, from the palest blue at
+the top to the deepest at the bottom. `logo/mark.py` draws it with exact arcs
+(no masks), for the SVGs, the prompt font and the icons that carry it; marks
+in one color have wider gaps. The wordmark "celenn" is Manrope SemiBold,
+stored as outlines in `logo/glyphs.json` (written by `logo/glyphs.py`) so the
+SVGs need no font. The same file holds the full name "Celenn OS", which the
+default wallpaper and the boot screen show.
 
 - `logo/celenn-logo.svg`: the mark (installed as the `celenn-logo` icon)
 - `logo/celenn-logo-symbolic.svg`: the mark in one color (installed as
@@ -29,11 +33,11 @@ our images:
 
 - `bgrt-fallback.png`: the mark at 192x192, shown in the middle when the
   firmware has no logo (virtual machines, some PCs)
-- `watermark.png`: "Celenn OS" alone, 70 px high, at the bottom (without
-  the mark: it is a "C", which read as a double C before the name)
+- `watermark.png`: "Celenn OS" alone, 70 px high, at the bottom (the
+  middle of the screen already shows the mark when the PC has no logo)
 
 Regenerate both with `node plymouth/render.js` (Playwright).
-- the spinner: Fedora's frames tinted with the orbit blues at build time
+- the spinner: Fedora's frames tinted with the logo blues at build time
   (`build_files/plymouth/tint.py`)
 
 The theme file itself is generated from Fedora's `bgrt.plymouth` during the
@@ -45,8 +49,8 @@ Regenerate the SVGs with `python3 logo/build.py`.
 
 All 5120x2880, in `system_files/usr/share/backgrounds/celenn/`:
 
-- `celenn-arcs.jpg`: the logo mark, left of centre, its orbit
-  echoing outwards in fainter arcs, and the name "Celenn OS" small near the
+- `celenn-arcs.jpg`: the logo mark, left of centre, with fainter orbits
+  around it, and the name "Celenn OS" small near the
   bottom right corner, whole on 16:9, 16:10 and 3:2 screens once COSMIC crops the
   wallpaper to fill (4:3, 5:4 and 21:9 screens cut part of it), with no stars
   next to it (`wallpaper/shaders/echoes.frag`, `wallpaper/logo_mark.py`), the
@@ -55,8 +59,8 @@ All 5120x2880, in `system_files/usr/share/backgrounds/celenn/`:
   and its wider, curved dust tail streaming towards the lower left, offered
   in Settings
 - `celenn-crescent.jpg`: a large night-blue planet lit from behind, only a
-  thin crescent showing on its left, opening to the right like the "c" of
-  the logo, with a small moon in the opening, offered in Settings
+  thin crescent showing on its left, opening to the right, with a small
+  moon in the opening, offered in Settings
 - `celenn-deep-spiral.jpg`: a flat illustration, a calm night-blue field
   with a large tone-on-tone spiral and small round stars, offered in Settings
 - `celenn-eclipse.jpg`: a deep blue planet in front of its star, ringed with
@@ -118,8 +122,8 @@ image for now (it may come back). It is built from two layers:
 
 - `wallpaper/sky.py`: sky gradient, procedural Milky Way and stars (numpy),
   also the background of the orbits
-- `wallpaper/foreground.py`: the logo as a scene, a planet inside a
-  glowing open orbit with a moon in the gap (SVG, rendered by
+- `wallpaper/foreground.py`: the logo mark as a planet, its three bands
+  lit from the top left, in a blue halo (SVG, rendered by
   `wallpaper/render.js` with Playwright's Chromium)
 
 `wallpaper/compose.py dark` dims the
@@ -132,18 +136,15 @@ writes the JPEG.
 next to the system information, in place of Bluefin's dinosaurs:
 
 - `system_files/usr/share/ublue-os/fastfetch/celenn-dark.txt` /
-  `-light.txt`: the mark as color pixels, two per terminal cell, 20 rows by
-  49 columns so it stays round in COSMIC Terminal, whose cells are about 2.4
-  times higher than wide. COSMIC Terminal draws the usual block elements
-  shorter than the cell (lines between rows), and its translucent background
-  shows any opaque stand-in for it (reverse video, blended edges) as dark
-  squares. So cells with both halves use a background color, and the halves
-  are the upper and lower half glyphs of the Celenn Prompt font
-  (`prompt-font/`), which span exactly half of the line. The
-  light version darkens the moon and the planet highlight. Regenerate them
-  with `python3 fastfetch/build.py` (needs `rsvg-convert`, numpy and
-  Pillow); it picks the size and position of the logo that give the
-  cleanest curves.
+  `-light.txt`: the mark as text, 20 rows by 47 columns. Each cell holding
+  part of the mark is a glyph of the Celenn Prompt font (`prompt-font/`)
+  that draws the mark's exact shape inside that cell, in that cell's color,
+  laid out for COSMIC Terminal's cells (8.4 by 20 pixels at its default
+  size). So the disc is as round and smooth as text. Cells have no
+  background color: the terminal is translucent, and opaque backgrounds
+  would show as dark squares. The light version uses the mark's colors for
+  light backgrounds. Regenerate them with `python3 fastfetch/build.py`
+  (needs fontTools), after any change to the font's logo cells.
 - `system_files/usr/share/ublue-os/fastfetch.jsonc`: the modules (image, OS,
   COSMIC version, hardware...), with Nerd Font icons
 - `system_files/usr/bin/ublue-fastfetch`: picks the logo for the COSMIC
@@ -156,8 +157,8 @@ next to the system information, in place of Bluefin's dinosaurs:
 `system_files/usr/share/fonts/celenn/celenn-prompt.ttf`, generated
 by `python3 prompt-font/build.py <output>` (fontTools): the arrows, the logo
 mark and the icons of the Starship prompt
-(`system_files/usr/share/celenn/starship.toml`), in plane 16 private use
-code points. The arrows span COSMIC Terminal's whole line (1.4 times the font
+(`system_files/usr/share/celenn/starship.toml`), and the cells of the
+fastfetch logo, in plane 16 private use code points. The arrows span COSMIC Terminal's whole line (1.4 times the font
 size, with its default font Noto Sans Mono); Nerd Font arrows only reach the
 font's own height there. Rebuild the font after any change to the script:
 the image copies the committed font, and the Lint workflow fails when it is
@@ -218,7 +219,7 @@ repository's Apache-2.0 license. Third-party parts shipped in the image:
 
 | Part | Source | License |
 |------|--------|---------|
-| Wordmark letters (outlines in `logo/glyphs.json`) | Montserrat Light | SIL Open Font License 1.1 |
+| Wordmark letters (outlines in `logo/glyphs.json`) | [Manrope](https://github.com/sharanda/manrope) SemiBold | SIL Open Font License 1.1 |
 | Land outlines of the Earth avatar (`avatars/earth-land.txt`) | [Natural Earth](https://www.naturalearthdata.com), 1:110m land | Public domain |
 | Icon theme base | [Tela circle](https://github.com/vinceliuice/Tela-circle-icon-theme), recolored | No license file in the upstream repository (the author's other themes are GPL-3.0) |
 | Cursor theme | [Bibata](https://github.com/ful1e5/Bibata_Cursor), recolored | GPL-3.0 (its LICENSE ships with the theme) |

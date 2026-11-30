@@ -1,8 +1,10 @@
-// Background for the logo mark: the logo's open orbit echoes outwards in
-// fainter and fainter arcs, a few small planets ride on them, over the
-// night-blue field of the deep spiral.
-// LOGO = centre of the logo's orbit, R = its radius (frame heights); set
-// them with SHADER_DEFINES="$(python3 logo_mark.py --defines)".
+// Background for the logo mark: orbits around the planet of the logo, in
+// fainter and fainter rings that fade out around the name in the corner, a
+// few small planets ride on them, over the night-blue field of the deep
+// spiral.
+// LOGO = centre of the logo, R = the base of the orbits' spacing (frame
+// heights), CLEAR = the box of the name; set them with
+// SHADER_DEFINES="$(python3 logo_mark.py --defines)".
 #ifndef LOGO
 #define LOGO vec2(-.4135, -.0208)
 #define R .0720
@@ -27,13 +29,17 @@ void main() {
     col = mix(col, mix(SKY, HAZE, hash12(g + 4.)), s * mix(.3, .8, hash12(g + 5.)));
   }
   vec2 q = p - LOGO;
-  float r = length(q), a = atan(q.y, q.x);
-  // echoes of the orbit, open towards the right like the logo
+  float r = length(q);
+  // orbits around the planet
   for (int i = 1; i <= 7; i++) {
     float fi = float(i);
     float ri = R * (1. + fi * .9 + fi * fi * .18);
-    float open = radians(40. - fi * 2.5);
-    float arc = smoothstep(open - .02, open + .02, abs(a));
+    float arc = 1.;
+#ifdef CLEAR
+    // faded out around the name, so no line crosses it
+    vec2 away = max(max(CLEAR.xy - p, p - CLEAR.zw), 0.);
+    arc *= smoothstep(0., .06, length(away));
+#endif
     float w = mix(1.6, .9, fi / 7.) * px;
     float line = smoothstep(w, w * .3, abs(r - ri)) * arc;
     float fade = .55 * pow(.78, fi);

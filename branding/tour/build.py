@@ -1,8 +1,8 @@
 #!/usr/bin/python3
 """Illustrations of the Celenn OS tours (build_files/first_steps).
 
-- tour-welcome.svg (600 x 220): the welcome page, the default wallpaper in
-  miniature (night sky, Milky Way, the logo glowing in the middle)
+- tour-welcome.svg (600 x 220): the welcome page, a night sky with the
+  Milky Way and the logo glowing in the middle
 
 - branding/logo/celenn-readme-banner.svg (840 x 200): the same sky with
   the glowing logo and the name in white, the header of the README
@@ -13,13 +13,16 @@ the repository root: python3 branding/tour/build.py
 
 import pathlib
 import random
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "logo"))
+import mark as logo_mark  # noqa: E402
 
 OUT = pathlib.Path("system_files/usr/share/celenn")
 
-# Logo blues (branding/logo/build.py) and the dark accent
-ORBIT = ("#7fe0ff", "#2f6bff")
+# The dark accent, and the color of the stars
 ACCENT = "#4f8dff"
-MOON = "#e6f3ff"
+STAR = "#e6f3ff"
 
 
 def defs(width, height):
@@ -27,10 +30,7 @@ def defs(width, height):
 <clipPath id="card"><rect width="{width}" height="{height}" rx="16"/></clipPath>
 <radialGradient id="sky" cx=".5" cy=".55" r=".75"><stop offset="0" stop-color="#1e3f92"/><stop offset=".45" stop-color="#0f2259"/><stop offset="1" stop-color="#030924"/></radialGradient>
 <linearGradient id="milky" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#5f86d6" stop-opacity="0"/><stop offset=".5" stop-color="#7aa0e8" stop-opacity=".35"/><stop offset="1" stop-color="#5f86d6" stop-opacity="0"/></linearGradient>
-<linearGradient id="orbit" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="{ORBIT[0]}"/><stop offset="1" stop-color="{ORBIT[1]}"/></linearGradient>
-<linearGradient id="planet" x1=".2" y1="1" x2=".8" y2="0"><stop offset="0" stop-color="#cfeeff"/><stop offset=".45" stop-color="#4f98f5"/><stop offset="1" stop-color="#14399e"/></linearGradient>
 <filter id="blur" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
-<filter id="glow" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="5"/></filter>
 </defs>'''
 
 
@@ -45,7 +45,7 @@ def stars(width, height, count, clear, seed):
         r = rng.choice([0.6, 0.7, 0.8, 0.9, 1.1, 1.3])
         o = rng.choice([0.35, 0.5, 0.6, 0.8, 0.9])
         out.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r}" opacity="{o}"/>')
-    return f'<g fill="{MOON}">{"".join(out)}</g>'
+    return f'<g fill="{STAR}">{"".join(out)}</g>'
 
 
 def sky(width, height, milky):
@@ -61,13 +61,8 @@ def welcome():
 <g clip-path="url(#card)">
 {sky(w, h, "M-40 250C120 150 260 160 360 90S560 -10 660 -30")}
 {stars(w, h, 70, (95, 95), 7)}
-<g transform="translate(300 110) scale(1.7)">
-<circle r="46" fill="{ACCENT}" opacity=".22" filter="url(#blur)"/>
-<path d="M30.3 -25.4A40 40 0 1 0 30.3 25.4" fill="none" stroke="{ACCENT}" stroke-width="13" stroke-linecap="round" opacity=".7" filter="url(#glow)"/>
-<path d="M30.3 -25.4A40 40 0 1 0 30.3 25.4" fill="none" stroke="url(#orbit)" stroke-width="10" stroke-linecap="round"/>
-<circle cx="-2" cy="0" r="15" fill="url(#planet)"/>
-<circle cx="40" cy="0" r="8" fill="{MOON}" opacity=".5" filter="url(#glow)"/>
-<circle cx="40" cy="0" r="4.8" fill="{MOON}"/>
+<g transform="translate(300 110) scale(1.5)">
+{mark()}
 </g>
 </g>
 </svg>
@@ -75,13 +70,10 @@ def welcome():
 
 
 def mark():
-    """The logo mark as drawn on the tour, glowing, centred on (0, 0)."""
-    return f'''<circle r="46" fill="{ACCENT}" opacity=".22" filter="url(#blur)"/>
-<path d="M30.3 -25.4A40 40 0 1 0 30.3 25.4" fill="none" stroke="{ACCENT}" stroke-width="13" stroke-linecap="round" opacity=".7" filter="url(#glow)"/>
-<path d="M30.3 -25.4A40 40 0 1 0 30.3 25.4" fill="none" stroke="url(#orbit)" stroke-width="10" stroke-linecap="round"/>
-<circle cx="-2" cy="0" r="15" fill="url(#planet)"/>
-<circle cx="40" cy="0" r="8" fill="{MOON}" opacity=".5" filter="url(#glow)"/>
-<circle cx="40" cy="0" r="4.8" fill="{MOON}"/>'''
+    """The logo mark (branding/logo/mark.py) as drawn on the tour, in a soft
+    blue glow, centred on (0, 0)."""
+    return (f'<circle r="58" fill="{ACCENT}" opacity=".32" filter="url(#blur)"/>'
+            f'{logo_mark.svg()}')
 
 
 def readme_banner():

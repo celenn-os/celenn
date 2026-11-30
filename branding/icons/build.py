@@ -14,7 +14,8 @@
   and system-software-update, which the first steps tour shows, and the
   tour's commands and tiling pages get icons in the same style. The apps
   Celenn OS offers that Tela has no icon for get one too (OFFERED), so that
-  the App Library and the app lists all look alike.
+  the App Library and the app lists all look alike. Celenn OS Tools, the way
+  into everything Celenn OS adds, wears the logo mark.
 - actions: the symbolic icons of the suspend and restart buttons in the
   panel's power menu (Tela has none for restart, and its suspend icon is
   hard to read). They follow the style of Tela's shutdown icon, which stays.
@@ -28,9 +29,13 @@ import math
 import os
 import re
 import shutil
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "logo"))
+import mark  # noqa: E402
+
 REPO = HERE.parent.parent
 LAYER = REPO / "build_files" / "icon_theme" / "layer"
 APPS = REPO / "iso_files" / "welcome"
@@ -252,6 +257,13 @@ def tela_app(body, color="#4f8dff"):
     return svg(circle + body, defs)
 
 
+def emblem(cx, cy, r, color):
+    """The logo mark in one color (with the wider gaps of one-color marks),
+    centered on (cx, cy) with radius r."""
+    return (f'<g transform="translate({cx} {cy}) scale({r / mark.R:.4f})">'
+            + mark.svg(color, mark.GAP_SMALL) + "</g>")
+
+
 def tile(x, y, size, opacity=None, radius=1.6):
     alpha = f' opacity="{opacity}"' if opacity else ""
     return f'<rect x="{x}" y="{y}" width="{size}" height="{size}" rx="{radius}" fill="#fff"{alpha}/>'
@@ -278,14 +290,12 @@ LAUNCHER = tela_app(
 
 
 def store(color):
-    """The first steps tour's store: a white shopping bag with the logo's "c"."""
+    """The first steps tour's store: a white shopping bag with the logo mark."""
     return tela_app(
         '<path d="M25 24v-3a7 7 0 0 1 14 0v3" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>'
         '<path d="M18.5 24h27a1.5 1.5 0 0 1 1.5 1.6l-1.4 19.6a3 3 0 0 1-3 2.8H21.4a3 3 0 0 1-3-2.8L17 25.6'
         'a1.5 1.5 0 0 1 1.5-1.6z" fill="#fff"/>'
-        f'<path d="M37.2 31.5A6.5 6.5 0 1 0 37.2 40.5" fill="none" stroke="{color}" stroke-width="2.6" '
-        'stroke-linecap="round"/>'
-        f'<circle cx="32" cy="36" r="2.4" fill="{color}"/>',
+        + emblem(32, 36, 7.5, color),
         color,
     )
 
@@ -343,15 +353,13 @@ SETTINGS = tela_app(
     SETTINGS_COLOR,
 )
 
-# The Documentation launcher: an open book with the logo's "c"
+# The Documentation launcher: an open book with the logo mark
 DOCS = tela_app(
     '<path d="M32 22c-4.5-3.5-10-4.5-15-4.5v24c5 0 10.5 1 15 4.5z" fill="#fff" opacity=".75"/>'
     '<path d="M32 22c4.5-3.5 10-4.5 15-4.5v24c-5 0-10.5 1-15 4.5z" fill="#fff"/>'
     '<path d="M21 25.5c2.7 .3 5.2 .9 7.5 1.8M21 30.5c2.7 .3 5.2 .9 7.5 1.8M21 35.5c2.7 .3 5.2 .9 7.5 1.8" '
     'stroke="#4f8dff" stroke-width="1.8" stroke-linecap="round" fill="none"/>'
-    '<path d="M42.6 27.2A5 5 0 1 0 42.6 34.8" fill="none" stroke="#4f8dff" stroke-width="2.4" '
-    'stroke-linecap="round"/>'
-    '<circle cx="39" cy="31" r="1.9" fill="#4f8dff"/>'
+    + emblem(39.5, 31, 5.5, "#4f8dff")
 )
 
 # The live ISO installer: an arrow going down into a tray
@@ -392,9 +400,9 @@ def circle_arrow(r, start, end, opacity=None, head=6.2, width=5):
 # the lower one translucent
 UPDATE = tela_app(circle_arrow(13.5, 165, 40) + circle_arrow(13.5, 345, 220, ".45"))
 
-# Celenn OS Tools (the ujust commands as buttons): a wrench, with a
-# screwdriver behind it in translucent white
-TOOLS = tela_app(
+# A wrench, with a screwdriver behind it in translucent white: the
+# Maintenance page of Celenn OS Tools
+WRENCH = (
     '<g transform="translate(32 32) rotate(45)">'
     '<rect x="-2.6" y="-17" width="5.2" height="14" rx="1.2" fill="#fff" opacity=".45"/>'
     '<rect x="-4.2" y="-3" width="8.4" height="20" rx="4.2" fill="#fff" opacity=".45"/></g>'
@@ -404,6 +412,9 @@ TOOLS = tela_app(
     '<circle cx="0" cy="-12" r="8.6" fill="#fff"/>'
     '<rect x="-3.4" y="-8" width="6.8" height="25" rx="3.4" fill="#fff"/></g></g>'
 )
+# Celenn OS Tools, the way into everything Celenn OS adds (first in the
+# dock): the logo mark, as big as the disks of the other app icons
+TOOLS = svg(f'<g transform="translate(32 32) scale({27 / mark.R:.4f})">{mark.svg()}</g>')
 
 # The first steps tour's commands page: a prompt in a terminal window
 COMMANDS = tela_app(
@@ -497,32 +508,30 @@ TOOLS_SYMBOLIC = {
     # Two circling arrows (UPDATE)
     "updates": tools_symbolic(circle_arrow(13.5, 165, 40, width=4.6, head=6.6)
                               + circle_arrow(13.5, 345, 220, ".45", width=4.6, head=6.6)),
-    # The wrench and screwdriver (TOOLS)
-    "maintenance": tools_symbolic(TOOLS.split('url(#disk-fill)"/>', 1)[1].rsplit("</svg>", 1)[0]),
+    # The wrench and screwdriver
+    "maintenance": tools_symbolic(WRENCH),
     # A screen on its stand (TOUR_COMPUTER), the screen hollow
     "computer": tools_symbolic(
         '<path fill-rule="evenodd" d="M17.5 16h29a3.5 3.5 0 0 1 3.5 3.5v20a3.5 3.5 0 0 1-3.5 3.5h-29'
         'a3.5 3.5 0 0 1-3.5-3.5v-20a3.5 3.5 0 0 1 3.5-3.5zM18.5 20.5v18h27v-18z" fill="#fff"/>'
         '<path d="M27.5 43h9l1.5 5h-12z" fill="#fff" opacity=".45"/>'
         '<rect x="21" y="47" width="22" height="3.6" rx="1.8" fill="#fff"/>'),
-    # The store's bag with its "c" (TOUR_STORE), the handle translucent
+    # The store's bag with the logo mark (TOUR_STORE), the handle translucent
     "software": tools_symbolic(
         '<path d="M25 24v-3a7 7 0 0 1 14 0v3" fill="none" stroke="#fff" stroke-width="3.6" '
         'stroke-linecap="round" opacity=".45"/>'
-        '<path mask="url(#bag-c)" d="M18.5 24h27a1.5 1.5 0 0 1 1.5 1.6l-1.4 19.6a3 3 0 0 1-3 2.8H21.4'
+        '<path mask="url(#bag-mark)" d="M18.5 24h27a1.5 1.5 0 0 1 1.5 1.6l-1.4 19.6a3 3 0 0 1-3 2.8H21.4'
         'a3 3 0 0 1-3-2.8L17 25.6a1.5 1.5 0 0 1 1.5-1.6z" fill="#fff"/>',
-        mask("bag-c", '<path d="M37.2 31.5A6.5 6.5 0 1 0 37.2 40.5" fill="none" stroke="#000" stroke-width="3" '
-                      'stroke-linecap="round"/><circle cx="32" cy="36" r="2.6" fill="#000"/>')),
+        mask("bag-mark", emblem(32, 36, 7.5, "#000"))),
     # The palette (TOOLS_APPEARANCE), its wells hollow
     "appearance": tools_symbolic(
         f'<path mask="url(#wells)" d="{PALETTE}" fill="#fff"/>',
         mask("wells", "".join(f'<circle cx="{x}" cy="{y}" r="3.2" fill="#000"/>' for x, y in PALETTE_WELLS))),
-    # The open book with the logo's "c" (DOCS), the left page translucent
+    # The open book with the logo mark (DOCS), the left page translucent
     "help": tools_symbolic(
         '<path d="M32 22c-4.5-3.5-10-4.5-15-4.5v24c5 0 10.5 1 15 4.5z" fill="#fff" opacity=".45"/>'
-        '<path mask="url(#book-c)" d="M32 22c4.5-3.5 10-4.5 15-4.5v24c-5 0-10.5 1-15 4.5z" fill="#fff"/>',
-        mask("book-c", '<path d="M42.6 27.2A5 5 0 1 0 42.6 34.8" fill="none" stroke="#000" stroke-width="2.8" '
-                       'stroke-linecap="round"/><circle cx="39" cy="31" r="2" fill="#000"/>')),
+        '<path mask="url(#book-mark)" d="M32 22c4.5-3.5 10-4.5 15-4.5v24c-5 0-10.5 1-15 4.5z" fill="#fff"/>',
+        mask("book-mark", emblem(39.5, 31, 6, "#000"))),
 }
 
 

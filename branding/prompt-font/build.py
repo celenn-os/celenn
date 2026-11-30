@@ -14,7 +14,7 @@ The glyphs sit in plane 16 private use code points, which Nerd Fonts and
 other fonts leave free, so terminals always fall back to this font for them:
   U+10CB00 logo mark   U+10CB01 arrow   U+10CB02 git branch
   U+10CB03 cross       U+10CB04 lock
-  U+10CB05 upper half  U+10CB06 lower half (the fastfetch logo's pixels)
+  U+10CC00 and up      the fastfetch logo's cells
 
 Needs fontTools. Usage: python3 build.py OUTPUT.ttf
        python3 build.py --check FONT.ttf  (fails when FONT.ttf's outlines or
@@ -23,9 +23,13 @@ Needs fontTools. Usage: python3 build.py OUTPUT.ttf
 """
 import math
 import sys
+from pathlib import Path
 
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "logo"))
+import mark  # noqa: E402
 
 UPM, ADVANCE, ASCENT, DESCENT = 1000, 600, 1069, 293
 # Where COSMIC Terminal puts a line's edges, at its default size of 14 px:
@@ -78,25 +82,12 @@ def stroke(pen, x0, y0, x1, y1, width):
 
 
 def logo(pen):
-    """The logo's "orbit c" (branding/logo/build.py), in one color."""
+    """The logo mark (branding/logo/mark.py) in one color, with the wider gaps
+    of one-color marks, so they stay open at terminal sizes."""
     scale, cx, cy = 8.5, ADVANCE / 2, ICON_Y
-
-    def pt(x, y):  # logo units (y down, -50..50) to font units
-        return (cx + x * scale, cy - y * scale)
-
-    # Orbit: from -40 degrees the long way round to +40 degrees (y down),
-    # stroke width 13 around radius 40, with round caps
-    outer = arc(0, 0, 46.5, -40, -320)
-    inner = arc(0, 0, 33.5, -320, -40)
-    end = (40 * math.cos(math.radians(-320)), 40 * math.sin(math.radians(-320)))
-    start = (40 * math.cos(math.radians(-40)), 40 * math.sin(math.radians(-40)))
-    cap_end = arc(end[0], end[1], 6.5, -320, -320 - 180, 16)
-    cap_start = arc(start[0], start[1], 6.5, -40 + 180, -40, 16)
-    ring = outer + cap_end[1:-1] + inner + cap_start[1:-1]
-    polygon(pen, [tuple(round(v) for v in pt(x, y)) for x, y in ring])
-    for x, y, r in ((-2, 0, 13), (38, 0, 6.5)):  # planet and moon
-        px, py = pt(x, y)
-        circle(pen, px, py, r * scale)
+    for band in mark.polygons(mark.GAP_SMALL):
+        # logo units (y down) to font units (y up)
+        polygon(pen, [(round(cx + x * scale), round(cy - y * scale)) for x, y in band])
 
 
 # The arrow is wider than its cell, like powerline arrows in terminals with
@@ -146,24 +137,102 @@ def lock(pen):
             + arc(300, 400, 100, 180, 0) + [(400, 380), (460, 380)])
 
 
-# Half cells for the fastfetch logo (branding/fastfetch/build.py): block
-# elements from other fonts stop short of the cell bottom in COSMIC Terminal,
-# these span exactly the upper or lower half of the whole line, plus a few
-# units to the sides so no seam shows between cells. The two halves also
-# overlap by a few units at the middle: it rarely falls on a pixel edge, and
-# two antialiased edges there would leave a faint dark line inside the logo
-MIDDLE = round((CELL_TOP + CELL_BOTTOM) / 2)
-OVERLAP = 8
+# The fastfetch logo (branding/fastfetch/build.py): the mark drawn across a
+# grid of LOGO_ROWS lines, one glyph per cell, so its edges are as smooth and
+# exact as text. Each glyph holds the part of the mark inside its cell, in
+# one color (the band covering most of the cell); the gaps and the outside of
+# the disc stay empty, so the translucent terminal shows through them. A cell
+# never holds two bands: a gap is higher than a line. Shapes reach a little
+# into the cells around (CELL_BLEED), where the next glyph draws the same
+# shape, so antialiasing leaves no seam between cells. Laid out for the
+# default size: cells PX_W x LINE_PX pixels (COSMIC Terminal's cell is as
+# wide as a space of its font), the line's top LINE_TOP units above the
+# baseline.
+LOGO_ROWS = 20
+PX_UNITS = UPM / SIZE           # font units per pixel at the default size
+PX_W = ADVANCE / PX_UNITS        # cell width in pixels (8.4)
+LOGO_DIAMETER = LOGO_ROWS * LINE_PX - 8
+LOGO_COLS = math.ceil(LOGO_DIAMETER / PX_W)
+CELL_BLEED = 1.0                 # pixels
+LOGO_FIRST = 0x10CC00            # code point of the first cell glyph
+LINE_TOP = BASELINE_PX * PX_UNITS
 
 
-def upper_half(pen):
-    polygon(pen, [(-8, round(CELL_TOP)), (ADVANCE + 8, round(CELL_TOP)),
-                  (ADVANCE + 8, MIDDLE - OVERLAP), (-8, MIDDLE - OVERLAP)])
+def clip(points, x0, y0, x1, y1):
+    """The part of a polygon inside a rectangle (Sutherland-Hodgman)."""
+    edges = ((0, x0, 1), (0, x1, -1), (1, y0, 1), (1, y1, -1))
+    for axis, limit, side in edges:
+        if not points:
+            break
+        out = []
+        for a, b in zip(points, points[1:] + points[:1]):
+            a_in, b_in = (a[axis] - limit) * side >= 0, (b[axis] - limit) * side >= 0
+            if a_in:
+                out.append(a)
+            if a_in != b_in:
+                t = (limit - a[axis]) / (b[axis] - a[axis])
+                out.append((a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])))
+        points = out
+    return points
 
 
-def lower_half(pen):
-    polygon(pen, [(-8, MIDDLE + OVERLAP), (ADVANCE + 8, MIDDLE + OVERLAP),
-                  (ADVANCE + 8, round(CELL_BOTTOM)), (-8, round(CELL_BOTTOM))])
+def area(points):
+    return abs(sum(x0 * y1 - x1 * y0
+                   for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1]))) / 2
+
+
+def logo_cells():
+    """The fastfetch logo: LOGO_ROWS rows of LOGO_COLS cells, each None (empty)
+    or (band, contour), the band numbered from the top and the contour in
+    font units, in the cell's own coordinates."""
+    scale = LOGO_DIAMETER / 2 / mark.R
+    cx, cy = LOGO_COLS * PX_W / 2, LOGO_ROWS * LINE_PX / 2
+    bands = [[(cx + x * scale, cy + y * scale) for x, y in band]
+             for band in mark.polygons(mark.GAP, step=0.5)]
+    rows = []
+    for row in range(LOGO_ROWS):
+        cells = []
+        for col in range(LOGO_COLS):
+            x0, y0 = col * PX_W, row * LINE_PX
+            x1, y1 = x0 + PX_W, y0 + LINE_PX
+            inside = [area(clip(band, x0, y0, x1, y1)) for band in bands]
+            band = max(range(len(bands)), key=inside.__getitem__)
+            if inside[band] < 0.01:  # square pixels
+                cells.append(None)
+                continue
+            shape = clip(bands[band], x0 - CELL_BLEED, y0 - CELL_BLEED,
+                         x1 + CELL_BLEED, y1 + CELL_BLEED)
+            contour = []
+            for x, y in shape:
+                p = (round((x - x0) * PX_UNITS), round(LINE_TOP - (y - y0) * PX_UNITS))
+                if not contour or contour[-1] != p:
+                    contour.append(p)
+            while len(contour) > 1 and contour[0] == contour[-1]:
+                contour.pop()
+            cells.append((band, contour))
+        rows.append(cells)
+    return rows
+
+
+def logo_glyphs():
+    """Glyph name -> (code point, draw) of the fastfetch logo's cells, one per
+    distinct shape, and each cell's (band, code point)."""
+    glyphs, codes, layout = {}, {}, []
+    for cells in logo_cells():
+        line = []
+        for cell in cells:
+            if cell is None:
+                line.append(None)
+                continue
+            band, contour = cell
+            key = tuple(contour)
+            if key not in codes:
+                codes[key] = LOGO_FIRST + len(codes)
+                glyphs[f"logo{len(codes) - 1:03d}"] = (
+                    codes[key], lambda pen, c=contour: polygon(pen, list(c)))
+            line.append((band, codes[key]))
+        layout.append(line)
+    return glyphs, layout
 
 
 GLYPHS = {
@@ -174,8 +243,7 @@ GLYPHS = {
     "branch": (0x10CB02, branch),
     "cross": (0x10CB03, cross),
     "lock": (0x10CB04, lock),
-    "upperhalf": (0x10CB05, upper_half),
-    "lowerhalf": (0x10CB06, lower_half),
+    **logo_glyphs()[0],
 }
 
 

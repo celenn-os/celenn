@@ -1,8 +1,7 @@
 // Render the boot screen images from the logo SVGs, with Playwright's
 // Chromium: bgrt-fallback.png (the mark, 192 px square) and watermark.png
-// ("Celenn OS" alone, 70 px high, as in the wallpaper's corner: the mark is
-// a "C", so the mark then "Celenn" read as a double C, and the middle of
-// the screen already shows the mark when the PC has no logo of its own).
+// ("Celenn OS" alone, 70 px high, as in the wallpaper's corner: the middle
+// of the screen already shows the mark when the PC has no logo of its own).
 // Usage: node render.js (from this folder)
 const { chromium } = require('playwright');
 const fs = require('fs');
