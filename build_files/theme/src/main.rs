@@ -20,7 +20,7 @@ use cosmic_config::{ConfigSet, CosmicConfigEntry};
 use cosmic_theme::palette::{Srgb, Srgba};
 use cosmic_theme::{AlphaMap, BlurStrength, Theme, ThemeBuilder};
 
-/// Dark theme accent: the middle of the logo orbit gradient (#4f8dff).
+/// Dark theme accent: the middle band of the logo mark (#4f8dff).
 const ACCENT_DARK: Srgb<u8> = Srgb::new(0x4f, 0x8d, 0xff);
 /// Dark theme accent of the images of 2026-11-26 (#266, reverted: the cyan
 /// side felt harsh and not "space" enough)

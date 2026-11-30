@@ -3,7 +3,7 @@
 
 The frames of the spinner Plymouth theme are grey or white on transparency.
 Each pixel keeps its alpha and its brightness, and takes the hue of the logo:
-dark pixels go to the deep orbit blue, bright ones to the light orbit blue.
+dark pixels go to a deep logo blue, bright ones to the palest one.
 Usage: tint.py SPINNER_DIR OUT_DIR
 """
 import sys
@@ -11,8 +11,8 @@ from pathlib import Path
 
 from PIL import Image
 
-DEEP = (0x2F, 0x6B, 0xFF)   # logo orbit gradient, end
-LIGHT = (0x7F, 0xE0, 0xFF)  # logo orbit gradient, start
+DEEP = (0x2F, 0x6B, 0xFF)   # the middle band of the logo on light backgrounds
+LIGHT = (0x7F, 0xE0, 0xFF)  # the top band of the logo mark
 
 src, out = Path(sys.argv[1]), Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)

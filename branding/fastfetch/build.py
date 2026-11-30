@@ -3,8 +3,8 @@
 
 Writes system_files/usr/share/ublue-os/fastfetch/celenn-{dark,light}.txt
 (24-bit color art, shown by `fastfetch` through ublue-fastfetch). The light
-version darkens the moon and the planet highlight, which would vanish on a
-light terminal background.
+version uses the mark's colors for light backgrounds (branding/logo/mark.py),
+where its palest blue would fade away.
 
 The logo is drawn on a grid of pixels, two per terminal cell (top and bottom
 half), with as many columns as needed for a round logo in COSMIC Terminal.
@@ -26,12 +26,16 @@ Needs rsvg-convert (librsvg), python3-numpy and python3-pillow:
 import pathlib
 import re
 import subprocess
+import sys
 import tempfile
 
 import numpy as np
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "branding/logo"))
+import mark  # noqa: E402
+
 LOGO = ROOT / "branding/logo/celenn-logo.svg"
 OUT = ROOT / "system_files/usr/share/ublue-os/fastfetch"
 # Height / width of a COSMIC Terminal cell with its default font and line
@@ -46,8 +50,8 @@ COLS = round(ROWS * CELL_ASPECT)
 SUB = 8
 # Width of the logo's viewBox (-50 -50 100 100)
 VIEW = 100
-# Colors of the mark that are too pale for a light background
-LIGHT_SWAPS = {"#e6f3ff": "#1d47c4", "#cfeeff": "#4f98f5"}
+# The mark's colors, and those for a light background
+LIGHT_SWAPS = dict(zip(mark.COLORS, mark.COLORS_LIGHT))
 # Pixels at least half covered by the logo get its color, the others stay
 # empty. They are not blended with a background color: the Celenn OS
 # terminal is translucent, so any blend shows as darker squares on the edges.
@@ -114,8 +118,9 @@ def neighbors(on: np.ndarray):
 
 def pixel_mask(coverage: np.ndarray, color: np.ndarray) -> np.ndarray:
     """The pixels drawn: the half covered ones. A lone pixel hanging from a
-    shape (one set neighbor at most), as at each end of the "c", gets a pixel
-    on either side, in its color, so the round end doesn't end in a spike."""
+    shape (one set neighbor at most), as at the pointed ends of the bands,
+    gets a pixel on either side, in its color, so the end doesn't end in a
+    spike."""
     on = coverage >= MIN_COVERAGE
     up, down, left, right = neighbors(on)
     count = up.astype(int) + down + left + right

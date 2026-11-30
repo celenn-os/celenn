@@ -23,9 +23,13 @@ Needs fontTools. Usage: python3 build.py OUTPUT.ttf
 """
 import math
 import sys
+from pathlib import Path
 
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "logo"))
+import mark  # noqa: E402
 
 UPM, ADVANCE, ASCENT, DESCENT = 1000, 600, 1069, 293
 # Where COSMIC Terminal puts a line's edges, at its default size of 14 px:
@@ -78,25 +82,12 @@ def stroke(pen, x0, y0, x1, y1, width):
 
 
 def logo(pen):
-    """The logo's "orbit c" (branding/logo/build.py), in one color."""
+    """The logo mark (branding/logo/mark.py) in one color, with the wider gaps
+    of one-color marks, so they stay open at terminal sizes."""
     scale, cx, cy = 8.5, ADVANCE / 2, ICON_Y
-
-    def pt(x, y):  # logo units (y down, -50..50) to font units
-        return (cx + x * scale, cy - y * scale)
-
-    # Orbit: from -40 degrees the long way round to +40 degrees (y down),
-    # stroke width 13 around radius 40, with round caps
-    outer = arc(0, 0, 46.5, -40, -320)
-    inner = arc(0, 0, 33.5, -320, -40)
-    end = (40 * math.cos(math.radians(-320)), 40 * math.sin(math.radians(-320)))
-    start = (40 * math.cos(math.radians(-40)), 40 * math.sin(math.radians(-40)))
-    cap_end = arc(end[0], end[1], 6.5, -320, -320 - 180, 16)
-    cap_start = arc(start[0], start[1], 6.5, -40 + 180, -40, 16)
-    ring = outer + cap_end[1:-1] + inner + cap_start[1:-1]
-    polygon(pen, [tuple(round(v) for v in pt(x, y)) for x, y in ring])
-    for x, y, r in ((-2, 0, 13), (38, 0, 6.5)):  # planet and moon
-        px, py = pt(x, y)
-        circle(pen, px, py, r * scale)
+    for band in mark.polygons(mark.GAP_SMALL):
+        # logo units (y down) to font units (y up)
+        polygon(pen, [(round(cx + x * scale), round(cy - y * scale)) for x, y in band])
 
 
 # The arrow is wider than its cell, like powerline arrows in terminals with
