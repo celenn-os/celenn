@@ -609,6 +609,7 @@ desktop_tour() {
     screenshot "${SHOTS}/04-app-library"
     monitor "sendkey esc"
     sleep 3
+    workspaces_shot
 
     # Files (the folder icons: the test user's home, in grid view), Settings
     # (accent, theme), COSMIC Store (our rebuild, which no other step starts:
@@ -783,6 +784,71 @@ desktop_tour() {
     fi
 }
 
+# The workspaces overview, opened from the panel's Workspaces button (its
+# third on the left) as a person would, then closed (Escape). The overview
+# is drawn by the cosmic-workspaces that the session starts (cosmic-session,
+# with the compositor's privileged protocols): the button runs the program
+# again, which only asks the running one to show it. The screen below the
+# panel must change (the overview's strip of workspaces); if it does not,
+# says which copies of cosmic-workspaces run, who owns its D-Bus name and
+# what it logged.
+workspaces_shot() {
+    local running x shot before change
+    running="ps -o pid=,ppid=,etimes=,args= -u ${DEMO_USER} | grep '[c]osmic-workspaces' || true"
+    vm "${running}" | grep -q . \
+        || desktop_problem "cosmic-workspaces, which draws the workspaces overview, was not running in the session"
+    pointer 960 0
+    sleep 1
+    screenshot panel
+    before=""
+    for shot in "${OUT}/panel.png" "${OUT}/panel.ppm"; do
+        [[ -s "${shot}" ]] && before="${shot}" && break
+    done
+    # The panel is centered: it starts where its end mirrors. Its left
+    # buttons are 48 pixels apart, the first one 24 pixels in. Without an
+    # end, the panel is COSMIC's own, from edge to edge (images before
+    # 2026-11-30, which the update test starts from): its first button is
+    # Workspaces, as text.
+    local y=24
+    if [[ -n "${before}" ]] && x="$(power_button_x "${before}")"; then
+        x=$(( 1920 - (x + 22) + 24 + 2 * 48 ))
+    else
+        x=55
+        y=20
+        warn "the panel goes from edge to edge (COSMIC's own): Workspaces button taken at ${x}"
+    fi
+    pointer "${x}" "${y}" click
+    sleep 4
+    screenshot "${SHOTS}/04-workspaces"
+    for shot in "${OUT}/${SHOTS}/04-workspaces.png" "${OUT}/${SHOTS}/04-workspaces.ppm"; do
+        [[ -s "${shot}" ]] && break
+    done
+    # The mean change of the screen below the panel, from 0 to 255: about 3
+    # with the overview's strip, 0 without
+    change="$(python3 -I - "${before}" "${shot}" <<'EOF_CHANGE' || true
+import sys
+from PIL import Image, ImageChops, ImageStat
+
+before, after = (Image.open(path).convert("L").crop((0, 60, 1920, 1080)) for path in sys.argv[1:3])
+print(round(ImageStat.Stat(ImageChops.difference(before, after)).mean[0], 2))
+EOF_CHANGE
+)"
+    rm -f "${OUT}/panel.png" "${OUT}/panel.ppm"
+    if [[ -z "${change}" ]]; then
+        warn "the workspaces overview could not be compared with the desktop"
+    elif ! python3 -c "import sys; sys.exit(float(sys.argv[1]) < 1)" "${change}"; then
+        desktop_problem "the panel's Workspaces button (at x ${x}) did not open the workspaces overview (screen change ${change})"
+        log "Workspaces overview: $(vm "${running}" | tr '\n' ' ')"
+        log "Workspaces overview, D-Bus name: $(vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
+            busctl --user status com.system76.CosmicWorkspaces 2>&1 | grep -E '^(PID|Comm|CommandLine|Failed)' | tr '\n' ' '" || true)"
+        log "Workspaces overview, its log: $(vm "journalctl -b _UID=\$(id -u ${DEMO_USER}) --no-pager -o cat \
+            | grep -iE 'workspaces|panel-button' | tail -n 20 | tr '\n' ' '" || true)"
+    fi
+    monitor "sendkey esc"
+    sleep 2
+    pointer 0 0
+}
+
 # Usage: vm_check_crashes <label>
 #   Programs that crashed since the system started (systemd-coredump). A crash
 #   of a COSMIC or Celenn OS program is an error (returns 1), any other one
@@ -803,7 +869,21 @@ vm_check_crashes() {
             echo "::warning::${label}: ${name} crashed (${line})"
         fi
     done <<< "${crashes}"
-    [[ -z "${crashes}" ]] || printf '%s\n' "${crashes}" > "${OUT}/crashes-${label}.log"
+    if [[ -n "${crashes}" ]]; then
+        printf '%s\n' "${crashes}" > "${OUT}/crashes-${label}.log"
+        # When each program crashed and with which signal, then the top of
+        # each crashed thread's stack (the first one listed), in the run's
+        # annotations: the artifacts are not always at hand
+        log "${label}: crashes: $(vm 'coredumpctl list --no-pager --no-legend' 2>/dev/null | tr -s ' ' | tr '\n' ';')"
+        awk '/^Process [0-9]+ \(/ { if (out) print out; out = $2 " " $3 ":"; frames = -1; next }
+            /Stack trace of thread/ { frames = (frames == -1) ? 0 : 99; next }
+            frames >= 0 && frames < 12 && /^ *#[0-9]+ / { sub(/^ +/, ""); out = out " " $0 " |"; frames++ }
+            END { if (out) print out }' <<< "${crashes}" | while IFS= read -r line; do
+            log "${label}: stack of ${line:0:1800}"
+        done
+        # A Rust program says why it panicked before it aborts
+        log "${label}: panics: $(vm "journalctl -b --no-pager -o short-precise | grep -A3 'panicked at' | head -n 24" 2>/dev/null | tr '\n' ';' | cut -c1-3000)"
+    fi
     return "${errors}"
 }
 

@@ -12,6 +12,10 @@ on:
         description: "Build run id (empty: the latest successful build of main)"
         type: string
         required: false
+      update_run_id:
+        description: "Test image updates run id whose screenshots are added (optional)"
+        type: string
+        required: false
 
 permissions:
   contents: write  # push the screenshots branch
@@ -31,6 +35,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           RUN_ID: ${{ inputs.run_id }}
+          UPDATE_RUN_ID: ${{ inputs.update_run_id }}
         run: |
           set -euo pipefail
           if [[ -z "${RUN_ID}" ]]; then
@@ -44,6 +49,16 @@ jobs:
               cp dl/"${image}"/screenshots/* "shots/${image}/" 2>/dev/null || true
             fi
           done
+          # The update test's screenshots (an account made by the previous
+          # image), next to them
+          if [[ -n "${UPDATE_RUN_ID}" ]]; then
+            for image in celenn celenn-nvidia; do
+              if gh run download "${UPDATE_RUN_ID}" -R "${REPO}" -n "update-test-${image}" -D "dl/update-${image}"; then
+                mkdir -p "shots/${image}-update"
+                cp dl/"update-${image}"/screenshots/* "shots/${image}-update/" 2>/dev/null || true
+              fi
+            done
+          fi
           [[ -n "$(ls -A shots)" ]] || { echo "::error::No screenshots in run ${RUN_ID}"; exit 1; }
           printf 'Screenshots of build run %s/%s/actions/runs/%s\n' \
               "${GITHUB_SERVER_URL}" "${REPO}" "${RUN_ID}" > shots/README.md
