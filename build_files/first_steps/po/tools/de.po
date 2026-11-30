@@ -1327,3 +1327,6 @@ msgstr "Er heißt dann {}: ohne Leerzeichen und Akzente, höchstens 30 Zeichen."
 
 msgid "Use at least one letter or digit."
 msgstr "Verwenden Sie mindestens einen Buchstaben oder eine Ziffer."
+
+msgid "Could not switch user: the screen could not be locked."
+msgstr "Benutzerwechsel nicht möglich: Der Bildschirm konnte nicht gesperrt werden."

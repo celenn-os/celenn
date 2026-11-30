@@ -1223,7 +1223,7 @@ msgid "Photos and stories"
 msgstr "Foto e storie"
 
 msgid "{} could not be added. Is this computer connected to the internet?"
-msgstr "Impossibile aggiungere {}. Questo computer è connesso a internet?"
+msgstr "Impossibile aggiungere {}. Questo computer è connesso a Internet?"
 
 msgid "{} is in your apps."
 msgstr "{} è tra le tue app."
@@ -1327,3 +1327,6 @@ msgstr "Si chiamerà {}: senza spazi né accenti, al massimo 30 caratteri."
 
 msgid "Use at least one letter or digit."
 msgstr "Usa almeno una lettera o una cifra."
+
+msgid "Could not switch user: the screen could not be locked."
+msgstr "Impossibile cambiare utente: non è stato possibile bloccare lo schermo."

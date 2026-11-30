@@ -33,10 +33,15 @@ stub() { # name [body]
     printf '#!/usr/bin/bash\necho "%s $*" >> "${LOG}"\n%s\n' "$1" "${2:-exit 0}" > "${STUBS}/$1"
     chmod +x "${STUBS}/$1"
 }
-for name in flatpak rpm-ostree systemctl umount mount chown groupadd usermod \
-    useradd chpasswd celenn-bootc hostnamectl; do
+for name in flatpak rpm-ostree umount mount chown groupadd usermod \
+    userdel celenn-bootc hostnamectl; do
     stub "${name}"
 done
+# Fail on request: FAILING="chpasswd" or "systemctl"
+stub systemctl '[[ " ${FAILING:-} " != *" systemctl "* ]]'
+stub chpasswd '[[ " ${FAILING:-} " != *" chpasswd "* ]]'
+# The accounts useradd made are known to id (below)
+stub useradd 'echo "${@: -1}" >> "${T}/created"'
 stub busctl 'echo "o \"/org/freedesktop/Accounts/User1001\""'
 stub systemd-escape 'echo "unit.mount"'
 stub mountpoint 'exit "${MOUNTED:-1}"'
@@ -50,7 +55,9 @@ stub findmnt '[[ "${VERIFY_NEW:-0}" == 1 && "$*" == *--verify*fstab.* ]] && exit
 # GROUPS_<name>; numeric ids are their own group
 stub id '
 case "$1" in
-    -u) var="UID_$2"; [[ -n "${!var:-}" ]] || exit 1; echo "${!var}" ;;
+    -u) var="UID_$2"
+        if grep -qxF -- "$2" "${T}/created" 2>/dev/null; then echo 1002; exit 0; fi
+        [[ -n "${!var:-}" ]] || exit 1; echo "${!var}" ;;
     -nG) var="GROUPS_$2"; echo "$2 ${!var:-}" ;;
     -g) echo "$2" ;;
 esac'
@@ -284,6 +291,30 @@ done
 printf '\n%s\n' "${rules}" > "${T}/input"
 INPUT="${T}/input" run celenn-parental-helper add-child lea Léa
 { [[ "${status}" == 1 ]] && ! grep -q useradd "${LOG}"; } && ok || fail "add-child without a password: ${output}"
+# Rules that are not understood: no account is made
+printf 'secret\n%s\n' '{"limit":{"enabled":"yes"}}' > "${T}/input"
+INPUT="${T}/input" run celenn-parental-helper add-child lea Léa
+{ [[ "${status}" == 1 ]] && ! grep -q useradd "${LOG}"; } && ok || fail "add-child with bad rules: ${output}"
+# A password that is refused, or rules that cannot be applied: the account is
+# removed again, with its rules, so that trying again works
+printf 'secret\n%s\n' "${rules}" > "${T}/input"
+for failing in chpasswd systemctl; do
+    rm -f "${T}/created"
+    FAILING="${failing}" INPUT="${T}/input" run celenn-parental-helper add-child lea Léa
+    { [[ "${status}" != 0 ]] && logged "useradd --create-home --comment Léa lea" \
+        && logged "userdel --remove lea" && [[ ! -e "${T}/rules/lea.json" ]] \
+        && grep -q "The account lea was not created" <<<"${output}"; } \
+        && ok || fail "add-child with a failing ${failing}: ${output} ($(tr '\n' ';' < "${LOG}"))"
+done
+# All goes well: the account, its password, its rules, its picture
+rm -f "${T}/created"
+INPUT="${T}/input" run celenn-parental-helper add-child lea Léa
+{ [[ "${status}" == 0 && "$(cat "${T}/rules/lea.json")" == "${want}" ]] \
+    && logged "useradd --create-home --comment Léa lea" && logged "chpasswd " \
+    && logged "usermod -aG celenn-children lea" && ! grep -q userdel "${LOG}" \
+    && grep -q "Account lea created" <<<"${output}"; } \
+    && ok || fail "add-child lea: ${output} ($(tr '\n' ';' < "${LOG}"))"
+rm -f "${T}/created" "${T}/rules/lea.json"
 
 # --- celenn-parental-extend -------------------------------------------------
 mkdir -p "${T}/state"

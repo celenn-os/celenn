@@ -9,7 +9,9 @@
 #                     creates an account without administrator rights, with
 #                     the password on the first line of the standard input and
 #                     its rules (JSON) on the second; its profile picture is
-#                     one of Celenn OS's (/usr/share/pixmaps/faces/*.png)
+#                     one of Celenn OS's (/usr/share/pixmaps/faces/*.png).
+#                     All or nothing: an account that could not get its
+#                     password or its rules is removed again.
 #
 # Administrators cannot get rules: they could remove them anyway.
 # The rules are applied by celenn-parental-controls.service, started here.
@@ -40,11 +42,11 @@ check_child() {
     fi
 }
 
-# Writes the rules read from JSON (the first argument), each value checked
-# and kept in its range
-write_rules() {
-    local user="$1" json="$2" rules
-    rules="$(jq -ce '
+# Prints the rules read from JSON (the first argument), each value checked
+# and kept in its range. Fails, with nothing changed, when they are not
+# understood.
+read_rules() {
+    jq -ce '
         def minutes($top): if type == "number" then ([floor, 0] | max) as $v | [$v, $top] | min else error("not a number") end;
         def flag: if type == "boolean" then . else error("not true or false") end;
         {
@@ -56,7 +58,12 @@ write_rules() {
             allowed: ((.apps.allowed // []) | if type == "array" then . else error("not a list") end
                 | map(select(type == "string" and test("^[A-Za-z0-9._+-]{1,255}$"))) | unique)
           }
-        }' <<<"${json}")" || { echo "Rules not understood: ${json}" >&2; exit 1; }
+        }' <<<"$1" || { echo "Rules not understood: $1" >&2; return 1; }
+}
+
+# Writes the rules of an account (as read_rules printed them) and applies them
+write_rules() {
+    local user="$1" rules="$2"
     install -d -m 0755 "${CONFIG_DIR}"
     printf '%s\n' "${rules}" > "${CONFIG_DIR}/${user}.json.tmp"
     chmod 0644 "${CONFIG_DIR}/${user}.json.tmp"
@@ -68,11 +75,24 @@ write_rules() {
     systemctl start celenn-parental-controls.service
 }
 
+# add-child stopped after it created the account (an EXIT trap): the account
+# goes away again. It must not stay without a password or without its rules,
+# and trying again must not find that it "exists already".
+undo_add_child() {
+    rm -f "${CONFIG_DIR}/${created}.json" "${CONFIG_DIR}/${created}.json.tmp"
+    if userdel --remove "${created}" >/dev/null 2>&1; then
+        echo "The account ${created} was not created." >&2
+    else
+        echo "The account ${created} is incomplete and could not be removed." >&2
+    fi
+}
+
 case "${1:-} $#" in
     "set 2")
         valid_user "$2" || usage
         check_child "$2"
-        write_rules "$2" "$(cat)"
+        rules="$(read_rules "$(cat)")" || exit 1
+        write_rules "$2" "${rules}"
         ;;
     "add-child 3" | "add-child 4")
         valid_user "$2" || usage
@@ -96,10 +116,16 @@ case "${1:-} $#" in
             echo "No password given." >&2
             exit 1
         fi
+        # Before the account exists: rules that are not understood leave
+        # nothing behind
+        rules="$(read_rules "${json}")" || exit 1
         useradd --create-home --comment "${name}" "$2"
+        created="$2"
+        trap undo_add_child EXIT
         printf '%s:%s\n' "$2" "${password}" | chpasswd
         check_child "$2"
-        write_rules "$2" "${json}"
+        write_rules "$2" "${rules}"
+        trap - EXIT
         # The picture, through AccountsService (the login screen and COSMIC
         # Settings read it there); the account works without it
         if [[ -n "${picture}" ]]; then

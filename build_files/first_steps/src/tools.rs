@@ -112,6 +112,7 @@ pub(crate) const TEMPLATE_NAME: &str = "celenn-tools.pot";
 /// The window's own texts and the tools'; each page lists its own
 const TEXTS: &[&str] = &[
     "Celenn OS Tools",
+    SWITCH_USER_FAILED,
     "Some changes ask for the password of a parent or an administrator.",
     "Toolbox",
     "Every day",
@@ -446,6 +447,30 @@ impl Tool {
     }
 }
 
+/// What `celenn-switch-user` says when it cannot lock the screen
+const SWITCH_USER_FAILED: &str = "Could not switch user: the screen could not be locked.";
+
+/// `celenn-tools --switch-user-failed`, run by /usr/libexec/celenn-switch-user
+/// when the screen could not be locked: says so in the session's language, in
+/// a notification and on the error output. The script has no translations of
+/// its own: the text is in the catalog, checked like every other one.
+fn switch_user_failed() -> i32 {
+    let message = i18n::tr(SWITCH_USER_FAILED);
+    eprintln!("{message}");
+    let sent = std::process::Command::new("notify-send")
+        .args([
+            "--app-name=COSMIC",
+            "--icon=dialog-warning-symbolic",
+            message,
+        ])
+        .stdin(std::process::Stdio::null())
+        .status();
+    if let Err(error) = sent {
+        eprintln!("notify-send: {error}");
+    }
+    1
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args: Vec<String> = std::env::args().collect();
     let options = &args[1..];
@@ -479,6 +504,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if options.iter().any(|arg| arg == "--housekeeping") {
         std::process::exit(housekeeping::run());
+    }
+    if options.iter().any(|arg| arg == "--switch-user-failed") {
+        std::process::exit(switch_user_failed());
     }
     if let Some(code) = updates_page::command_line(options) {
         std::process::exit(code);
@@ -918,6 +946,7 @@ impl App {
                 .push(text::monotext(command).size(13))
                 .push(
                     widget::button::icon(common::symbol_handle("edit-copy-symbolic", 0))
+                        .name(tr("Copy"))
                         .tooltip(tr("Copy"))
                         .on_press(Message::CopyCommand(command)),
                 );

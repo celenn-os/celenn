@@ -1223,7 +1223,7 @@ msgid "Photos and stories"
 msgstr "Photos et stories"
 
 msgid "{} could not be added. Is this computer connected to the internet?"
-msgstr "{} n’a pas pu être ajouté. Cet ordinateur est-il connecté à internet ?"
+msgstr "{} n’a pas pu être ajouté. Cet ordinateur est-il connecté à Internet ?"
 
 msgid "{} is in your apps."
 msgstr "{} est dans vos applications."
@@ -1327,3 +1327,6 @@ msgstr "Il s’appellera {} : sans espaces ni accents, 30 caractères au plus."
 
 msgid "Use at least one letter or digit."
 msgstr "Utilisez au moins une lettre ou un chiffre."
+
+msgid "Could not switch user: the screen could not be locked."
+msgstr "Impossible de changer d’utilisateur : l’écran n’a pas pu être verrouillé."

@@ -273,7 +273,7 @@ msgid "Send without a cable"
 msgstr "Enviar sin cable"
 
 msgid "With LocalSend, already on this computer. The files go straight through your Wi-Fi, encrypted, not through the internet."
-msgstr "Con LocalSend, ya en este ordenador. Los archivos van directamente por tu wifi, cifrados, sin pasar por internet."
+msgstr "Con LocalSend, ya en este ordenador. Los archivos van directamente por tu wifi, cifrados, sin pasar por Internet."
 
 msgid "On the phone, scan this code and install LocalSend (Play Store or App Store)."
 msgstr "En el móvil, escanea este código e instala LocalSend (Play Store o App Store)."
@@ -315,7 +315,7 @@ msgid "Installing: {} of {}"
 msgstr "Instalando: {} de {}"
 
 msgid "No internet connection"
-msgstr "Sin conexión a internet"
+msgstr "Sin conexión a Internet"
 
 msgid "Apps and updates need it."
 msgstr "Las aplicaciones y las actualizaciones la necesitan."
