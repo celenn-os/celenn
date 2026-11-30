@@ -1,7 +1,8 @@
 // Celenn OS Tools: a tool's page in the window (tools.rs). Its header (its
 // symbol, its name, what it does, the "?" of its guide), its rows, which
 // come from the pages that hold their state, then the way back to the
-// toolbox and the matching command.
+// toolbox and, with technical details shown (tools_details.rs), the
+// matching command.
 
 use super::*;
 
@@ -50,6 +51,11 @@ impl App {
                             .map(Message::Maintenance),
                     );
                 }
+                if self.details
+                    && let Some(details) = self.updates.details_view()
+                {
+                    parts.push(details.map(Message::Updates));
+                }
                 parts
             }
             Tool::Space => vec![
@@ -72,9 +78,7 @@ impl App {
             Tool::Help => vec![self.help.view().map(Message::Help)],
             Tool::WebApps => vec![self.webapps.view().map(Message::WebApps)],
             Tool::Advanced => vec![
-                self.updates
-                    .view(updates_page::Part::Advanced)
-                    .map(Message::Updates),
+                self.updates.advanced(self.details_row(), Message::Updates),
                 more(more::Part::Advanced),
             ],
             _ => vec![more(more_part(tool))],
@@ -157,11 +161,13 @@ impl App {
         } else {
             widget::space::vertical().height(Length::Shrink).into()
         };
+        // (nothing under the rows: the footer's own margin keeps them apart
+        // from it, and a page that fits in the window never scrolls for
+        // an empty space)
         let body = widget::column::with_capacity(3)
             .push(header)
             .push(widget::space::vertical().height(space_m))
-            .push(rows)
-            .push(widget::space::vertical().height(space_m));
+            .push(rows);
         let mut footer = widget::row::with_capacity(5)
             .spacing(space_xxs)
             .align_y(Alignment::Center)
@@ -171,7 +177,9 @@ impl App {
                     .on_press(Message::Open(None)),
             )
             .push(widget::space::horizontal().width(Length::Fill));
-        if let Some(command) = tool.command() {
+        if self.details
+            && let Some(command) = tool.command()
+        {
             footer = footer
                 .push(dim_caption(tr("In a terminal:")))
                 .push(text::monotext(command).size(13))

@@ -1044,7 +1044,7 @@ msgstr ""
 msgid "Update"
 msgstr ""
 
-msgid "Useful when you know what you are doing. Each one is also a ujust command."
+msgid "Nothing here is needed day to day. Useful when you know what you are doing."
 msgstr ""
 
 msgid "Version {}"
@@ -1849,4 +1849,22 @@ msgid "A padlock marks what asks for {}'s password."
 msgstr ""
 
 msgid "A padlock marks what asks for the password of a parent or an administrator."
+msgstr ""
+
+msgid "Show technical details"
+msgstr ""
+
+msgid "The ujust commands, the exact versions and the update log."
+msgstr ""
+
+msgid "Exact version"
+msgstr ""
+
+msgid "Update log"
+msgstr ""
+
+msgid "What the last checks for updates did, line by line."
+msgstr ""
+
+msgid "Nothing in the log yet, or only an administrator can read it."
 msgstr ""

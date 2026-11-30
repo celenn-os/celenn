@@ -49,6 +49,10 @@ use std::time::{Duration, Instant};
 // Go back: the previous version, its button and how it works
 #[path = "updates_rollback.rs"]
 mod rollback;
+// With technical details shown: the exact version and the update log
+#[path = "updates_details.rs"]
+mod details;
+pub use details::TEXTS as DETAILS_TEXTS;
 
 const HELPER: &str = "/usr/libexec/celenn-updates-helper";
 const RELEASES: &str = "https://github.com/celenn-os/celenn/releases";
@@ -194,6 +198,11 @@ pub enum Message {
     /// After a change that worked: the status read again, which ends it (the
     /// page shows the change until the status says it)
     Changed(Result<Status, String>),
+    /// Technical details (updates_details.rs): show or hide the update log,
+    /// the log read, the exact version to the clipboard
+    Log,
+    LogRead(String),
+    CopyVersion,
 }
 
 pub struct Page {
@@ -212,6 +221,8 @@ pub struct Page {
     /// The version cannot be read: the card that says so, in place of the
     /// rows (its "Try again" reads it again)
     status_card: Option<Card<()>>,
+    /// The update log, once shown (updates_details.rs)
+    log: Option<String>,
 }
 
 /// The parts of the page, each in its own tool (tools.rs): the version and
@@ -334,6 +345,7 @@ impl Page {
             progress: update_progress::read(),
             failed: None,
             status_card: None,
+            log: None,
         };
         (page, refresh())
     }
@@ -449,6 +461,9 @@ impl Page {
                 );
             }
             Message::Failed(failed) => self.failed = Some(*failed),
+            Message::Log | Message::LogRead(_) | Message::CopyVersion => {
+                return self.details_update(message);
+            }
             // The window shows it (tools.rs)
             Message::Toast(_) => {}
             Message::Progress(progress) => {
@@ -535,22 +550,51 @@ impl Page {
             Some(Ok(status)) => match part {
                 Part::Main => {
                     content = content.push(self.versions(status, space_xxs, space_s));
-                    if let Some(section) = self.paused_section(status, false, space_xxs, space_s) {
-                        content = content.push(section);
+                    if let Some(rows) = self.paused_rows(status, false, space_xxs, space_s) {
+                        content = content.push(section_of(rows));
                     }
                 }
                 Part::Rollback => content = content.push(self.rollback(status, space_s)),
-                Part::Advanced => {
-                    if let Some(section) = self.channel_section(status, space_xxs, space_s) {
-                        content = content.push(section);
-                    }
-                    if let Some(section) = self.older_section(status, space_s) {
-                        content = content.push(section);
-                    }
-                }
+                // (in one section with the window's own row: advanced())
+                Part::Advanced => {}
             },
         }
         content.into()
+    }
+
+    /// For experienced users' first section: `first` (the window's own
+    /// row, "Show technical details"), then the channel switch, or the
+    /// paused updates, and an older version
+    pub fn advanced<'a, M: Clone + 'static>(
+        &'a self,
+        first: Element<'a, M>,
+        wrap: fn(Message) -> M,
+    ) -> Element<'a, M> {
+        let cosmic_theme::Spacing {
+            space_xxs, space_s, ..
+        } = theme::spacing();
+        let mut section = settings::section().add(first);
+        match &self.status {
+            Some(Ok(status)) => {
+                let channel = self.channel_rows(status, space_xxs, space_s);
+                let older = self.older_rows(status, space_s);
+                for row in channel.into_iter().chain(older).flatten() {
+                    section = section.add(row.map(wrap));
+                }
+            }
+            // The card that says why the version cannot be read, under it
+            Some(Err(_)) => {
+                if let Some(card) = &self.status_card {
+                    return widget::column::with_capacity(2)
+                        .spacing(space_s)
+                        .push(section)
+                        .push(card.view(Message::StatusCard).map(wrap))
+                        .into();
+                }
+            }
+            None => {}
+        }
+        section.into()
     }
 
     /// The previous version, for the toolbox's tile (tools.rs)
@@ -722,13 +766,13 @@ impl Page {
     /// Updates paused on an older version: said with the version, with the
     /// button that resumes them, and the download it starts when
     /// `with_progress` (Update shows it with the versions)
-    fn paused_section<'a>(
+    fn paused_rows<'a>(
         &'a self,
         status: &'a Status,
         with_progress: bool,
         space_xxs: u16,
         space_s: u16,
-    ) -> Option<Element<'a, Message>> {
+    ) -> Option<Vec<Element<'a, Message>>> {
         if status.channel()? != Channel::Pinned {
             return None;
         }
@@ -744,7 +788,7 @@ impl Page {
                     .into(),
             )
         };
-        let mut section = settings::section().add(
+        let mut rows = vec![
             settings::item_row(vec![
                 state_icon("media-playback-pause-symbolic", false),
                 two_lines(
@@ -753,28 +797,29 @@ impl Page {
                 ),
                 button,
             ])
-            .spacing(space_s),
-        );
+            .spacing(space_s)
+            .into(),
+        ];
         if with_progress
             && self.downloading()
             && let Some(row) = self.progress_row(space_xxs, space_s)
         {
-            section = section.add(row);
+            rows.push(row);
         }
-        Some(section.into())
+        Some(rows)
     }
 
     /// The "Get new features early" switch (stable or testing), for systems
     /// that follow a channel
-    fn channel_section<'a>(
+    fn channel_rows<'a>(
         &'a self,
         status: &'a Status,
         space_xxs: u16,
         space_s: u16,
-    ) -> Option<Element<'a, Message>> {
+    ) -> Option<Vec<Element<'a, Message>>> {
         let channel = status.channel()?;
         if channel == Channel::Pinned {
-            return self.paused_section(status, true, space_xxs, space_s);
+            return self.paused_rows(status, true, space_xxs, space_s);
         }
         let caption = if self.downloading() {
             // With the progress bar under it, once the download starts
@@ -799,7 +844,7 @@ impl Page {
         } else {
             toggler
         };
-        let mut section = settings::section().add(
+        let mut rows = vec![
             settings::item_row(vec![
                 state_icon("applications-science-symbolic", false),
                 two_lines(
@@ -808,11 +853,12 @@ impl Page {
                 ),
                 crate::common::admin_only(toggler.into()),
             ])
-            .spacing(space_s),
-        );
+            .spacing(space_s)
+            .into(),
+        ];
         if self.downloading() {
             if let Some(row) = self.progress_row(space_xxs, space_s) {
-                section = section.add(row);
+                rows.push(row);
             }
         } else if let Some(staged) = status.staged.as_ref()
             && !status.rollback_queued
@@ -820,7 +866,7 @@ impl Page {
         {
             // The other channel's version, downloaded: the switch shows
             // where the next restart goes
-            section = section.add(
+            rows.push(
                 settings::item_row(vec![
                     state_icon("system-reboot-symbolic", false),
                     two_lines(
@@ -834,10 +880,11 @@ impl Page {
                         .on_press(Message::Restart)
                         .into(),
                 ])
-                .spacing(space_s),
+                .spacing(space_s)
+                .into(),
             );
         }
-        Some(section.into())
+        Some(rows)
     }
 }
 
@@ -845,15 +892,15 @@ impl Page {
     /// "An older version": the stable versions of past weeks, listed once
     /// "Choose…" is clicked (the previous version above is the one put
     /// forward)
-    fn older_section<'a>(
+    fn older_rows<'a>(
         &'a self,
         status: &'a Status,
         space_s: u16,
-    ) -> Option<Element<'a, Message>> {
+    ) -> Option<Vec<Element<'a, Message>>> {
         status.channel()?;
         let available = self.busy.is_none() && !status.rollback_queued;
         let current = status.staged.as_ref().unwrap_or(&status.booted).tag();
-        let mut section = settings::section().add(
+        let mut rows = vec![
             settings::item_row(vec![
                 state_icon("document-open-recent-symbolic", false),
                 two_lines(
@@ -864,11 +911,12 @@ impl Page {
                     .on_press_maybe(available.then_some(Message::ShowOlder))
                     .into(),
             ])
-            .spacing(space_s),
-        );
+            .spacing(space_s)
+            .into(),
+        ];
         let tags = self.older.as_deref().unwrap_or_default();
         for tag in tags.iter().filter(|tag| Some(tag.as_str()) != current) {
-            section = section.add(
+            rows.push(
                 settings::item_row(vec![
                     text::body(fill(tr("Stable version of {}"), &date(tag)))
                         .width(Length::Fill)
@@ -879,14 +927,21 @@ impl Page {
                             .into(),
                     ),
                 ])
-                .spacing(space_s),
+                .spacing(space_s)
+                .into(),
             );
         }
-        Some(section.into())
+        Some(rows)
     }
 }
 
-/// "stable-20261119" as a date in the session language
+/// Rows in one section
+fn section_of(rows: Vec<Element<'_, Message>>) -> Element<'_, Message> {
+    rows.into_iter()
+        .fold(settings::section(), |section, row| section.add(row))
+        .into()
+}
+
 /// When the system last looked for an update: "Checked today at 14:05."
 fn checked_text(checked: &crate::updates_checked::Checked) -> Option<String> {
     Some(match checked.days_ago {
@@ -899,6 +954,7 @@ fn checked_text(checked: &crate::updates_checked::Checked) -> Option<String> {
     })
 }
 
+/// "stable-20261119" as a date in the session language
 fn date(tag: &str) -> String {
     let digits = tag.trim_start_matches("stable-");
     if digits.len() != 8 {

@@ -1046,8 +1046,8 @@ msgstr "Atualizado, versão {}"
 msgid "Update"
 msgstr "Atualizar"
 
-msgid "Useful when you know what you are doing. Each one is also a ujust command."
-msgstr "Útil quando você sabe o que está fazendo. Cada uma também é um comando ujust."
+msgid "Nothing here is needed day to day. Useful when you know what you are doing."
+msgstr "Nada aqui é necessário no dia a dia. Útil quando você sabe o que está fazendo."
 
 msgid "Version {}"
 msgstr "Versão {}"
@@ -1852,3 +1852,21 @@ msgstr "Um cadeado indica o que pede a senha de {}."
 
 msgid "A padlock marks what asks for the password of a parent or an administrator."
 msgstr "Um cadeado indica o que pede a senha de um responsável ou de um administrador."
+
+msgid "Show technical details"
+msgstr "Mostrar os detalhes técnicos"
+
+msgid "The ujust commands, the exact versions and the update log."
+msgstr "Os comandos ujust, as versões exatas e o registro de atualizações."
+
+msgid "Exact version"
+msgstr "Versão exata"
+
+msgid "Update log"
+msgstr "Registro de atualizações"
+
+msgid "What the last checks for updates did, line by line."
+msgstr "O que as últimas verificações de atualização fizeram, linha por linha."
+
+msgid "Nothing in the log yet, or only an administrator can read it."
+msgstr "Ainda não há nada no registro, ou só um administrador pode lê-lo."

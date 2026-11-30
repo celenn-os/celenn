@@ -4,8 +4,8 @@
 // do, each saying how things are (overview.rs). A tile opens its tool: a
 // short header (its symbol, its name, what it does, a "?" that opens its
 // part of the documentation), its rows, then at the bottom the way back to
-// the toolbox and, for experienced users, the matching command. The tools
-// follow the first steps tour's words: what the tour shows once, the
+// the toolbox and, with technical details shown, the matching command. The
+// tools follow the first steps tour's words: what the tour shows once, the
 // toolbox keeps, under the same name.
 //
 //   Every day              Update, Install apps, Web apps (webapps.rs),
@@ -15,8 +15,9 @@
 //                          battery, Other disks, Make it yours, NVIDIA
 //                          driver, Microsoft fonts
 //   When something is wrong  Go back, Repair, Get help
-//   For experienced users  (a button under the tiles) the update channel,
-//                          an older version, the firmware settings, virtual
+//   For experienced users  (a button under the tiles) technical details
+//                          (tools_details.rs), the update channel, an older
+//                          version, the firmware settings, virtual
 //                          machines, FlatPark
 //
 // The tools are listed in tool_list.rs, and tools_view.rs draws a tool's
@@ -89,6 +90,7 @@ mod overview;
 mod quick;
 mod tool_list;
 mod tool_steps;
+mod tools_details;
 mod tools_status;
 mod tools_view;
 mod transfer;
@@ -154,6 +156,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let texts: Vec<&str> = [
             TEXTS,
             updates_page::TEXTS,
+            updates_page::DETAILS_TEXTS,
             update_progress::TEXTS,
             units::TEXTS,
             maintenance::TEXTS,
@@ -165,6 +168,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             overview::TEXTS,
             overview::STATUS_TEXTS,
             tools_status::TEXTS,
+            tools_details::TEXTS,
             transfer::TEXTS,
             disks::TEXTS,
             webapps::TEXTS,
@@ -253,6 +257,8 @@ pub enum Message {
     Docs(Option<Tool>),
     /// A tool's command, to the clipboard
     CopyCommand(&'static str),
+    /// "Show technical details" turned on or off (tools_details.rs)
+    Details(bool),
     CloseToast(widget::ToastId),
     /// A toast's button: closes it, then sends its message
     ToastAction(widget::ToastId, Box<Message>),
@@ -280,6 +286,8 @@ struct App {
     /// the cache folder, overview.rs): what they show until what they say
     /// now is read
     kept: Vec<(Tool, Summary)>,
+    /// Technical details shown, this account's choice (tools_details.rs)
+    details: bool,
 }
 
 impl App {
@@ -413,6 +421,10 @@ impl App {
                 cosmic::iced::clipboard::write(command.to_owned()),
                 self.say(tr("Copied.")),
             ]),
+            Message::Details(on) => {
+                self.set_details(on);
+                Task::none()
+            }
             Message::CloseToast(id) => {
                 self.toasts.remove(id);
                 Task::none()
@@ -535,7 +547,9 @@ impl App {
     /// What a tool's tile says: the parts of the pages that know
     fn summary(&self, tool: Tool) -> Summary {
         match tool {
-            Tool::Update => self.overview.update_summary(self.updates.system()),
+            Tool::Update => self
+                .overview
+                .update_summary(self.updates.system(), self.details),
             Tool::Backup | Tool::Space => self.overview.summary(tool),
             Tool::Rollback => match self.updates.previous() {
                 Some(version) => Summary::Says(when::version(version)),
@@ -637,6 +651,7 @@ impl Application for App {
             toasts: Toasts::new(Message::CloseToast),
             cards: Vec::new(),
             kept: overview::kept_tiles(),
+            details: tools_details::shown(),
         };
         // Its name in the header bar too, as in the dock and the launcher
         app.set_header_title(tr("Celenn OS Tools").to_owned());

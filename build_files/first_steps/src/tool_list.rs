@@ -196,7 +196,7 @@ impl Tool {
             ),
             Tool::Advanced => (
                 "For experienced users",
-                "Useful when you know what you are doing. Each one is also a ujust command.",
+                "Nothing here is needed day to day. Useful when you know what you are doing.",
                 "Channel, versions, firmware, virtual machines",
             ),
         }
@@ -254,6 +254,8 @@ impl Tool {
     /// The command that does the same, for experienced users
     pub fn command(self) -> Option<&'static str> {
         match self {
+            // What Check now runs
+            Tool::Update => Some("systemctl start uupd-manual.service"),
             Tool::Space => Some("ujust clean-system"),
             Tool::Battery => Some("ujust toggle-battery-limit"),
             Tool::Look => Some("ujust toggle-dark-mode"),

@@ -376,7 +376,7 @@ impl Page {
     /// What Update's tile says: the system (from the Update tool,
     /// updates_page.rs; None while it is read), and the devices with a
     /// firmware update
-    pub fn update_summary(&self, system: Option<Result<System, String>>) -> Summary {
+    pub fn update_summary(&self, system: Option<Result<System, String>>, details: bool) -> Summary {
         let firmware = self.firmware.flatten();
         match system {
             Some(Ok(System { paused: true, .. })) => {
@@ -385,11 +385,13 @@ impl Page {
             Some(Ok(System {
                 staged: Some(_), ..
             })) => Summary::Says(tr("Ready at the next restart.").to_owned()),
-            Some(Ok(_)) => match firmware {
+            Some(Ok(system)) => match firmware {
                 Some(1) => Summary::Warns(tr("One device has an update.").to_owned()),
                 Some(devices) if devices > 1 => {
                     Summary::Warns(fill(tr("{} devices have an update."), &devices.to_string()))
                 }
+                // (technical details shown: with the version's number)
+                _ if details => Summary::Says(fill(tr("Up to date, version {}"), &system.version)),
                 _ => Summary::Says(tr("Up to date").to_owned()),
             },
             Some(Err(_)) => Summary::Warns(tr("Could not read the version.").to_owned()),
