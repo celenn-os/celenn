@@ -83,6 +83,7 @@
         <h2>Tu sistema</h2>
         <ul>
           <li><a href="#tools">Herramientas de Celenn OS</a></li>
+          <li><a href="#switch-user">Cambiar de usuario</a></li>
           <li><a href="#parental">Control parental</a></li>
           <li><a href="#ujust">Comandos ujust</a></li>
           <li><a href="#look">El aspecto</a></li>
@@ -213,10 +214,16 @@ distrobox enter arch</code></pre>
     </section>
 
     <section class="block">
+      <h2 id="switch-user">Cambiar de usuario</h2>
+      <p>Otra persona puede usar el ordenador sin cerrar tu sesión. Abre el menú de apagado del panel y elige <strong>Otro usuario</strong>, o pulsa <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Esc</kbd>: tu sesión se bloquea y sigue abierta con sus ventanas, y la pantalla de inicio de sesión se abre para la otra persona. La pantalla de bloqueo tiene el mismo botón. Para volver, elige tu cuenta en la pantalla de inicio de sesión y escribe tu contraseña.</p>
+      <p>Esta opción aparece cuando el ordenador tiene al menos dos cuentas. Mientras haya una sesión abierta, la pantalla de inicio de sesión no apaga ni reinicia el ordenador, para no perder ningún trabajo sin guardar: retoma primero la sesión.</p>
+    </section>
+
+    <section class="block">
       <h2 id="parental">Control parental</h2>
       <p>La app <strong>Control parental</strong> crea cuentas infantiles y fija para cada una un tiempo de pantalla diario (entre semana y fin de semana), horas de dormir y un filtro web familiar. Solo cuenta el tiempo frente a la pantalla. El niño o la niña recibe un aviso 10, 5 y 1 minuto antes de que se cierre la sesión, y puede pedir más tiempo, que un padre o una madre concede con su contraseña.</p>
       <h3>Lo que no puede impedir</h3>
-      <p>El filtro web bloquea contenido para adultos, apuestas y sitios maliciosos en todos los navegadores de la cuenta infantil, e impone la búsqueda segura. También rechaza los rodeos habituales: otros servidores DNS, DNS cifrado hacia resolvedores públicos y conexiones VPN que el niño o la niña añadiría. No puede bloquearlo todo: una app que hace pasar su tráfico por navegación web normal, como Tor Browser o una extensión VPN del navegador, lo esquiva, y quien tiene el ordenador en las manos puede arrancar otro sistema desde una memoria USB. El tiempo de pantalla tiene un límite del mismo tipo: un niño o una niña que conoce la terminal puede hacer creer al sistema que la pantalla está bloqueada, lo que detiene la cuenta, pero la hora de dormir sigue cerrando la sesión. Vigila las apps que instala un niño o una niña.</p>
+      <p>El filtro web bloquea contenido para adultos, apuestas y sitios maliciosos en todos los navegadores de la cuenta infantil, e impone la búsqueda segura. También rechaza los rodeos habituales: otros servidores DNS, DNS cifrado hacia resolvedores públicos y conexiones VPN que el niño o la niña añadiría. No puede bloquearlo todo: una app que hace pasar su tráfico por navegación web normal, como Tor Browser o una extensión VPN del navegador, lo esquiva, y quien tiene el ordenador en las manos puede arrancar otro sistema desde una memoria USB. El tiempo de pantalla tiene un límite del mismo tipo: un niño o una niña que conoce la terminal puede hacer creer al sistema que la pantalla está bloqueada, lo que detiene la cuenta, pero la hora de dormir sigue cerrando la sesión. <strong>Aplicaciones validadas por un padre o una madre</strong> cierra las apps que no se han marcado y los programas que descarga un niño o una niña (AppImages, archivos ejecutables). Un script no cuenta como programa descargado: iniciado por un programa del sistema, como <code>bash</code> o <code>python3</code>, se ejecuta. Vigila las apps que instala un niño o una niña.</p>
     </section>
 
     <section class="block">
