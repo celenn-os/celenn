@@ -13,7 +13,7 @@
 // (~/.config/cosmic); going back to the default removes them, so the rest of
 // their panel settings stay.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 const PANELS: &str = "com.system76.CosmicPanel";
 const PANEL: &str = "com.system76.CosmicPanel.Panel";
@@ -56,18 +56,16 @@ const BOTTOM: &[(&str, &str, &str)] = &[
     (PANEL, "plugins_wings", BOTTOM_WINGS),
 ];
 
-fn setting(id: &str, key: &str) -> PathBuf {
-    crate::system::config_dir()
-        .join("cosmic")
-        .join(id)
-        .join("v1")
-        .join(key)
+/// A setting of the person's, under their settings folder (`base`,
+/// ~/.config)
+fn setting(base: &Path, id: &str, key: &str) -> PathBuf {
+    base.join("cosmic").join(id).join("v1").join(key)
 }
 
 /// Writes one setting of the person's (a temporary file renamed over it,
 /// so the panel never reads half of it)
-fn write(id: &str, key: &str, value: &str) -> bool {
-    let path = setting(id, key);
+fn write(base: &Path, id: &str, key: &str, value: &str) -> bool {
+    let path = setting(base, id, key);
     let tmp = path.with_file_name(format!(".{key}.tmp"));
     let result = path
         .parent()
@@ -80,8 +78,9 @@ fn write(id: &str, key: &str, value: &str) -> bool {
     result.is_ok()
 }
 
-fn always_visible(id: &str) -> bool {
-    std::fs::read_to_string(setting(id, "autohide")).is_ok_and(|value| value.trim() == "Never")
+fn always_visible(base: &Path, id: &str) -> bool {
+    std::fs::read_to_string(setting(base, id, "autohide"))
+        .is_ok_and(|value| value.trim() == "Never")
 }
 
 /// The top bar and the dock both always visible, or hidden when a window
@@ -89,13 +88,23 @@ fn always_visible(id: &str) -> bool {
 /// hide" of each). Tools only.
 #[allow(dead_code)]
 pub fn bars_always_visible() -> bool {
-    always_visible(PANEL) && always_visible(DOCK)
+    bars_visible(&crate::system::config_dir())
+}
+
+#[allow(dead_code)]
+fn bars_visible(base: &Path) -> bool {
+    always_visible(base, PANEL) && always_visible(base, DOCK)
 }
 
 /// Both bars at once, with both keys COSMIC Settings' toggles write: a bar
 /// that keeps its exclusive zone keeps windows off it, so it never hides.
 #[allow(dead_code)]
 pub fn set_bars_always_visible(visible: bool) -> bool {
+    write_bars(&crate::system::config_dir(), visible)
+}
+
+#[allow(dead_code)]
+fn write_bars(base: &Path, visible: bool) -> bool {
     let (autohide, exclusive) = if visible {
         ("Never", "true")
     } else {
@@ -103,16 +112,20 @@ pub fn set_bars_always_visible(visible: bool) -> bool {
     };
     let mut ok = true;
     for id in [PANEL, DOCK] {
-        ok &= write(id, "autohide", autohide);
-        ok &= write(id, "exclusive_zone", exclusive);
+        ok &= write(base, id, "autohide", autohide);
+        ok &= write(base, id, "exclusive_zone", exclusive);
     }
     ok
 }
 
 /// Whether the desktop has one bar at the bottom (no dock)
 pub fn bottom_bar() -> bool {
+    is_bottom_bar(&crate::system::config_dir())
+}
+
+fn is_bottom_bar(base: &Path) -> bool {
     let read = |id, key| {
-        std::fs::read_to_string(setting(id, key))
+        std::fs::read_to_string(setting(base, id, key))
             .map(|value| value.trim().to_owned())
             .unwrap_or_default()
     };
@@ -123,11 +136,21 @@ pub fn bottom_bar() -> bool {
 /// is restarted too, as COSMIC's assistant does, for the applets that only
 /// load when it starts.
 pub fn set_bottom_bar(bottom: bool) -> bool {
+    let ok = write_layout(&crate::system::config_dir(), bottom);
+    let _ = std::process::Command::new("pkill")
+        .args(["-x", "cosmic-panel"])
+        .status();
+    ok
+}
+
+/// Writes the settings of the bottom bar, or removes them for the default
+/// (panel and dock)
+fn write_layout(base: &Path, bottom: bool) -> bool {
     let mut ok = true;
     for (id, key, value) in BOTTOM {
-        let path = setting(id, key);
+        let path = setting(base, id, key);
         if bottom {
-            ok &= write(id, key, value);
+            ok &= write(base, id, key, value);
         } else {
             match std::fs::remove_file(&path) {
                 Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
@@ -140,12 +163,137 @@ pub fn set_bottom_bar(bottom: bool) -> bool {
     }
     // Back to the top bar: it stays visible with the dock, as the person
     // chose them (Tools' "Panel and dock always visible")
-    if !bottom && always_visible(DOCK) {
-        ok &= write(PANEL, "autohide", "Never");
-        ok &= write(PANEL, "exclusive_zone", "true");
+    if !bottom && always_visible(base, DOCK) {
+        ok &= write(base, PANEL, "autohide", "Never");
+        ok &= write(base, PANEL, "exclusive_zone", "true");
     }
-    let _ = std::process::Command::new("pkill")
-        .args(["-x", "cosmic-panel"])
-        .status();
     ok
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A settings folder of its own for one test
+    fn folder(name: &str) -> PathBuf {
+        let base =
+            std::env::temp_dir().join(format!("celenn-layout-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        base
+    }
+
+    /// Every file under a folder, with its text
+    fn files(base: &Path) -> Vec<(String, String)> {
+        fn walk(dir: &Path, base: &Path, found: &mut Vec<(String, String)>) {
+            for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    walk(&path, base, found);
+                } else {
+                    let name = path.strip_prefix(base).unwrap().display().to_string();
+                    found.push((name, std::fs::read_to_string(&path).unwrap()));
+                }
+            }
+        }
+        let mut found = Vec::new();
+        walk(base, base, &mut found);
+        found.sort();
+        found
+    }
+
+    /// One bar at the bottom and back: the default layout leaves none of
+    /// the bar's settings behind, and the person's other panel settings stay
+    #[test]
+    fn switches_to_the_bottom_bar_and_back() {
+        let base = folder("switch");
+        assert!(!is_bottom_bar(&base));
+        // A setting of the person's that the layout does not own
+        assert!(write(&base, PANEL, "size", "M"));
+        let before = files(&base);
+
+        assert!(write_layout(&base, true));
+        assert!(is_bottom_bar(&base));
+        let read = |id, key| std::fs::read_to_string(setting(&base, id, key)).unwrap();
+        assert_eq!(read(PANEL, "anchor"), "Bottom");
+        assert_eq!(read(PANEL, "autohide"), "Never");
+        assert!(!read(PANELS, "entries").contains("Dock"));
+        assert_eq!(read(PANEL, "size"), "M");
+        // No temporary file left next to the settings
+        assert!(files(&base).iter().all(|(name, _)| !name.ends_with(".tmp")));
+        // Twice is the same
+        let bottom = files(&base);
+        assert!(write_layout(&base, true));
+        assert_eq!(files(&base), bottom);
+
+        assert!(write_layout(&base, false));
+        assert!(!is_bottom_bar(&base));
+        assert_eq!(files(&base), before);
+        // The default again, when it already is
+        assert!(write_layout(&base, false));
+        assert_eq!(files(&base), before);
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// "Panel and dock always visible" survives a trip to the bottom bar,
+    /// which takes over the panel's settings while it is there
+    #[test]
+    fn keeps_the_bars_visible_through_the_bottom_bar() {
+        let base = folder("visible");
+        assert!(!bars_visible(&base));
+        assert!(write_bars(&base, true));
+        assert!(bars_visible(&base));
+        assert!(write_layout(&base, true));
+        assert!(write_layout(&base, false));
+        assert!(bars_visible(&base));
+
+        // Hidden when a window covers them: the bottom bar always shows,
+        // and going back does not leave the panel always visible
+        assert!(write_bars(&base, false));
+        assert!(!bars_visible(&base));
+        assert!(write_layout(&base, true));
+        assert!(always_visible(&base, PANEL));
+        assert!(write_layout(&base, false));
+        assert!(!always_visible(&base, PANEL));
+        assert!(!bars_visible(&base));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// The bar's applets are written as COSMIC's panel reads them: two
+    /// lists of names, the three buttons first
+    #[test]
+    fn writes_the_applets_of_the_bottom_bar() {
+        let (left, right): (Vec<String>, Vec<String>) =
+            ron::from_str::<Option<(Vec<String>, Vec<String>)>>(BOTTOM_WINGS)
+                .expect("plugins_wings")
+                .expect("two lists");
+        assert_eq!(
+            left[..3],
+            [
+                "com.system76.CosmicPanelAppButton",
+                "com.system76.CosmicPanelLauncherButton",
+                "com.system76.CosmicPanelWorkspacesButton",
+            ]
+        );
+        assert!(left.contains(&"com.system76.CosmicAppList".to_owned()));
+        assert_eq!(right.last().unwrap(), "com.system76.CosmicAppletPower");
+        let mut all: Vec<&String> = left.iter().chain(&right).collect();
+        all.sort();
+        all.dedup();
+        assert_eq!(all.len(), left.len() + right.len(), "an applet twice");
+        // The other values, as COSMIC writes them
+        for (_, key, value) in BOTTOM {
+            match *key {
+                "entries" => assert_eq!(
+                    ron::from_str::<Vec<String>>(value).expect("entries"),
+                    ["Panel"]
+                ),
+                "plugins_center" => assert_eq!(
+                    ron::from_str::<Option<Vec<String>>>(value).expect("plugins_center"),
+                    Some(Vec::new())
+                ),
+                "expand_to_edges" | "exclusive_zone" => assert_eq!(*value, "true"),
+                _ => {}
+            }
+        }
+    }
 }

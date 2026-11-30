@@ -6,8 +6,10 @@
 # packaged apps' translations (build_files/app_translations), the developer tools
 # lists (tests/check-dev-tools.py), the COSMIC settings versions
 # (tests/check-cosmic-config.sh), the root helpers (tests/check-helpers.sh),
-# actionlint on the workflows when it is installed (the workflow runs it
-# separately).
+# the session's scripts (tests/check-scripts.sh),
+# the links of the website and the pages of it the apps open
+# (tests/check-site-links.py), actionlint on the workflows when it is
+# installed (the workflow runs it separately).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -55,6 +57,15 @@ tests/check-cosmic-config.sh
 # The helpers that run as root through pkexec refuse anything but the
 # changes they document (stubs, nothing touches the machine)
 tests/check-helpers.sh
+
+# The scripts of the session: the documentation opens in the session
+# language, "Switch user" never shows the login screen over an unlocked
+# session (stubs too)
+tests/check-scripts.sh
+
+# The website's links lead to pages and parts that exist, and so do the pages
+# the apps open ("?" in Celenn OS Tools, the tours, the Documentation launcher)
+python3 -I tests/check-site-links.py
 
 if command -v actionlint >/dev/null; then
     SHELLCHECK_OPTS="--severity=warning" actionlint

@@ -41,6 +41,23 @@ fn switched_on(disks: &[Disk]) -> BTreeSet<String> {
         .collect()
 }
 
+/// What Apply asks the helper for: "UUID=on" or "UUID=off" for each disk
+/// whose switch (`wanted`: the disks switched on in the list) differs from
+/// what is set now. Never a disk the switch cannot change (in /etc/fstab by
+/// hand, encrypted, Windows' own).
+fn changes(disks: &[Disk], wanted: &BTreeSet<String>) -> Vec<String> {
+    let now = switched_on(disks);
+    disks
+        .iter()
+        .filter(|disk| disk.switchable())
+        .filter_map(|disk| {
+            let on = wanted.contains(&disk.uuid);
+            (on != now.contains(&disk.uuid))
+                .then(|| format!("{}={}", disk.uuid, if on { "on" } else { "off" }))
+        })
+        .collect()
+}
+
 /// pkexec celenn-tools-helper disks UUID=on|off...
 async fn apply(changes: Vec<String>) -> Option<(bool, String)> {
     let output = tokio::process::Command::new("pkexec")
@@ -79,17 +96,7 @@ impl Page {
                 }
             }
             DisksMessage::Apply => {
-                let now = switched_on(disks.unwrap_or_default());
-                let changes: Vec<String> = disks
-                    .unwrap_or_default()
-                    .iter()
-                    .filter(|disk| disk.switchable())
-                    .filter_map(|disk| {
-                        let wanted = self.disks.on.contains(&disk.uuid);
-                        (wanted != now.contains(&disk.uuid))
-                            .then(|| format!("{}={}", disk.uuid, if wanted { "on" } else { "off" }))
-                    })
-                    .collect();
+                let changes = changes(disks.unwrap_or_default(), &self.disks.on);
                 if changes.is_empty() {
                     return Task::none();
                 }
@@ -223,5 +230,64 @@ impl Page {
                     .push(apply),
             )
             .into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn disk(uuid: &str, status: Status) -> Disk {
+        Disk {
+            uuid: uuid.to_owned(),
+            name: uuid.to_owned(),
+            size: 1 << 40,
+            ssd: true,
+            fstype: "ext4".to_owned(),
+            status,
+        }
+    }
+
+    fn on() -> Status {
+        Status::On {
+            path: "/var/mnt/data".to_owned(),
+            open: true,
+        }
+    }
+
+    /// The helper runs as root: it is only asked for the switches that
+    /// changed, and never for a disk the list does not let change
+    #[test]
+    fn asks_only_for_the_switches_that_changed() {
+        let disks = [
+            disk("AAAA-1111", Status::Off),
+            disk("bbbb-2222", on()),
+            disk("cccc-3333", Status::Off),
+            disk("dddd-4444", on()),
+            disk("eeee-5555", Status::ByHand),
+            disk("ffff-6666", Status::Encrypted { bitlocker: true }),
+            disk("gggg-7777", Status::Windows),
+        ];
+        assert_eq!(
+            switched_on(&disks),
+            BTreeSet::from(["bbbb-2222".to_owned(), "dddd-4444".to_owned()])
+        );
+        // Nothing touched: nothing to do
+        assert!(changes(&disks, &switched_on(&disks)).is_empty());
+        // One switched on, one switched off, the two others left alone;
+        // the ones without a switch are never sent, even if "wanted"
+        let wanted = BTreeSet::from(
+            [
+                "AAAA-1111",
+                "dddd-4444",
+                "eeee-5555",
+                "ffff-6666",
+                "gggg-7777",
+                "unknown",
+            ]
+            .map(str::to_owned),
+        );
+        assert_eq!(changes(&disks, &wanted), ["AAAA-1111=on", "bbbb-2222=off"]);
+        assert!(changes(&[], &wanted).is_empty());
     }
 }

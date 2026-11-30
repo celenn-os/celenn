@@ -273,7 +273,7 @@ msgid "Send without a cable"
 msgstr "Inviare senza cavo"
 
 msgid "With LocalSend, already on this computer. The files go straight through your Wi-Fi, encrypted, not through the internet."
-msgstr "Con LocalSend, già su questo computer. I file passano direttamente dal tuo Wi-Fi, cifrati, senza passare da internet."
+msgstr "Con LocalSend, già su questo computer. I file passano direttamente dal tuo Wi-Fi, cifrati, senza passare da Internet."
 
 msgid "On the phone, scan this code and install LocalSend (Play Store or App Store)."
 msgstr "Sul telefono, scansiona questo codice e installa LocalSend (Play Store o App Store)."

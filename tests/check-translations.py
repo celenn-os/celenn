@@ -8,8 +8,10 @@ completes. A text is also defined only once in each template and
 translation: gettext's own tools (msgfmt, translation editors) refuse a
 file with a text twice. A text that two programs share reads the same in
 both (the same button, the same name), French and Italian use the
-typographic apostrophe (l’écran), and no space comes before "…". Run by
-tests/lint.sh."""
+typographic apostrophe (l’écran), and no space comes before "…". A
+translation keeps the places of its text that the app fills ({}, {name}):
+without one, the version, the name or the time it stands for is not shown.
+Run by tests/lint.sh."""
 
 import pathlib
 import re
@@ -48,6 +50,8 @@ SHARED_EXCEPTIONS = {
     ("Take a screenshot", "it"): "tour",
 }
 STRAIGHT_APOSTROPHE = re.compile(r"(?<=[^\W\d_])'(?=[^\W_])")
+# A place the app fills: {} or {name}
+FILLED = re.compile(r"\{[a-z]*\}")
 
 
 def unescape(text):
@@ -108,6 +112,9 @@ for lang in languages:
                 errors += 1
             if " …" in translation:
                 print(f"{where}: space before …: {translation!r}")
+                errors += 1
+            if translation and sorted(FILLED.findall(text)) != sorted(FILLED.findall(translation)):
+                print(f"{where}: not the same {{}} as {text!r}: {translation!r}")
                 errors += 1
     shared = set()
     for found in catalogs.values():

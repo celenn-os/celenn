@@ -177,23 +177,26 @@ fn sessions(user: &str) -> Vec<Session> {
                 ])
                 .output()
                 .ok()?;
-            let props = String::from_utf8_lossy(&props.stdout).into_owned();
-            let prop = |name: &str| {
-                props
-                    .lines()
-                    .find_map(|line| line.strip_prefix(name)?.strip_prefix('='))
-                    .unwrap_or_default()
-                    .to_owned()
-            };
-            let on_screen = prop("State") == "active"
-                && prop("LockedHint") != "yes"
-                && prop("Class").starts_with("user");
             Some(Session {
                 id: id.to_owned(),
-                on_screen,
+                on_screen: on_screen(&String::from_utf8_lossy(&props.stdout)),
             })
         })
         .collect()
+}
+
+/// Whether a session is the one on screen, not locked, from its State,
+/// LockedHint and Class (loginctl show-session): only then does screen time
+/// count. A session left open behind another account's ("Switch user") or
+/// behind the lock screen does not count.
+fn on_screen(props: &str) -> bool {
+    let prop = |name: &str| {
+        props
+            .lines()
+            .find_map(|line| line.strip_prefix(name)?.strip_prefix('='))
+            .unwrap_or_default()
+    };
+    prop("State") == "active" && prop("LockedHint") != "yes" && prop("Class").starts_with("user")
 }
 
 /// Writes a file readable by everyone, all at once
@@ -473,8 +476,13 @@ fn refusal(user: &str) -> Option<String> {
     let extra = parental_rules::load_extra(user);
     let verdict = parental_rules::verdict(&rules, usage.used_today(&now), &extra, &now);
     let block = verdict.blocked?;
-    let back = verdict.back_at.unwrap_or(0);
-    Some(match block {
+    Some(refusal_message(block, verdict.back_at.unwrap_or(0)))
+}
+
+/// Why the login is refused, and when the child can log in again (`back`,
+/// in minutes after midnight; 0 after a day's limit: any time tomorrow)
+fn refusal_message(block: Block, back: u32) -> String {
+    match block {
         Block::Bedtime => format!(
             "{}\n{}",
             tr("It is bedtime."),
@@ -494,7 +502,7 @@ fn refusal(user: &str) -> Option<String> {
                 1
             )
         ),
-    })
+    }
 }
 
 fn login_check() -> i32 {
@@ -649,4 +657,116 @@ fn tell_child(user: &str, uid: u32, stop: &parental_apps::Stop) {
         .stderr(Stdio::null())
         .spawn()
         .and_then(|mut child| child.wait());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Screen time only counts for the session on screen, not locked
+    #[test]
+    fn counts_only_the_session_on_screen() {
+        let props = |state: &str, locked: &str, class: &str| {
+            format!("State={state}\nLockedHint={locked}\nClass={class}\n")
+        };
+        assert!(on_screen(&props("active", "no", "user")));
+        // Whatever order loginctl prints them in
+        assert!(on_screen("Class=user\nLockedHint=no\nState=active\n"));
+        // Locked: the lock screen is up
+        assert!(!on_screen(&props("active", "yes", "user")));
+        // Behind another account's session ("Switch user"), or ending
+        assert!(!on_screen(&props("online", "no", "user")));
+        assert!(!on_screen(&props("closing", "no", "user")));
+        // The login screen's own session, or a background one
+        assert!(!on_screen(&props("active", "no", "greeter")));
+        assert!(!on_screen(&props("active", "no", "manager")));
+        assert!(!on_screen(&props("active", "no", "background")));
+        // Nothing read (the session just ended): not on screen
+        assert!(!on_screen(""));
+        // A property is found by its whole name
+        assert!(!on_screen("StateX=active\nLockedHint=no\nClass=user\n"));
+    }
+
+    /// The web filter's rules only ever apply to the filtered accounts:
+    /// every rule that redirects or refuses starts with their ids
+    #[test]
+    fn filters_only_the_chosen_accounts() {
+        let rules = filter_rules(&BTreeSet::from([1002, 1001]));
+        let acting: Vec<&str> = rules
+            .lines()
+            .map(str::trim)
+            .filter(|line| line.contains("reject") || line.contains("dnat"))
+            .collect();
+        assert_eq!(acting.len(), 7, "{rules}");
+        for line in &acting {
+            assert!(line.starts_with("meta skuid { 1001, 1002 } "), "{line}");
+        }
+        // Everything else goes through
+        assert_eq!(rules.matches("policy accept;").count(), 2);
+        assert!(!rules.contains("policy drop"));
+        // The table is replaced in one go, whether it was there or not
+        assert!(rules.starts_with(&format!(
+            "table inet {TABLE}\ndelete table inet {TABLE}\ntable inet {TABLE} {{\n"
+        )));
+        assert_eq!(rules.matches('{').count(), rules.matches('}').count());
+        // Their DNS goes to the filter, and nowhere else
+        assert!(rules.contains(&format!("th dport 53 dnat ip to 127.0.0.1:{FILTER_PORT}")));
+        assert!(rules.contains("ip daddr != 127.0.0.0/8"));
+        assert!(rules.contains("th dport { 53, 853 } reject"));
+        // One account
+        assert!(filter_rules(&BTreeSet::from([1001])).contains("meta skuid { 1001 } "));
+    }
+
+    /// The lists of public resolvers and VPN ports are well formed (one
+    /// mistake and nftables refuses the whole table: no filter at all), and
+    /// the filter itself (CleanBrowsing) is not refused
+    #[test]
+    fn lists_addresses_nftables_accepts() {
+        for address in DOH_V4.split(", ") {
+            let (ip, prefix) = address.split_once('/').unwrap_or((address, "32"));
+            assert!(ip.parse::<std::net::Ipv4Addr>().is_ok(), "{address}");
+            assert!(
+                prefix.parse::<u8>().is_ok_and(|bits| bits <= 32),
+                "{address}"
+            );
+            assert!(!ip.starts_with("185.228."), "{address} is the filter's own");
+        }
+        for address in DOH_V6.split(", ") {
+            let (ip, prefix) = address.split_once('/').unwrap_or((address, "128"));
+            assert!(ip.parse::<std::net::Ipv6Addr>().is_ok(), "{address}");
+            assert!(
+                prefix.parse::<u8>().is_ok_and(|bits| bits <= 128),
+                "{address}"
+            );
+            assert!(
+                !ip.starts_with("2a0d:2a00:"),
+                "{address} is the filter's own"
+            );
+        }
+        for port in VPN_UDP.split(", ").chain(VPN_TCP.split(", ")) {
+            assert!(port.parse::<u16>().is_ok_and(|port| port > 0), "{port}");
+        }
+    }
+
+    /// The login screen always says why a login is refused, and when the
+    /// child can come back
+    #[test]
+    fn says_why_and_until_when_a_login_is_refused() {
+        if i18n::language().is_some() {
+            return;
+        }
+        assert_eq!(
+            refusal_message(Block::Bedtime, 7 * 60),
+            "It is bedtime.\nYou can log in again at 07:00."
+        );
+        assert_eq!(
+            refusal_message(Block::Limit, 0),
+            "Screen time is over for today.\nYou can log in again tomorrow."
+        );
+        // Tomorrow starts in bedtime hours
+        assert_eq!(
+            refusal_message(Block::Limit, 6 * 60 + 30),
+            "Screen time is over for today.\nYou can log in again tomorrow at 06:30."
+        );
+    }
 }

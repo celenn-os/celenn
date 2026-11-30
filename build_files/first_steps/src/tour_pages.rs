@@ -277,20 +277,8 @@ impl Page {
 }
 
 /// The Celenn OS site in the session language
-/// The website's folder of the session language ("" for English)
-pub(super) fn site_language() -> &'static str {
-    match language() {
-        Some("pt_BR") => "pt-br/",
-        Some("fr") => "fr/",
-        Some("de") => "de/",
-        Some("es") => "es/",
-        Some("it") => "it/",
-        _ => "",
-    }
-}
-
 pub(super) fn docs_url() -> String {
-    format!("{SITE}{}docs/", site_language())
+    format!("{SITE}{}docs/", crate::i18n::site_folder())
 }
 
 /// The install guide, at one of its steps ("disk") or at the top ("")
@@ -300,7 +288,7 @@ pub(super) fn install_url(step: &str) -> String {
     } else {
         format!("#{step}")
     };
-    format!("{SITE}{}install/{anchor}", site_language())
+    format!("{SITE}{}install/{anchor}", crate::i18n::site_folder())
 }
 
 pub(super) const DISTROSHELF: &[&str] = &["flatpak", "run", "com.ranfdev.DistroShelf"];

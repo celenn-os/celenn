@@ -21,18 +21,11 @@ locked() {
     [[ "$(loginctl show-session "${session}" -p LockedHint --value 2>/dev/null)" == yes ]]
 }
 
+# The message comes from Celenn OS Tools, which has it in every language
+# (its catalog): a notification, and the same text on the error output
 failed() {
-    local message
-    case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
-        fr*) message="Impossible de changer d’utilisateur : l’écran n’a pas pu être verrouillé." ;;
-        de*) message="Benutzerwechsel nicht möglich: Der Bildschirm konnte nicht gesperrt werden." ;;
-        es*) message="No se puede cambiar de usuario: no se pudo bloquear la pantalla." ;;
-        it*) message="Impossibile cambiare utente: non è stato possibile bloccare lo schermo." ;;
-        pt*) message="Não foi possível trocar de usuário: a tela não pôde ser bloqueada." ;;
-        *) message="Could not switch user: the screen could not be locked." ;;
-    esac
-    echo "${message}" >&2
-    notify-send --app-name=COSMIC --icon=dialog-warning-symbolic "${message}" 2>/dev/null || true
+    /usr/libexec/celenn-tools --switch-user-failed || [[ $? == 1 ]] \
+        || echo "Could not switch user: the screen could not be locked." >&2
     exit 1
 }
 

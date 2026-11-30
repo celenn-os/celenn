@@ -47,6 +47,13 @@ on:
       - '.github/workflows/lint.yml'
       - '.github/actionlint.yaml'
       - 'tests/lint.sh'
+      # The checks lint.sh runs on what is in the repository, without the image
+      - 'tests/check-cosmic-config.sh'
+      - 'tests/check-dev-tools.py'
+      - 'tests/check-helpers.sh'
+      - 'tests/check-scripts.sh'
+      - 'tests/check-site-links.py'
+      - 'tests/check-translations.py'
   schedule:
     # Every day at 06:17 UTC (07:17 in Paris in winter, 08:17 in summer):
     # ublue-os/base-main is rebuilt around 01:10 and 04:10 UTC, this leaves

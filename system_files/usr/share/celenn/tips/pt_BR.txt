@@ -9,6 +9,6 @@ Precisa de um pacote de outra distribuição? `distrobox create` roda Ubuntu, Ar
 Perdeu o visual do Celenn OS? `ujust reset-cosmic-theme` traz ele de volta.
 `ujust install-cli-tools` adiciona ferramentas práticas para o terminal.
 Alterne entre o tema escuro e o claro com `ujust toggle-dark-mode`.
-O guia do Celenn OS está on-line: [documentação](@DOCS@) (em inglês)
+O guia do Celenn OS está on-line: [documentação](@DOCS@)
 **Encontrou um bug?** `ujust report-bug` abre um relatório de bug com os dados do sistema já preenchidos.
 Desative esta mensagem de boas-vindas com `uwelcome toggle`.

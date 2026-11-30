@@ -9,6 +9,6 @@ Ti serve un pacchetto di un'altra distribuzione? `distrobox create` avvia Ubuntu
 Hai perso lo stile di Celenn OS? `ujust reset-cosmic-theme` lo ripristina.
 `ujust install-cli-tools` aggiunge strumenti pratici per il terminale.
 Passa dal tema scuro a quello chiaro con `ujust toggle-dark-mode`.
-La guida di Celenn OS è online: [documentazione](@DOCS@) (in inglese)
+La guida di Celenn OS è online: [documentazione](@DOCS@)
 **Hai trovato un bug?** `ujust report-bug` apre una segnalazione con i dati del sistema già compilati.
 Disattiva questo messaggio di benvenuto con `uwelcome toggle`.

@@ -392,7 +392,9 @@ impl<J: Clone> Card<J> {
             );
         }
         title = title.push(
+            // (the tooltip is not read by screen readers: the name is)
             widget::button::icon(crate::style::symbol_handle("window-close-symbolic", 0))
+                .name(tr("Close"))
                 .tooltip(tr("Close"))
                 .on_press(map(CardMessage::Close)),
         );

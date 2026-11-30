@@ -40,9 +40,15 @@ for name in "${names[@]}"; do
 done
 [[ -n "${file}" ]] || file="${dir}/en.txt"
 
-# The site's documentation is in English and French
-docs="${site}docs/"
-[[ "$(basename "${file}")" == fr* ]] && docs="${site}fr/docs/"
+# The site's documentation, in the language of the tips
+case "$(basename "${file}")" in
+    fr*) docs="${site}fr/docs/" ;;
+    de*) docs="${site}de/docs/" ;;
+    es*) docs="${site}es/docs/" ;;
+    it*) docs="${site}it/docs/" ;;
+    pt*) docs="${site}pt-br/docs/" ;;
+    *) docs="${site}docs/" ;;
+esac
 
 mapfile -t tips < <(grep -v '^[[:space:]]*$' "${file}")
 printf '%s\n' "${tips[RANDOM % ${#tips[@]}]//@DOCS@/${docs}}"

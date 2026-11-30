@@ -40,8 +40,9 @@ for vt in $(seq 7 63); do
     echo "Starting a login screen on console ${vt}"
     systemctl start "celenn-login-screen@${vt}.service"
     # greetd waits for its console to be shown before starting the login screen
-    exec busctl call org.freedesktop.login1 /org/freedesktop/login1/seat/seat0 \
+    busctl call org.freedesktop.login1 /org/freedesktop/login1/seat/seat0 \
         org.freedesktop.login1.Seat SwitchTo u "${vt}"
+    exit
 done
 echo "No free console for another login screen" >&2
 exit 1

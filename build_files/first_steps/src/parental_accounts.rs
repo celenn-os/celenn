@@ -116,3 +116,83 @@ pub(super) fn user_from_name(name: &str, taken: &[String]) -> String {
     }
     user
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What the helper accepts as an account name (celenn-parental-helper)
+    fn accepted(user: &str) -> bool {
+        let mut chars = user.chars();
+        chars
+            .next()
+            .is_some_and(|c| c.is_ascii_lowercase() || c == '_')
+            && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_' || c == '-')
+            && user.len() <= 32
+    }
+
+    #[test]
+    fn makes_a_user_name_from_a_name() {
+        let user = |name: &str| user_from_name(name, &[]);
+        assert_eq!(user("Léa Martin"), "lea-martin");
+        assert_eq!(user("  Zoé  "), "zoe");
+        assert_eq!(user("Jean--Luc O'Neil"), "jean-luc-o-neil");
+        assert_eq!(user("Strauß"), "straus");
+        assert_eq!(user("Ñandú Çelik"), "nandu-celik");
+        // A name must start with a letter
+        assert_eq!(user("3 petits"), "child3-petits");
+        // Nothing left of it (another alphabet, no name)
+        assert_eq!(user("张伟"), "child");
+        assert_eq!(user(""), "child");
+        assert_eq!(user("---"), "child");
+        // Cut short, never on a dash
+        assert_eq!(
+            user("Maximilian Alexander von Hohenzollern"),
+            "maximilian-alexander-von"
+        );
+        assert_eq!(
+            user("abcdefghijklmnopqrstuvw xyz"),
+            "abcdefghijklmnopqrstuvw"
+        );
+    }
+
+    #[test]
+    fn numbers_a_user_name_already_taken() {
+        let taken = |names: &[&str]| {
+            names
+                .iter()
+                .map(|name| (*name).to_owned())
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(user_from_name("Léa", &taken(&["lea"])), "lea2");
+        assert_eq!(
+            user_from_name("Léa", &taken(&["lea", "lea2", "lea3"])),
+            "lea4"
+        );
+        assert_eq!(user_from_name("Léa", &taken(&["leo"])), "lea");
+    }
+
+    /// Whatever is typed, the helper accepts the name made from it
+    #[test]
+    fn makes_names_the_helper_accepts() {
+        let long = "x".repeat(200);
+        for name in [
+            "Léa Martin",
+            "",
+            " ",
+            "张伟",
+            "3 petits",
+            "Jean--Luc O'Neil",
+            "root; reboot",
+            "../../etc/passwd",
+            "$(id)",
+            "-rf",
+            "A\tB\nC",
+            "Émile 🚀",
+            long.as_str(),
+        ] {
+            let user = user_from_name(name, &[]);
+            assert!(accepted(&user), "{name:?} -> {user:?}");
+        }
+    }
+}
