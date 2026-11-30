@@ -108,15 +108,10 @@ pub fn preview(what: &str) -> bool {
 
 /// A page of the Celenn OS site in the session language ("docs/#updates")
 pub fn site_url(path: &str) -> String {
-    let language = match crate::i18n::language() {
-        Some("pt_BR") => "pt-br/",
-        Some("fr") => "fr/",
-        Some("de") => "de/",
-        Some("es") => "es/",
-        Some("it") => "it/",
-        _ => "",
-    };
-    format!("https://celenn-os.github.io/celenn/{language}{path}")
+    format!(
+        "https://celenn-os.github.io/celenn/{}{path}",
+        crate::i18n::site_folder()
+    )
 }
 
 pub use crate::process::spawn;

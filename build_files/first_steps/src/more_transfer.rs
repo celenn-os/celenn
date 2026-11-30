@@ -473,3 +473,57 @@ impl Page {
         Some(dialog.into())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn restore(apps: usize) -> Restore {
+        Restore {
+            apps: (1..=apps)
+                .map(|n| (format!("org.example.App{n}"), format!("App {n}")))
+                .collect(),
+            dev_tools: vec!["Docker", "VS Code"],
+            ..Restore::default()
+        }
+    }
+
+    /// A long list of apps is cut to four names and how many more, never
+    /// "and 1 more" where the fifth name would fit
+    #[test]
+    fn names_the_apps_to_take_back() {
+        if crate::i18n::language().is_some() {
+            return;
+        }
+        let apps = |count| group_text(&restore(count), Group::Apps);
+        assert_eq!(
+            apps(1),
+            ("Apps (1)".to_owned(), "App 1, from Flathub.".to_owned())
+        );
+        assert_eq!(
+            apps(5),
+            (
+                "Apps (5)".to_owned(),
+                "App 1, App 2, App 3, App 4, App 5, from Flathub.".to_owned()
+            )
+        );
+        assert_eq!(
+            apps(6),
+            (
+                "Apps (6)".to_owned(),
+                "App 1, App 2, App 3, App 4 and 2 more, from Flathub.".to_owned()
+            )
+        );
+        assert_eq!(
+            apps(30).1,
+            "App 1, App 2, App 3, App 4 and 26 more, from Flathub."
+        );
+        assert_eq!(
+            group_text(&restore(0), Group::DevTools),
+            (
+                "Developer tools (2)".to_owned(),
+                "Docker, VS Code".to_owned()
+            )
+        );
+    }
+}

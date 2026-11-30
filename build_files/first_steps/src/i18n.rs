@@ -108,6 +108,25 @@ pub fn language() -> Option<&'static str> {
     language_index().map(|index| LANGUAGES[index].0)
 }
 
+/// The website's folder of the session language ("fr/"): "" for English,
+/// and for a language the site does not have
+#[allow(dead_code)] // (used by the tours and Tools, not by Parental controls)
+pub fn site_folder() -> &'static str {
+    site_folder_of(language())
+}
+
+#[allow(dead_code)]
+fn site_folder_of(language: Option<&str>) -> &'static str {
+    match language {
+        Some("pt_BR") => "pt-br/",
+        Some("fr") => "fr/",
+        Some("de") => "de/",
+        Some("es") => "es/",
+        Some("it") => "it/",
+        _ => "",
+    }
+}
+
 /// Translates an English text to the session language (English when the
 /// text has no translation)
 pub fn tr(text: &'static str) -> &'static str {
@@ -166,4 +185,108 @@ pub fn check(texts: &[&str]) -> bool {
 /// A translated text with its {} replaced by a value
 pub fn fill(text: &str, value: &str) -> String {
     text.replacen("{}", value, 1)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_a_po_file() {
+        let po = r#"# A comment
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Close"
+msgstr "Fermer"
+
+#: where it is used
+msgid "Say \"hi\"\nto {}"
+msgstr ""
+"Dites « bonjour »\n"
+"à {}"
+
+msgid ""
+"A long "
+"text"
+msgstr "Un long texte"
+
+  msgid "C:\\path"
+  msgstr "C:\\chemin"
+
+msgid "Not translated"
+msgstr ""
+"#;
+        let entry = |id: &str, text: &str| (id.to_owned(), text.to_owned());
+        assert_eq!(
+            parse_po(po),
+            [
+                entry("Close", "Fermer"),
+                entry("Say \"hi\"\nto {}", "Dites « bonjour »\nà {}"),
+                entry("A long text", "Un long texte"),
+                entry("C:\\path", "C:\\chemin"),
+                entry("Not translated", ""),
+            ]
+        );
+        assert!(parse_po("").is_empty());
+        // A text without its translation line is left out
+        assert!(parse_po("msgid \"Alone\"\n").is_empty());
+    }
+
+    /// Every catalog of the program is read whole: as many texts as its
+    /// template, so a line the reader does not understand shows here
+    #[test]
+    fn reads_every_catalog() {
+        let texts = parse_po(TEMPLATE).len();
+        assert!(texts > 10);
+        for (code, po) in LANGUAGES {
+            assert_eq!(parse_po(po).len(), texts, "{code}");
+        }
+    }
+
+    #[test]
+    fn finds_the_language_of_a_locale() {
+        let code = |name: &str| find_language(name).map(|index| LANGUAGES[index].0);
+        assert_eq!(code("fr_FR.UTF-8"), Some("fr"));
+        assert_eq!(code("fr"), Some("fr"));
+        assert_eq!(code("de_CH.UTF-8@euro"), Some("de"));
+        assert_eq!(code("it_IT"), Some("it"));
+        assert_eq!(code("es_MX.UTF-8"), Some("es"));
+        // The same language and region first, else another region of it
+        assert_eq!(code("pt_BR.UTF-8"), Some("pt_BR"));
+        assert_eq!(code("pt_PT.UTF-8"), Some("pt_BR"));
+        assert_eq!(code("pt"), Some("pt_BR"));
+        // English is the text itself; no translation for the others
+        assert_eq!(code("en_US.UTF-8"), None);
+        assert_eq!(code("C.UTF-8"), None);
+        assert_eq!(code("ja_JP.UTF-8"), None);
+        assert_eq!(code(""), None);
+        // A language is not found by the first letters of another
+        assert_eq!(code("fra"), None);
+        assert_eq!(code("f"), None);
+    }
+
+    /// Every language of the apps opens the website in that language
+    #[test]
+    fn has_a_site_folder_for_every_language() {
+        assert_eq!(site_folder_of(None), "");
+        assert_eq!(site_folder_of(Some("ja")), "");
+        for (code, _) in LANGUAGES {
+            assert_eq!(
+                site_folder_of(Some(code)),
+                format!("{}/", code.to_lowercase().replace('_', "-")),
+                "{code}"
+            );
+        }
+    }
+
+    #[test]
+    fn fills_the_first_place_only() {
+        assert_eq!(fill("Version {} is ready", "45.1"), "Version 45.1 is ready");
+        assert_eq!(fill("{} of {}", "1"), "1 of {}");
+        assert_eq!(fill("No place", "x"), "No place");
+        // A value that looks like a place is not filled again
+        assert_eq!(fill("{} and {}", "{}"), "{} and {}");
+    }
 }

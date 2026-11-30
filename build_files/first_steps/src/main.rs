@@ -65,7 +65,7 @@ use devtools::{
     BITWARDEN, BITWARDEN_EXTENSION, DevTool, ToolKind, brew_install, brew_installed, dev_tools,
 };
 use failure::{Card, CardAction, CardMessage, Failure, Outcome};
-use i18n::{fill, language, tr};
+use i18n::{fill, tr};
 use process::spawn;
 use shortcuts::{KEY_LABELS, SHORTCUTS, close_open_sheet};
 use style::dim_caption;

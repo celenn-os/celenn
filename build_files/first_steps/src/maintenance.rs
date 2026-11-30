@@ -28,7 +28,6 @@ use std::collections::BTreeSet;
 use std::process::{Command, Stdio};
 
 const CLEAN: &str = "/usr/libexec/celenn-clean";
-const PREINSTALL_DIR: &str = "/usr/share/flatpak/preinstall.d";
 const DISK_USAGE: &str = "org.gnome.baobab";
 const FIRMWARE: &str = "org.gnome.Firmware";
 
@@ -168,36 +167,11 @@ fn installed() -> BTreeSet<String> {
         .unwrap_or_default()
 }
 
-/// The apps of the first boot ([Flatpak Preinstall <id>])
-fn preinstall() -> Vec<String> {
-    let mut ids = Vec::new();
-    for entry in std::fs::read_dir(PREINSTALL_DIR)
-        .into_iter()
-        .flatten()
-        .flatten()
-    {
-        let Ok(text) = std::fs::read_to_string(entry.path()) else {
-            continue;
-        };
-        ids.extend(text.lines().filter_map(|line| {
-            line.trim()
-                .strip_prefix("[Flatpak Preinstall ")
-                .and_then(|rest| rest.strip_suffix(']'))
-                .map(str::to_owned)
-        }));
-        // Themes for older apps are not apps people remove
-        ids.retain(|id| !id.starts_with("org.gtk.Gtk3theme."));
-    }
-    ids.sort();
-    ids.dedup();
-    ids
-}
-
 pub fn read_state() -> State {
     let installed = installed();
     State {
         disk: disk(),
-        missing: preinstall()
+        missing: crate::system::preinstall_apps()
             .into_iter()
             .filter(|id| !installed.contains(id))
             .collect(),

@@ -229,3 +229,29 @@ pub fn cask_name(name: &str, tap: bool) -> String {
         name.to_owned()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names_a_cask_with_its_tap() {
+        assert_eq!(
+            cask_name("visual-studio-code-linux", true),
+            "ublue-os/tap/visual-studio-code-linux"
+        );
+        assert_eq!(cask_name("font-fira-code", false), "font-fira-code");
+    }
+
+    /// A list saved for another computer names its tools (transfer.rs): a
+    /// name is one tool
+    #[test]
+    fn names_each_tool_once() {
+        let mut names: Vec<&str> = dev_tools().map(|tool| tool.name).collect();
+        let count = names.len();
+        assert!(count > 10);
+        names.sort_unstable();
+        names.dedup();
+        assert_eq!(names.len(), count);
+    }
+}

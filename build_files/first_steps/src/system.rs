@@ -320,7 +320,13 @@ pub fn installed_apps() -> BTreeSet<String> {
 
 /// The apps installed at the first boot ([Flatpak Preinstall <id>] sections)
 pub fn preinstall_apps() -> Vec<String> {
-    let Ok(entries) = std::fs::read_dir(PREINSTALL_DIR) else {
+    preinstall_in(Path::new(PREINSTALL_DIR))
+}
+
+/// The apps the files of a folder ask flatpak to install at the first boot,
+/// each once, sorted
+fn preinstall_in(dir: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
         return Vec::new();
     };
     let mut apps = Vec::new();
@@ -621,6 +627,38 @@ mod tests {
             )
             .is_some_and(|e| e == "(source: Path(\"/n.jpg\"), x: 1)")
         );
+    }
+
+    #[test]
+    fn lists_the_apps_of_the_first_boot() {
+        let dir = std::env::temp_dir().join(format!("celenn-preinstall-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert!(preinstall_in(&dir).is_empty());
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(
+            dir.join("celenn.preinstall"),
+            "[Flatpak Preinstall org.mozilla.firefox]\nBranch=stable\nIsRuntime=false\n\n\
+             # A theme for older apps: not an app the person waits for\n\
+             [Flatpak Preinstall org.gtk.Gtk3theme.adw-gtk3-dark]\nIsRuntime=true\n\n\
+             \t[Flatpak Preinstall com.github.tchx84.Flatseal]  \n\
+             [Flatpak Preinstall]\n[Other org.example.App]\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.join("more.preinstall"),
+            "[Flatpak Preinstall be.alexandervanhee.gradia]\n\
+             [Flatpak Preinstall org.mozilla.firefox]\n",
+        )
+        .unwrap();
+        assert_eq!(
+            preinstall_in(&dir),
+            [
+                "be.alexandervanhee.gradia",
+                "com.github.tchx84.Flatseal",
+                "org.mozilla.firefox",
+            ]
+        );
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

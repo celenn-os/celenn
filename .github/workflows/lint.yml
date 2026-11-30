@@ -2,7 +2,8 @@ name: Lint
 # Static checks of pull requests, in about a minute: shellcheck on every shell
 # script and rustfmt on the Rust programs (tests/lint.sh), and actionlint on
 # the workflows, so a script mistake
-# shows before the image build and its boot test end. A change to the Renovate
+# shows before the image build and its boot test end. The website's links
+# are checked too, with the pages of it the apps open. A change to the Renovate
 # config is also checked: a mistake there makes Renovate stop quietly. So is a
 # change to the prompt font: the committed font must be the one its script
 # builds. So is a change to the Firefox theme: the committed file must be
@@ -18,6 +19,7 @@ on:
       - 'build_files/app_translations/**'
       - 'system_files/**'
       - 'tests/**'
+      - 'website/**.html'
       - '.github/workflows/**'
       - '.github/actions/**'
       - '.github/actionlint.yaml'
