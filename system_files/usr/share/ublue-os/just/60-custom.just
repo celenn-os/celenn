@@ -1048,6 +1048,12 @@ alias check-sb-key := check-secure-boot
 [private]
 alias powerwash := reset-system
 
+[private]
+alias install-flutter := create-flutter-project
+
+[private]
+alias flutter := create-flutter-project
+
 # Open a bug report with your system details filled in
 [group('System')]
 report-bug mode="open":

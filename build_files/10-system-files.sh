@@ -88,11 +88,6 @@ GNOME_ONLY+=(
 # - get-geoclue-latitude, used only by Bluefin's GNOME dynamic wallpaper;
 # - `ujust changelogs`, which shows Bluefin's release notes (Celenn OS's
 #   are on its GitHub releases page);
-# - `ujust install-flutter` (and its alias `flutter`), which writes a Flutter
-#   devcontainer into the current folder and points the Antigravity IDE to
-#   Podman: it sets up one project rather than installing something a
-#   `remove-flutter` could take away, and `ujust install-dev-tools` offers
-#   Antigravity and the devcontainer tool already;
 # - opt-in Brewfiles for GNOME apps and Bluefin wallpapers, offered by
 #   ChairLift only: Bluefin's "full desktop" GNOME Circle list, Hidamari and
 #   Damask (video wallpaper and wallpaper slideshow, GNOME only).
@@ -109,7 +104,6 @@ GNOME_ONLY+=(
     usr/share/ublue-os/agent
     usr/libexec/get-geoclue-latitude
     usr/share/ublue-os/just/changelog.just
-    usr/share/ublue-os/just/flutter.just
     usr/share/ublue-os/homebrew/full-desktop.Brewfile
     usr/share/ublue-os/homebrew/video-wallpaper.Brewfile
     usr/share/ublue-os/homebrew/wallpaper-slideshow.Brewfile
@@ -190,7 +184,18 @@ python3 -I /ctx/build_files/drop-just-recipes.py \
 # recipes, which 60-custom.just's install-* commands run, next to its own
 # remove-* commands. 60-custom.just keeps every old name as a hidden alias.
 # Fails if upstream renames a recipe.
-python3 -I /ctx/build_files/rename-just-recipes.py "${STAGE}"/usr/share/ublue-os/just/{apps,default,shared,system,update}.just -- \
+# Bluefin's Flutter wizard (flutter.just) installs nothing a `remove` could
+# take away: it prepares a folder for a Flutter app (a devcontainer, the
+# Antigravity editor set for Podman). It is listed as what it does,
+# `create-flutter-project`. Its `flutter` shortcut is a recipe without
+# `[no-cd]` that calls `ujust install-flutter`: the wizard would start in
+# ujust's own folder, not in the one the command is typed in. It goes, and
+# 60-custom.just keeps both of Bluefin's names as hidden aliases, which run
+# the wizard itself.
+python3 -I /ctx/build_files/drop-just-recipes.py \
+    "${STAGE}/usr/share/ublue-os/just/flutter.just" flutter
+python3 -I /ctx/build_files/rename-just-recipes.py "${STAGE}"/usr/share/ublue-os/just/{apps,default,flutter,shared,system,update}.just -- \
+    "install-flutter=create-flutter-project@Apps|Prepare a folder for a Flutter app (container, Antigravity editor)" \
     "setup-vms=_bluefin-vms>install-vms" \
     "setup-lima=_bluefin-lima>install-lima" \
     "cncf=_bluefin-cncf-tools>install-cncf-tools" \
@@ -212,6 +217,30 @@ python3 -I /ctx/build_files/rename-just-recipes.py "${STAGE}"/usr/share/ublue-os
     "toggle-updates@System|Turn automatic updates on or off" \
     "toggle-tpm2|Turn on or off disk unlocking with the TPM2 chip (no password)" \
     -jetbrains-toolbox -toggle-user-motd -device-info -toggle-vms
+
+# `ujust create-flutter-project` (projectbluefin/common flutter.just) gives
+# the container the Wayland socket of GNOME, wayland-0. COSMIC's has another
+# name (wayland-1 as a rule), and a container whose mount does not exist
+# does not start: the container takes the socket of the session that opens
+# it instead. Fails if upstream changes these lines.
+python3 -I - "${STAGE}/usr/share/ublue-os/just/flutter.just" <<'PY'
+import pathlib, sys
+path = pathlib.Path(sys.argv[1])
+text = path.read_text()
+changes = {
+    '/wayland-0,target=/run/user/" + $uid + "/wayland-0,type=bind"':
+        '/${localEnv:WAYLAND_DISPLAY},target=/run/user/" + $uid + "/${localEnv:WAYLAND_DISPLAY},type=bind"',
+    '"WAYLAND_DISPLAY": "wayland-0",':
+        '"WAYLAND_DISPLAY": "${localEnv:WAYLAND_DISPLAY}",',
+}
+for old, new in changes.items():
+    if text.count(old) != 1:
+        sys.exit(f"{path}: {old!r} not found once")
+    text = text.replace(old, new)
+if "wayland-0" in text:
+    sys.exit(f"{path}: wayland-0 is still named")
+path.write_text(text)
+PY
 
 # `ujust install-cncf-tools` (projectbluefin/common cncf.Brewfile) installs
 # OpenLens, which is end-of-life on Flathub (its open source version was

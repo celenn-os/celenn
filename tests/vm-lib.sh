@@ -722,7 +722,7 @@ desktop_tour() {
     # on the stable channel shows it once the weekly update has downloaded:
     # the website shows this one (06-updates-light shows the test system's
     # own state). The test system has no such update, so the page reads a
-    # made-up rpm-ostree status (CELENN_UPDATES_STATUS_JSON, updates_page.rs):
+    # made-up rpm-ostree status (CELENN_UPDATES_STATUS_JSON, updates_status.rs):
     # this image's version as the update, the stable versions of one and two
     # weeks before as the current and previous ones
     local booted ready=/run/celenn/updates-ready.json
@@ -1680,7 +1680,8 @@ sites_checks() {
             vm "ls -l /run/celenn/parental-dns; tail -n 5 /run/celenn/parental-dns/${child_uid}.log" || true
         fi
     fi
-    vm "journalctl -b --no-pager -g 'avc: +denied.*dnsmasq'" | tail -n 5 | sed 's/^/::warning::Parental controls: SELinux: /' || true
+    # (-q: nothing refused prints nothing, not "-- No entries --")
+    vm "journalctl -b -q --no-pager -g 'avc: +denied.*dnsmasq'" | tail -n 5 | sed 's/^/::warning::Parental controls: SELinux: /' || true
     # The rules of the other checks again
     vm "printf '%s\n' '${rules}' | /usr/libexec/celenn-parental-helper set ${PARENTAL_CHILD}" \
         || problem "celenn-parental-helper set failed"

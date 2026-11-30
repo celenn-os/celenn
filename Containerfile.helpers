@@ -40,7 +40,9 @@ COPY --from=theme-build /out /
 # (see build_files/first_steps/src/main.rs), and the Celenn OS Tools (with
 # its Updates page) and Parental controls apps, which look the same
 # (src/tools.rs, src/parental.rs; with
-# the parental controls service, src/parental_daemon.rs)
+# the parental controls service, src/parental_daemon.rs, and the login
+# screen's check, src/pam_parental.rs: three packages built together, see
+# build_files/first_steps/Cargo.toml)
 FROM registry.fedoraproject.org/fedora:${BASE_TAG} AS tour-build
 COPY build_files/first_steps /tour
 # COSMIC files that Tools changes (the app list's folders, the dock's

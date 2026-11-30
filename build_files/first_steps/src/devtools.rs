@@ -207,7 +207,6 @@ pub async fn brew_install(formulas: Vec<&'static str>, casks: Vec<String>) -> Re
 
 /// Removes developer tools installed with Homebrew (their formulas or cask;
 /// the devcontainer CLI stays, other tools may need it)
-#[allow(dead_code)] // The tour only installs
 pub async fn brew_remove(formulas: Vec<&'static str>, casks: Vec<String>) -> Result<(), String> {
     let mut commands = Vec::new();
     if !formulas.is_empty() {

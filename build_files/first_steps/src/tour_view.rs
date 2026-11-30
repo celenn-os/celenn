@@ -1,20 +1,8 @@
-// The first steps tour: what its pages and dialogs show (App::view and
-// the widgets it is made of)
+// The first steps tour: what its pages show (the body of each page and
+// the widgets it is made of). The window around a page is tour_frame.rs,
+// the apps lists tour_apps.rs, the small windows tour_windows.rs.
 
 use super::*;
-
-/// A file name short enough for a title: long ones keep their start and
-/// their end ("google-chrome-st…amd64.deb")
-pub(super) fn short_name(file: &Path) -> String {
-    let name = file.file_name().unwrap_or_default().to_string_lossy();
-    let chars: Vec<char> = name.chars().collect();
-    if chars.len() <= 32 {
-        return name.into_owned();
-    }
-    let start: String = chars[..18].iter().collect();
-    let end: String = chars[chars.len() - 12..].iter().collect();
-    format!("{start}…{end}")
-}
 
 pub(super) fn accessibility_row<'a>(space_s: u16) -> Element<'a, Message> {
     // Accessibility, from the first page: what COSMIC's first-run assistant
@@ -154,9 +142,6 @@ const HIGHLIGHT_HEIGHT: f32 = 80.0;
 pub(super) fn heading<'a>(label: &'static str) -> Element<'a, Message> {
     text::heading(tr(label)).width(Length::Fill).into()
 }
-
-/// Width of the progress bar in the bottom bar of the tour
-const FOOTER_BAR: f32 = 240.0;
 
 impl<T: Tour> App<T> {
     pub(super) fn body<'a>(&'a self, body: &'a Body, space_s: u16) -> Element<'a, Message> {
@@ -418,95 +403,6 @@ impl<T: Tour> App<T> {
             );
         }
         column.into()
-    }
-
-    /// What installs, in the bottom bar of the pages that start it: the
-    /// first-boot apps on the first page, the chosen apps on the apps
-    /// page. A line of text over a bar, as high as the buttons beside it,
-    /// so that the page above keeps all its room (a card under the content
-    /// made these pages scroll). The last page lists it with what is done.
-    pub(super) fn footer_progress<'a>(&'a self, body: &Body) -> Option<Element<'a, Message>> {
-        let (label, (done, all)) = match body {
-            Body::Origin => (
-                "Installing your apps: {} of {}",
-                self.preinstall_progress()?,
-            ),
-            Body::Profiles | Body::Essentials(_) => ("Installing: {} of {}", self.install_count()?),
-            _ => return None,
-        };
-        let progress = if all == 0 {
-            0.0
-        } else {
-            done as f32 / all as f32
-        };
-        let title = fill(&fill(tr(label), &done.to_string()), &all.to_string());
-        Some(
-            widget::column::with_capacity(2)
-                .spacing(6)
-                .align_x(Alignment::Center)
-                .push(text::caption(title).wrapping(Wrapping::None))
-                .push(widget::determinate_linear(progress).width(Length::Fixed(FOOTER_BAR)))
-                .apply(widget::container)
-                .center_x(Length::Fill)
-                .into(),
-        )
-    }
-
-    /// A category's tile: what is chosen or installed in it, and the
-    /// button that opens its list
-    pub(super) fn tile<'a>(&'a self, n: usize) -> Element<'a, Message> {
-        let running = matches!(self.install, Install::Running { .. });
-        apps::tile(
-            &CATEGORIES[n],
-            apps::tile_caption(&CATEGORIES[n], &self.picks[n], &self.category_installed(n)),
-            (!running).then_some(Message::Sub(Some(n))),
-        )
-    }
-
-    /// A category's apps by group, each with its checkbox (the installed
-    /// ones ticked and grey: the tour only installs), what to know, and
-    /// the way back to the tiles
-    pub(super) fn category_list<'a>(&'a self, n: usize, space_s: u16) -> Vec<Element<'a, Message>> {
-        let category = &CATEGORIES[n];
-        let installed = self.category_installed(n);
-        let mut ticked = installed.clone();
-        ticked.extend(self.picks[n].iter().copied());
-        let rows = apps::checklist(
-            category,
-            &ticked,
-            |i, tool| !installed.contains(&i) && apps::available(tool),
-            move |i, on| Message::Pick(n, i, on),
-        );
-        let brew = Path::new(devtools::BREW).exists();
-        let mut notes: Vec<&str> = Vec::new();
-        if !installed.is_empty() {
-            notes.push(tr("Ticked and grey: already installed."));
-        }
-        if n == DEVELOPMENT && !brew {
-            notes.push(tr(
-                "Homebrew is still being set up: the code editors and terminal tools can be chosen in a few minutes.",
-            ));
-        } else if !category.note.is_empty() {
-            notes.push(tr(category.note));
-        }
-        let mut body = vec![
-            widget::column::with_capacity(2)
-                .spacing(space_s)
-                .push(text::heading(tr(category.title)))
-                .push(section(rows))
-                .into(),
-        ];
-        if !notes.is_empty() {
-            body.push(
-                text::caption(notes.join(" "))
-                    .wrapping(Wrapping::Word)
-                    .align_x(Alignment::Center)
-                    .width(Length::Fill)
-                    .into(),
-            );
-        }
-        body.push(back_to_list());
-        body
     }
 
     /// What this computer needs, found by system::computer(): only what
@@ -855,199 +751,11 @@ impl<T: Tour> App<T> {
             .center_x(Length::Fill);
         column.push(things).push(last_line).into()
     }
-
-    /// The window a downloaded .exe, .msi, .deb or .rpm file opens
-    pub(super) fn open_view<'a>(&'a self, file: &'a Path) -> Element<'a, Message> {
-        let cosmic_theme::Spacing {
-            space_s,
-            space_m,
-            space_l,
-            ..
-        } = theme::spacing();
-        let kind = system::package_kind(file);
-        let name = short_name(file);
-        let term = system::search_term(file);
-        let explanation = match kind {
-            Package::Windows => {
-                "This is a Windows program. On Celenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative."
-            }
-            Package::Debian => {
-                "This is a package for Debian and Ubuntu. On Celenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative."
-            }
-            Package::Rpm => {
-                "This is a package for Fedora. Celenn OS's system is a read-only image: apps come from COSMIC Store instead. Most well-known apps are there, or a good alternative."
-            }
-        };
-        let hint = match kind {
-            Package::Windows => {
-                "A Windows program with no equivalent? Bottles, in COSMIC Store, runs some of them."
-            }
-            _ => {
-                "For advanced users: distrobox installs it in a container of another distribution."
-            }
-        };
-        let search_label = if term.is_empty() {
-            tr("Open COSMIC Store").to_owned()
-        } else {
-            fill(tr("Search for “{}” in COSMIC Store"), &term)
-        };
-        let search: &'static [&'static str] = if term.is_empty() {
-            &["cosmic-store"]
-        } else {
-            Box::leak(Box::new(["cosmic-store", Box::leak(term.into_boxed_str())]))
-        };
-        let mut buttons = widget::row::with_capacity(4)
-            .spacing(space_s)
-            .push(widget::space::horizontal())
-            .push(widget::button::standard(tr("Close")).on_press(Message::Exit));
-        if kind == Package::Windows && self.installed.contains("com.usebottles.bottles") {
-            buttons = buttons.push(
-                widget::button::standard(tr("Open with Bottles")).on_press_maybe(
-                    (!self.leaving).then_some(Message::OpenWith(
-                        "Open with Bottles",
-                        &["flatpak", "run", "com.usebottles.bottles"],
-                    )),
-                ),
-            );
-        }
-        // (Its buttons rest while the program they started opens: the
-        // window closes once it runs)
-        buttons = buttons.push(widget::button::suggested(search_label).on_press_maybe(
-            (!self.leaving).then_some(Message::OpenWith("Open COSMIC Store", search)),
-        ));
-        widget::column::with_capacity(6)
-            .spacing(space_m)
-            .push(
-                text::title3(fill(tr("“{}” does not install here"), &name))
-                    .wrapping(Wrapping::Word),
-            )
-            .push(text::body(tr(explanation)).wrapping(Wrapping::Word))
-            .push(text::caption(tr(hint)).wrapping(Wrapping::Word))
-            // The site's table of Windows and Mac programs and their
-            // equivalents (a link: the buttons row is full)
-            .push_maybe((kind == Package::Windows).then(|| {
-                widget::button::link(tr("See the equivalents of Windows programs"))
-                    .trailing_icon(true)
-                    .on_press(Message::Run(
-                        "See the equivalents of Windows programs",
-                        Action::OpenUri(format!("{}#alternatives", docs_url())),
-                    ))
-            }))
-            .push(widget::space::vertical())
-            .push(buttons)
-            .padding(space_l)
-            .apply(widget::container)
-            .into()
-    }
-
-    /// "Send without a cable": how to get photos and files from a phone
-    /// with LocalSend (from the "Bring your things" page)
-    pub(super) fn phone_view(&self) -> Element<'_, Message> {
-        let cosmic_theme::Spacing {
-            space_xxs,
-            space_s,
-            space_m,
-            space_l,
-            ..
-        } = theme::spacing();
-        let steps = [
-            "On the phone, scan this code and install LocalSend (Play Store or App Store).",
-            "Open LocalSend here and on the phone, on the same Wi-Fi.",
-            "On the phone, pick the photos, then this computer. They arrive in Downloads. It works the other way too.",
-        ]
-        .into_iter()
-        .enumerate()
-        .fold(
-            widget::column::with_capacity(3).spacing(space_s),
-            |column, (i, step)| {
-                column.push(
-                    widget::row::with_capacity(2)
-                        .spacing(space_s)
-                        .align_y(Alignment::Start)
-                        .push(text::heading(format!("{}.", i + 1)))
-                        .push(text::body(tr(step)).wrapping(Wrapping::Word).width(Length::Fill)),
-                )
-            },
-        );
-        let mut middle = widget::row::with_capacity(2)
-            .spacing(space_m)
-            .align_y(Alignment::Center);
-        if Path::new(LOCALSEND_QR).exists() {
-            middle = middle.push(
-                widget::svg(widget::svg::Handle::from_path(LOCALSEND_QR))
-                    .width(140)
-                    .height(140),
-            );
-        }
-        middle = middle.push(steps);
-        let open = widget::button::suggested(tr("Open LocalSend"));
-        let open = if self.installed.contains("org.localsend.localsend_app") && !self.leaving {
-            open.on_press(Message::OpenWith("Open LocalSend", LOCALSEND))
-        } else {
-            open
-        };
-        widget::column::with_capacity(5)
-            .spacing(space_m)
-            .push(text::title3(tr("Send without a cable")))
-            .push(
-                text::caption(tr("With LocalSend, already on this computer. The files go straight through your Wi-Fi, encrypted, not through the internet."))
-                    .wrapping(Wrapping::Word),
-            )
-            .push(middle)
-            .push(widget::space::vertical())
-            .push(
-                widget::row::with_capacity(3)
-                    .spacing(space_xxs.max(space_s))
-                    .push(widget::space::horizontal())
-                    .push(widget::button::standard(tr("Close")).on_press(Message::Exit))
-                    .push(open),
-            )
-            .padding(space_l)
-            .apply(widget::container)
-            .into()
-    }
-
-    /// "Bring your things": files, photos, bookmarks and email from the
-    /// old computer (from the last page of the tour)
-    pub(super) fn belongings_view(&self) -> Element<'_, Message> {
-        let cosmic_theme::Spacing {
-            space_s,
-            space_m,
-            space_l,
-            ..
-        } = theme::spacing();
-        let rows = BELONGINGS
-            .iter()
-            .map(|row| row_view(row, space_s))
-            .collect();
-        widget::column::with_capacity(4)
-            .spacing(space_m)
-            .push(text::title3(tr("Bring your things")))
-            .push(section(rows))
-            .push(widget::space::vertical())
-            .push(
-                widget::row::with_capacity(2)
-                    .push(widget::space::horizontal())
-                    .push(widget::button::suggested(tr("Close")).on_press(Message::Exit)),
-            )
-            .padding(space_l)
-            .apply(widget::container)
-            .into()
-    }
 }
 
 /// The origin cards: a tile, with an accent border when chosen
 pub(super) fn card_style(selected: bool) -> theme::Button {
     crate::style::tile_style(selected)
-}
-
-/// "Back to the list", under a category's list of apps
-pub(super) fn back_to_list<'a>() -> Element<'a, Message> {
-    widget::button::standard(tr("Back to the list"))
-        .on_press(Message::Sub(None))
-        .apply(widget::container)
-        .center_x(Length::Fill)
-        .into()
 }
 
 /// What the card of a row's button says did not work: the button's words
@@ -1086,4 +794,24 @@ pub(super) fn two_lines<'a>(
         .push(with_keys(caption))
         .width(Length::Fill)
         .into()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The card of a button that did not work is named after the button,
+    /// or after its row when the button's one word says too little
+    #[test]
+    fn card_titles() {
+        assert_eq!(
+            card_title("Bookmarks and passwords", "Open Firefox"),
+            "Open Firefox"
+        );
+        assert_eq!(card_title("Finder → Files", "Try"), "Finder → Files");
+        assert_eq!(
+            card_title("The system is an image", "Updates"),
+            "The system is an image"
+        );
+    }
 }

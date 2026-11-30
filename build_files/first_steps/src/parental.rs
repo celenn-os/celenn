@@ -44,39 +44,28 @@ use cosmic::{Application, ApplicationExt, Apply, Element, cosmic_theme, executor
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-// What did not work shows as in Celenn OS Tools and the tour; this app starts
-// no other program and writes no setting of the session, so not all of it
-#[allow(dead_code)]
-mod failure;
-mod i18n;
-mod network;
+// What the apps share (lib.rs), reached from this program's own modules as
+// crate::failure, crate::i18n...
+use celenn_apps::{failure, i18n, parental_apps, parental_rules, parental_sites, style, units};
+
 mod parental_accounts;
 mod parental_agent;
-mod parental_apps;
+mod parental_fields;
 mod parental_focus;
-mod parental_rules;
-mod parental_sites;
+mod parental_more_time;
+mod parental_site_lists;
+mod parental_texts;
 mod parental_view;
-mod process;
-mod style;
-mod units;
+mod parental_week;
 use failure::{Card, CardAction, CardMessage, Outcome};
 use i18n::{fill, tr};
 use parental_accounts::{Account, accounts, user_from_name};
 use parental_agent::*;
+use parental_fields::*;
+use parental_more_time::*;
 use parental_rules::{Now, Rules, Usage};
+use parental_texts::TEXTS;
 use parental_view::*;
-
-pub(crate) const LANGUAGES: &[(&str, &str)] = &[
-    ("de", include_str!("../po/parental/de.po")),
-    ("es", include_str!("../po/parental/es.po")),
-    ("fr", include_str!("../po/parental/fr.po")),
-    ("it", include_str!("../po/parental/it.po")),
-    ("pt_BR", include_str!("../po/parental/pt_BR.po")),
-];
-pub(crate) const TEMPLATE: &str = include_str!("../po/parental/celenn-parental-controls.pot");
-pub(crate) const PO_DIR: &str = "po/parental";
-pub(crate) const TEMPLATE_NAME: &str = "celenn-parental-controls.pot";
 
 const HELPER: &str = "/usr/libexec/celenn-parental-helper";
 const EXTEND: &str = "/usr/libexec/celenn-parental-extend";
@@ -91,310 +80,14 @@ const FACES: &str = "/usr/share/pixmaps/faces";
 const DEFAULT_FACE: &str = "pop-robot.png";
 /// Warnings before the session closes, in seconds
 const WARNINGS: [u64; 3] = [600, 300, 60];
-/// Steps of the - and + buttons, in minutes (any value can be typed)
-const STEP: u32 = 15;
-/// Bounds of a daily screen time, in minutes
-const LIMIT_MIN: u32 = 5;
-const LIMIT_MAX: u32 = 12 * 60;
-/// More time a parent can give at once, in minutes, and its - and + step
-/// (more: "No limit today")
-const EXTRA_MIN: u32 = 5;
-const EXTRA_MAX: u32 = 4 * 60;
-const EXTRA_STEP: u32 = 5;
-/// The ready-made amounts of more time, in minutes
-const EXTRA_CHOICES: [u32; 4] = [15, 30, 60, 120];
-
-/// More time one step up or down: the next multiple of the step
-fn extra_step(value: u32, up: bool) -> u32 {
-    let next = if up {
-        value / EXTRA_STEP * EXTRA_STEP + EXTRA_STEP
-    } else {
-        (value.div_ceil(EXTRA_STEP) * EXTRA_STEP).saturating_sub(EXTRA_STEP)
-    };
-    next.clamp(EXTRA_MIN, EXTRA_MAX)
-}
-
-/// A time setting of a child account: a daily screen time or a bedtime end
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Field {
-    Weekdays,
-    Weekend,
-    BedtimeStart,
-    BedtimeEnd,
-}
-
-impl Field {
-    fn is_clock(self) -> bool {
-        matches!(self, Field::BedtimeStart | Field::BedtimeEnd)
-    }
-
-    fn get(self, rules: &Rules) -> u32 {
-        match self {
-            Field::Weekdays => rules.weekdays,
-            Field::Weekend => rules.weekend,
-            Field::BedtimeStart => rules.bedtime_start,
-            Field::BedtimeEnd => rules.bedtime_end,
-        }
-    }
-
-    fn set(self, rules: &mut Rules, value: u32) {
-        match self {
-            Field::Weekdays => rules.weekdays = value,
-            Field::Weekend => rules.weekend = value,
-            Field::BedtimeStart => rules.bedtime_start = value,
-            Field::BedtimeEnd => rules.bedtime_end = value,
-        }
-    }
-
-    fn show(self, value: u32) -> String {
-        if self.is_clock() {
-            parental_rules::clock(value)
-        } else {
-            duration(u64::from(value) * 60)
-        }
-    }
-
-    /// The value one step up or down: the next multiple of the step, so that
-    /// a typed 50 min goes to 45 or 1 h; times of day go round midnight
-    fn step(self, value: u32, up: bool) -> u32 {
-        let next = if up {
-            value / STEP * STEP + STEP
-        } else {
-            value.div_ceil(STEP) * STEP - STEP.min(value.div_ceil(STEP) * STEP)
-        };
-        if self.is_clock() {
-            if !up && value == 0 {
-                24 * 60 - STEP
-            } else {
-                next % (24 * 60)
-            }
-        } else {
-            next.clamp(LIMIT_MIN, LIMIT_MAX)
-        }
-    }
-
-    /// What was typed: a duration (45, 45 min, 1 h, 1h20, 1:20) or a time
-    /// of day (20:45, 20h45, 20.45, 2045, 20), whatever the language
-    fn parse(self, typed: &str) -> Option<u32> {
-        let typed = typed.trim().to_lowercase();
-        // Groups of digits, of letters, and separators, in order
-        let mut tokens: Vec<String> = Vec::new();
-        for c in typed.chars() {
-            let kind = |c: char| (c.is_ascii_digit(), c.is_alphabetic());
-            match tokens.last_mut() {
-                Some(last)
-                    if !c.is_whitespace()
-                        && last.chars().next().map(kind) == Some(kind(c))
-                        && (c.is_ascii_digit() || c.is_alphabetic()) =>
-                {
-                    last.push(c)
-                }
-                _ if c.is_whitespace() => {}
-                _ => tokens.push(c.to_string()),
-            }
-        }
-        let mut numbers: Vec<String> = Vec::new();
-        let mut hours_mark = false;
-        for token in &tokens {
-            let first = token.chars().next()?;
-            if first.is_ascii_digit() {
-                numbers.push(token.clone());
-            } else if numbers.len() == 1 && (matches!(first, ':' | '.' | ',' | 'h' | 's' | 'o')) {
-                // 1:20, 1.20, h, hours, heures, Std, Stunden, ore
-                hours_mark = true;
-            } else if !first.is_alphabetic() || !matches!(first, 'h' | 's' | 'o' | 'm') {
-                return None;
-            }
-        }
-        let values: Vec<u32> = numbers
-            .iter()
-            .map(|n| n.parse().ok())
-            .collect::<Option<_>>()?;
-        if self.is_clock() {
-            let (h, m) = match values.as_slice() {
-                [n] if numbers[0].len() >= 3 => (n / 100, n % 100),
-                [h] => (*h, 0),
-                [h, m] => (*h, *m),
-                _ => return None,
-            };
-            (h <= 24 && m < 60 && h * 60 + m <= 24 * 60).then_some((h * 60 + m) % (24 * 60))
-        } else {
-            let minutes = match values.as_slice() {
-                [m] if !hours_mark => *m,
-                [h] => h.checked_mul(60)?,
-                [h, m] if hours_mark && *m < 60 => h.checked_mul(60)? + m,
-                _ => return None,
-            };
-            (minutes > 0).then_some(minutes.clamp(LIMIT_MIN, LIMIT_MAX))
-        }
-    }
-}
-
-/// Every text, for the translation check
-const TEXTS: &[&str] = &[
-    "Parental controls",
-    "Choose how long and when your children can use this computer.",
-    "Child accounts",
-    "Other accounts",
-    "Administrator · no limits",
-    "Standard account · no limits",
-    "This is a child",
-    "Picture",
-    "No limits",
-    "Today: {} of {}",
-    "Today: {}",
-    "Add a child account",
-    "An account without administrator rights, ready in one click",
-    "Add…",
-    "Only a parent (an administrator account) can change these settings.",
-    "Back",
-    "Screen time",
-    "Limit screen time",
-    "Only time in front of the screen counts. Warnings 10, 5 and 1 minutes before the end.",
-    "Monday to Friday",
-    "Saturday and Sunday",
-    "Bedtime",
-    "No computer at night",
-    "The session closes and logging in is refused during these hours.",
-    "From",
-    "To",
-    "Internet",
-    "Block unsuitable websites",
-    "Adult content, gambling and malicious sites, in every browser. Safe search is forced. Uses the CleanBrowsing family filter.",
-    "This week",
-    "Average: {} a day",
-    "Mon",
-    "Tue",
-    "Wed",
-    "Thu",
-    "Fri",
-    "Sat",
-    "Sun",
-    "{h} h {m} min",
-    "{h} h",
-    "{m} min",
-    "Name",
-    "Password",
-    "The child logs in with this name and password.",
-    "Create",
-    "Cancel",
-    "Saving the settings",
-    "Recommended",
-    "More time for {}",
-    "A parent confirms with their password.",
-    "Extra time",
-    "No limit today",
-    "Bedtime included, until tomorrow morning",
-    "The session closes in {}.",
-    "The session will close at {new} instead of {old}.",
-    "The session will close at {}.",
-    "No limit until tomorrow at {}.",
-    "No limit for the rest of the day.",
-    "Give {}",
-    "Remove the limit",
-    "At most 4 h. For more, turn on No limit today.",
-    "Keep to bedtime",
-    "The session closes at {} all the same.",
-    "Bedtime ({}) does not apply to this time.",
-    "{} minutes left",
-    "1 minute left",
-    "Your session closes at {}. Save your work.",
-    "Ask for more time",
-    "It is bedtime.",
-    "Screen time is over for today.",
-    "You can log in again at {}.",
-    "You can log in again tomorrow.",
-    "You can log in again tomorrow at {}.",
-    "Type a duration, for example 45 or 1:20.",
-    "Type a time, for example 20:45.",
-    "Parental controls do not allow logging in now. Ask a parent.",
-    "Applications",
-    "Applications validated by a parent",
-    "{} only uses the applications you ticked. Installing an application needs a parent's password.",
-    "Allowed applications",
-    "{} of {}",
-    "Choose…",
-    "Downloaded programs (AppImages, executable files) and scripts do not run on this account.",
-    "Applications of {}",
-    "Search for an application",
-    "Today",
-    "Most used applications",
-    "Desktop, menus and other applications",
-    "Allow all",
-    "Block all",
-    "Undo",
-    "{allowed} allowed out of {total}",
-    "One application found",
-    "{} applications found",
-    "One application allowed",
-    "One application blocked",
-    "{} applications allowed",
-    "{} applications blocked",
-    "Allowed",
-    "Blocked",
-    "Applications installed later are blocked until you tick them.",
-    "{} is not allowed",
-    "A parent must allow it first in Parental controls.",
-    "Program blocked",
-    "«{}» cannot run on this account: downloaded programs are not allowed.",
-    "«{}» cannot run on this account: scripts are not allowed.",
-    // What a new child account gets
-    "To start with",
-    "{weekdays} a day ({weekend} at the weekend), no computer from {start} to {end}, unsuitable websites blocked, only the usual applications. Everything can be changed afterwards.",
-    // A terminal, in the list of applications and on the child's page
-    "Can run commands that the rules do not check.",
-    "A terminal is allowed",
-    "{} can run commands in it that the rules do not check.",
-    "Block it",
-    // Internet tab: the lists of sites
-    "Only allowed sites",
-    "For the youngest: {} only opens the sites of your list. Online games, video calls and VPNs do not work.",
-    "Modify…",
-    "Chosen sites",
-    "Blocked sites",
-    "Allowed sites",
-    "Social networks",
-    "Social networks and one other site",
-    "Social networks and {} other sites",
-    "None",
-    "One site",
-    "{} sites",
-    "None: {} cannot open any site",
-    "The only site {} can open",
-    "The only sites {name} can open: {count}",
-    "One site, even if the filter blocks it",
-    "{} sites, even if the filter blocks them",
-    // A child's list of sites
-    "Sites blocked for {}",
-    "Sites allowed for {}",
-    "Add a site, for example games.com",
-    "Add a site, for example vikidia.org",
-    "Add",
-    "This is not the address of a website.",
-    "Ready to use",
-    "TikTok, Instagram, Snapchat, Facebook, X, Discord, Reddit and others, websites and applications",
-    "Your sites",
-    "No site yet.",
-    "Remove from the list",
-    "Remove {}",
-    "Recently blocked",
-    "Allow",
-    "A site is blocked with all its addresses: youtube.com also blocks m.youtube.com.",
-    "These sites open even if the filter blocks them.",
-    "Only these sites open, with the fonts and libraries many sites load from elsewhere.",
-    // When a site was refused: today, 16:42
-    "today, {}",
-    "yesterday, {}",
-    // The - and + buttons of times (their tooltip and name for screen readers)
-    "Less time",
-    "More time",
-];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    i18n::init(&i18n::PARENTAL);
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--check") {
         let texts: Vec<&str> = [TEXTS, failure::TEXTS, units::TEXTS].concat();
-        std::process::exit(if i18n::check(&texts) { 0 } else { 1 });
+        let checked = i18n::check(&i18n::PARENTAL, &texts);
+        std::process::exit(if checked { 0 } else { 1 });
     }
     if args.iter().any(|arg| arg == "--agent") {
         agent();
@@ -680,22 +373,6 @@ fn save(user: String, rules: Rules) -> Task<Message> {
 }
 
 impl App {
-    /// The more time typed, taken; Some: it was wrong (a toast says why)
-    fn commit_extra(&mut self) -> Option<Task<Message>> {
-        let typed = self.extra_typed.take()?;
-        match Field::Weekdays.parse(&typed) {
-            Some(minutes) if minutes > EXTRA_MAX => {
-                self.extra = EXTRA_MAX;
-                Some(self.toast("At most 4 h. For more, turn on No limit today."))
-            }
-            Some(minutes) => {
-                self.extra = minutes.max(EXTRA_MIN);
-                None
-            }
-            None => Some(self.toast("Type a duration, for example 45 or 1:20.")),
-        }
-    }
-
     fn toast(&mut self, message: &'static str) -> Task<Message> {
         self.toasts
             .push(widget::toaster::Toast::new(tr(message)))
@@ -1252,97 +929,5 @@ impl Application for App {
     fn on_escape(&mut self) -> Task<Message> {
         self.card = None;
         Task::none()
-    }
-}
-#[cfg(test)]
-mod tests {
-    use super::Field;
-    use super::parental_view::time_by_app;
-
-    #[test]
-    fn screen_time_by_app() {
-        // 10 min on screen, two applications 1 min 50 s and 1 min 20 s,
-        // one 40 s: shown 1 + 1 min, the rest 8 min (10 in all)
-        let apps = [
-            ("org.example.A", 110),
-            ("org.example.B", 80),
-            ("org.example.C", 40),
-        ]
-        .into_iter()
-        .collect();
-        assert_eq!(
-            time_by_app(600, apps),
-            (vec![("org.example.A", 110), ("org.example.B", 80)], 480)
-        );
-        // At most five, the longest first; nothing left over
-        let apps = (0..7u64)
-            .map(|i| {
-                (
-                    ["a", "b", "c", "d", "e", "f", "g"][i as usize],
-                    60 * (i + 1),
-                )
-            })
-            .collect();
-        let (shown, rest) = time_by_app(28 * 60, apps);
-        assert_eq!(
-            shown.iter().map(|(id, _)| *id).collect::<Vec<_>>(),
-            ["g", "f", "e", "d", "c"]
-        );
-        assert_eq!(rest, 3 * 60);
-        // Times counted for applications beyond the screen time (never
-        // more than it): no negative rest
-        assert_eq!(time_by_app(60, [("a", 120)].into_iter().collect()).1, 0);
-    }
-
-    #[test]
-    fn typed_durations() {
-        for (typed, minutes) in [
-            ("45", 45),
-            ("45 min", 45),
-            ("1 h", 60),
-            ("1h20", 80),
-            ("1 h 20 min", 80),
-            ("1:20", 80),
-            ("2 Std", 120),
-            ("2", 5),
-            ("30h", 720),
-        ] {
-            assert_eq!(Field::Weekdays.parse(typed), Some(minutes), "{typed}");
-        }
-        for typed in ["", "0", "abc", "1:75", "-5", "1 x"] {
-            assert_eq!(Field::Weekdays.parse(typed), None, "{typed}");
-        }
-    }
-
-    #[test]
-    fn typed_times() {
-        for (typed, minute) in [
-            ("20:45", 1245),
-            ("20h45", 1245),
-            ("20.45", 1245),
-            ("2045", 1245),
-            ("20", 1200),
-            ("7", 420),
-            ("0:00", 0),
-            ("24:00", 0),
-        ] {
-            assert_eq!(Field::BedtimeStart.parse(typed), Some(minute), "{typed}");
-        }
-        for typed in ["25:00", "20:60", "abc", "2475"] {
-            assert_eq!(Field::BedtimeStart.parse(typed), None, "{typed}");
-        }
-    }
-
-    #[test]
-    fn steps() {
-        assert_eq!(Field::Weekdays.step(50, true), 60);
-        assert_eq!(Field::Weekdays.step(50, false), 45);
-        assert_eq!(Field::Weekdays.step(60, false), 45);
-        assert_eq!(Field::Weekdays.step(15, false), 5);
-        assert_eq!(Field::Weekdays.step(720, true), 720);
-        assert_eq!(Field::BedtimeStart.step(1245, true), 1260);
-        assert_eq!(Field::BedtimeStart.step(1435, true), 0);
-        assert_eq!(Field::BedtimeStart.step(0, false), 1425);
-        assert_eq!(Field::BedtimeStart.step(10, false), 0);
     }
 }

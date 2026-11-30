@@ -90,25 +90,21 @@ fn always_visible(base: &Path, id: &str) -> bool {
 /// The top bar and the dock both always visible, or hidden when a window
 /// covers them (Celenn OS's default, as COSMIC Settings' "Automatically
 /// hide" of each). Tools only.
-#[allow(dead_code)]
 pub fn bars_always_visible() -> bool {
     bars_visible(&crate::system::config_dir())
 }
 
-#[allow(dead_code)]
 fn bars_visible(base: &Path) -> bool {
     always_visible(base, PANEL) && always_visible(base, DOCK)
 }
 
 /// Both bars at once, with both keys COSMIC Settings' toggles write: a bar
 /// that keeps its exclusive zone keeps windows off it, so it never hides.
-#[allow(dead_code)]
 pub fn set_bars_always_visible(visible: bool) -> Result<(), String> {
     write_bars(&crate::system::config_dir(), visible)
 }
 
 /// (every setting is tried; the first error is the one told)
-#[allow(dead_code)]
 fn write_bars(base: &Path, visible: bool) -> Result<(), String> {
     let (autohide, exclusive) = if visible {
         ("Never", "true")

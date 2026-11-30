@@ -12,9 +12,6 @@
 // tool of Celenn OS Tools) and the browsers, passwords, then creating
 // (graphics, videos), then games and school, then development.
 
-// (Each program uses its part)
-#![allow(dead_code)]
-
 use crate::devtools::{self, BITWARDEN, DEV_TOOLS, DevTool, ToolKind};
 use crate::i18n::{fill, tr};
 use crate::style::dim_caption;

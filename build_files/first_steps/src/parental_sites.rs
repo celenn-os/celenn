@@ -12,9 +12,6 @@
 // account may connect to, and logs the names it refused, for "Recently
 // blocked".
 
-// (Each program uses its part)
-#![allow(dead_code)]
-
 use std::collections::BTreeSet;
 use std::net::Ipv4Addr;
 use std::path::PathBuf;

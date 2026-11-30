@@ -16,7 +16,7 @@ use crate::common::{Summary, dim_caption, fill, label, row_title, state_icon, to
 use crate::failure::{self, Failed};
 use crate::i18n::tr;
 use crate::maintenance::{self, Disk};
-use crate::updates_page::Summary as System;
+use crate::updates_status::Summary as System;
 use crate::{GROUPS, Tool};
 use cosmic::app::Task;
 use cosmic::iced::core::text::{Ellipsize, EllipsizeHeightLimit};
@@ -26,6 +26,16 @@ use cosmic::{Apply, Element, cosmic_theme, theme};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+// What the tiles said last time, kept for the next window
+#[path = "overview_kept.rs"]
+mod kept;
+pub use kept::{keep_tiles, kept_tiles, tile_shown};
+// The search through every tool and setting
+#[path = "overview_search.rs"]
+mod search;
+pub(crate) use search::fold;
+use search::search;
 
 pub const TEXTS: &[&str] = &[
     "All is well: Celenn OS looks after itself.",
@@ -64,76 +74,6 @@ const STATUS_HEIGHT: f32 = 21.0;
 /// answer is older than this: fwupd takes a moment, and its list changes
 /// on its own timer, not from one minute to the next
 const FIRMWARE_STALE: Duration = Duration::from_secs(10 * 60);
-
-/// Every setting inside the tools that the search finds, besides the
-/// tools themselves: its title, words that also find it (its caption), its
-/// tool. Texts of the pages themselves, so they are already translated.
-/// The kinds of apps come from apps.rs, found by their apps' names too.
-const SETTINGS: &[(&str, &str, Tool)] = &[
-    ("Check now", "", Tool::Update),
-    ("What's new", "", Tool::Update),
-    (
-        "Firmware updates",
-        "New versions of the BIOS, SSD, dock… from their makers.",
-        Tool::Update,
-    ),
-    ("Get new features early", "", Tool::Advanced),
-    ("An older version", "", Tool::Advanced),
-    ("Another site", "WhatsApp, Netflix, Gmail…", Tool::WebApps),
-    ("Disk space", "", Tool::Space),
-    ("Trash", "", Tool::Space),
-    (
-        "Delete files that stayed in the trash for more than 30 days",
-        "",
-        Tool::Space,
-    ),
-    ("Warn when the disk is almost full", "", Tool::Space),
-    ("Backups", "Déjà Dup", Tool::Backup),
-    ("Printers and scanners", "", Tool::Print),
-    ("Name", "Rename", Tool::Inside),
-    ("Battery charge limit", "", Tool::Battery),
-    ("NVIDIA graphics card", "", Tool::Nvidia),
-    (
-        "Firmware settings (BIOS/UEFI)",
-        "Restart into the computer's own settings: boot order, virtualization, Secure Boot…",
-        Tool::Advanced,
-    ),
-    (
-        "Virtual machines",
-        "virt-manager, to run Windows or another Linux in a window.",
-        Tool::Advanced,
-    ),
-    (
-        "FlatPark",
-        "More apps in COSMIC Store, from outside Flathub. Less checked.",
-        Tool::Advanced,
-    ),
-    (
-        "Dark theme",
-        "Light text on dark backgrounds. Off: the light theme.",
-        Tool::Look,
-    ),
-    (
-        "Layout",
-        "Panel and dock: like the Mac. One bar at the bottom: like Windows.",
-        Tool::Look,
-    ),
-    ("Panel and dock always visible", "", Tool::Look),
-    (
-        "More in Settings",
-        "Accent color, wallpaper, panel, dock, fonts…",
-        Tool::Look,
-    ),
-    ("The Celenn OS look", "", Tool::Repair),
-    ("All COSMIC settings", "", Tool::Repair),
-    ("Apps that come with Celenn OS", "", Tool::Repair),
-    ("Documentation", "", Tool::Help),
-    ("Ask a question", "", Tool::Help),
-    ("Report a problem", "", Tool::Help),
-];
-
-/// At most this many results, so that the page does not scroll
-const RESULTS: usize = 8;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Backup {
@@ -277,177 +217,6 @@ fn read_facts() -> Facts {
         backup: backup(),
         disk: maintenance::disk(),
     }
-}
-
-/// The kept tiles (Remembered), in the cache folder
-fn kept_path() -> PathBuf {
-    crate::system::xdg("XDG_CACHE_HOME", ".cache").join("celenn/toolbox.json")
-}
-
-/// What the toolbox's tiles said when it was last read in full, in the
-/// window's language, on a system: the Update and Go back tiles tell
-/// versions, which are other ones once the computer restarted into a new
-/// version, or once a new one waits for the next restart
-#[derive(Debug, Default, serde::Deserialize, serde::Serialize)]
-struct Remembered {
-    language: String,
-    system: String,
-    tiles: Vec<(String, Summary)>,
-}
-
-/// The system as far as the Update and Go back tiles tell it: its version
-/// (os-release), and whether a new one waits for the next restart (ostree's
-/// file for it, in /run)
-fn system_now() -> String {
-    let version = std::fs::read_to_string("/usr/lib/os-release")
-        .unwrap_or_default()
-        .lines()
-        .find_map(|line| line.strip_prefix("IMAGE_VERSION="))
-        .map(|version| version.trim_matches('"').to_owned())
-        .unwrap_or_default();
-    if Path::new("/run/ostree/staged-deployment").exists() {
-        format!("{version} staged")
-    } else {
-        version
-    }
-}
-
-fn language_now() -> String {
-    crate::i18n::language().unwrap_or("en").to_owned()
-}
-
-/// What the tiles said last time, to show until what they say now is
-/// read: nothing in another language; Update and Go back only on the same
-/// system
-pub fn kept_tiles() -> Vec<(Tool, Summary)> {
-    std::fs::read_to_string(kept_path())
-        .map(|text| kept_from(&text, &language_now(), &system_now()))
-        .unwrap_or_default()
-}
-
-fn kept_from(text: &str, language: &str, system: &str) -> Vec<(Tool, Summary)> {
-    let Ok(kept) = serde_json::from_str::<Remembered>(text) else {
-        return Vec::new();
-    };
-    if kept.language != language {
-        return Vec::new();
-    }
-    let same_system = kept.system == system;
-    kept.tiles
-        .into_iter()
-        .filter_map(|(name, summary)| {
-            let tool = Tool::ALL.into_iter().find(|tool| tool.name() == name)?;
-            (same_system || !matches!(tool, Tool::Update | Tool::Rollback))
-                .then_some((tool, summary))
-        })
-        .collect()
-}
-
-/// What a tool's tile shows, from what it says `now`, whether that was
-/// `read` since the window opened, and what it said last time (`kept`):
-/// what it says once read; until then what it said last time; nothing
-/// before either (the first time on this computer). So a caption never goes
-/// from one thing to another as the window opens, unless what it tells
-/// changed since the last time. Which tiles are shown is known from the
-/// first frame (more.rs, Page::deja_dup), whatever was kept.
-pub fn tile_shown(now: Summary, read: bool, kept: Option<&Summary>) -> Summary {
-    if now == Summary::Hidden || read {
-        return now;
-    }
-    match kept {
-        Some(Summary::Hidden) | None => Summary::Pending,
-        Some(kept) => kept.clone(),
-    }
-}
-
-/// Keeps what the tiles say for the next window, in the background. Not
-/// what a preview shows (made-up states for screenshots).
-pub fn keep_tiles(tiles: &[(Tool, Summary)]) {
-    if std::env::var_os("CELENN_TOOLS_PREVIEW").is_some()
-        || std::env::var_os("CELENN_UPDATES_STATUS_JSON").is_some()
-    {
-        return;
-    }
-    let tiles = tiles
-        .iter()
-        .map(|(tool, summary)| (tool.name().to_owned(), summary.clone()))
-        .collect();
-    std::thread::spawn(move || {
-        let kept = Remembered {
-            language: language_now(),
-            system: system_now(),
-            tiles,
-        };
-        let path = kept_path();
-        let new = path.with_extension("json.new");
-        let written = path
-            .parent()
-            .is_some_and(|dir| std::fs::create_dir_all(dir).is_ok())
-            && serde_json::to_vec(&kept).is_ok_and(|json| std::fs::write(&new, json).is_ok())
-            && std::fs::rename(&new, &path).is_ok();
-        if !written {
-            eprintln!("Could not keep the toolbox's tiles in {}", path.display());
-        }
-    });
-}
-
-/// Lower case, without accents, so that "theme" finds "Thème"
-pub(crate) fn fold(text: &str) -> String {
-    text.to_lowercase()
-        .chars()
-        .map(|c| match c {
-            'à' | 'á' | 'â' | 'ã' | 'ä' => 'a',
-            'ç' => 'c',
-            'è' | 'é' | 'ê' | 'ë' => 'e',
-            'ì' | 'í' | 'î' | 'ï' => 'i',
-            'ñ' => 'n',
-            'ò' | 'ó' | 'ô' | 'õ' | 'ö' => 'o',
-            'ù' | 'ú' | 'û' | 'ü' => 'u',
-            'ß' => 's',
-            c => c,
-        })
-        .collect()
-}
-
-/// The tools and settings whose title or caption hold every word of the
-/// query, in the window's language or in English
-fn search(query: &str) -> Vec<(&'static str, Tool)> {
-    let words: Vec<String> = fold(query).split_whitespace().map(str::to_owned).collect();
-    // (Parental controls: for the parents, as its tile)
-    let tools = Tool::ALL
-        .into_iter()
-        .filter(|tool| *tool != Tool::Parental || crate::system::is_admin())
-        .map(|tool| {
-            let (title, lead, _) = tool.texts();
-            (title, lead, String::new(), tool)
-        });
-    let categories = crate::apps::CATEGORIES.iter().map(|category| {
-        let names: Vec<&str> = category.tools().map(|tool| tool.name).collect();
-        (
-            category.title,
-            category.caption,
-            names.join(" "),
-            Tool::Apps,
-        )
-    });
-    tools
-        .chain(
-            SETTINGS
-                .iter()
-                .map(|(title, caption, tool)| (*title, *caption, String::new(), *tool)),
-        )
-        .chain(categories)
-        .filter(|(title, caption, names, _)| {
-            let mut haystack = fold(&format!("{} {} {title} {names}", tr(title), tr(caption)));
-            if !caption.is_empty() {
-                haystack.push(' ');
-                haystack.push_str(&fold(caption));
-            }
-            words.iter().all(|word| haystack.contains(word.as_str()))
-        })
-        .map(|(title, _, _, tool)| (title, tool))
-        .take(RESULTS)
-        .collect()
 }
 
 impl Page {
@@ -1103,89 +872,5 @@ mod tests {
         assert_ne!(facts(120_000_000_000, 1), facts(120_000_000_000, 2));
         // Almost full: the tile warns
         assert_ne!(facts(51_000_000_000, 1), facts(49_000_000_000, 1));
-    }
-
-    #[test]
-    fn keeps_tiles_for_the_same_language_and_system() {
-        let kept = Remembered {
-            language: "fr".to_owned(),
-            system: "45.20261129".to_owned(),
-            tiles: vec![
-                ("update".to_owned(), Summary::Says("À jour".to_owned())),
-                (
-                    "space".to_owned(),
-                    Summary::Says("61,2 Go libres".to_owned()),
-                ),
-                ("rollback".to_owned(), Summary::Unknown),
-                // A tool of an older version
-                ("gone".to_owned(), Summary::Unknown),
-            ],
-        };
-        let text = serde_json::to_string(&kept).unwrap();
-        let tools = |language, system| {
-            kept_from(&text, language, system)
-                .into_iter()
-                .map(|(tool, _)| tool)
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(
-            tools("fr", "45.20261129"),
-            [Tool::Update, Tool::Space, Tool::Rollback]
-        );
-        // Another version started, or waits for the next restart: Update and
-        // Go back tell other versions
-        assert_eq!(tools("fr", "45.20261130"), [Tool::Space]);
-        assert_eq!(tools("fr", "45.20261129 staged"), [Tool::Space]);
-        assert!(tools("de", "45.20261129").is_empty());
-        assert!(kept_from("{", "fr", "45.20261129").is_empty());
-    }
-
-    #[test]
-    fn tiles_never_say_one_thing_then_another() {
-        let says = |text: &str| Summary::Says(text.to_owned());
-        // Read: what it says now
-        assert_eq!(
-            tile_shown(says("61,2 Go libres"), true, Some(&says("60 Go libres"))),
-            says("61,2 Go libres")
-        );
-        // Not read yet: what it said last time, else nothing (not its usual
-        // words, which the value would then replace)
-        assert_eq!(
-            tile_shown(Summary::Unknown, false, Some(&says("60 Go libres"))),
-            says("60 Go libres")
-        );
-        assert_eq!(tile_shown(Summary::Unknown, false, None), Summary::Pending);
-        assert_eq!(
-            tile_shown(Summary::Unknown, false, Some(&Summary::Hidden)),
-            Summary::Pending
-        );
-        // Not on this computer, whatever was kept
-        assert_eq!(
-            tile_shown(Summary::Hidden, false, Some(&says("NVIDIA's own driver."))),
-            Summary::Hidden
-        );
-    }
-
-    #[test]
-    fn folds_accents() {
-        assert_eq!(fold("Thème Sombre"), "theme sombre");
-    }
-
-    #[test]
-    fn finds_settings() {
-        let pages = |query| {
-            search(query)
-                .into_iter()
-                .map(|(_, page)| page)
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(pages("steam"), [Tool::Apps]);
-        assert!(pages("dark").contains(&Tool::Look));
-        assert!(pages("BIOS").contains(&Tool::Advanced));
-        assert!(pages("backup").contains(&Tool::Backup));
-        assert_eq!(pages("rename"), [Tool::Inside]);
-        assert!(pages("nothing like this").is_empty());
-        // Every word counts
-        assert_eq!(search("battery limit").len(), 1);
     }
 }

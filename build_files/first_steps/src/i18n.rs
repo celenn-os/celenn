@@ -1,12 +1,75 @@
 // Translations shared by Celenn OS's apps (the tours, Tools with its
-// Updates page, Parental controls and its service):
-// gettext PO files read at build time. Each program (crate root) defines
-//   LANGUAGES      (code, PO file contents), one per language
-//   TEMPLATE       contents of its .pot file, the list of English texts
-//   PO_DIR, TEMPLATE_NAME  where they are, for the messages of `check`
+// Updates page, Parental controls and its service): gettext PO files read at
+// build time, one catalog per program (TOUR, TOOLS, PARENTAL). A program
+// says which one is its own first thing (`init`); until then, and for a
+// language without a translation, a text stays in English.
 
-use crate::{LANGUAGES, PO_DIR, TEMPLATE, TEMPLATE_NAME};
 use std::sync::OnceLock;
+
+/// The translations of a program
+pub struct Catalog {
+    /// (code, PO file contents), one per language. To add a language, add
+    /// its file to each catalog: pt_BR is a regional variant, also used
+    /// for the other variants of its language when they have no file of
+    /// their own.
+    pub languages: &'static [(&'static str, &'static str)],
+    /// Contents of its .pot file, the list of English texts
+    pub template: &'static str,
+    /// Where they are, for the messages of `check`
+    pub po_dir: &'static str,
+    pub template_name: &'static str,
+}
+
+/// The tours (celenn-tour): copies of po/celenn-tour.pot
+pub static TOUR: Catalog = Catalog {
+    languages: &[
+        ("de", include_str!("../po/de.po")),
+        ("es", include_str!("../po/es.po")),
+        ("fr", include_str!("../po/fr.po")),
+        ("it", include_str!("../po/it.po")),
+        ("pt_BR", include_str!("../po/pt_BR.po")),
+    ],
+    template: include_str!("../po/celenn-tour.pot"),
+    po_dir: "po",
+    template_name: "celenn-tour.pot",
+};
+
+/// Celenn OS Tools (celenn-tools)
+pub static TOOLS: Catalog = Catalog {
+    languages: &[
+        ("de", include_str!("../po/tools/de.po")),
+        ("es", include_str!("../po/tools/es.po")),
+        ("fr", include_str!("../po/tools/fr.po")),
+        ("it", include_str!("../po/tools/it.po")),
+        ("pt_BR", include_str!("../po/tools/pt_BR.po")),
+    ],
+    template: include_str!("../po/tools/celenn-tools.pot"),
+    po_dir: "po/tools",
+    template_name: "celenn-tools.pot",
+};
+
+/// Parental controls: the app, and its service for the texts of the login
+/// check
+pub static PARENTAL: Catalog = Catalog {
+    languages: &[
+        ("de", include_str!("../po/parental/de.po")),
+        ("es", include_str!("../po/parental/es.po")),
+        ("fr", include_str!("../po/parental/fr.po")),
+        ("it", include_str!("../po/parental/it.po")),
+        ("pt_BR", include_str!("../po/parental/pt_BR.po")),
+    ],
+    template: include_str!("../po/parental/celenn-parental-controls.pot"),
+    po_dir: "po/parental",
+    template_name: "celenn-parental-controls.pot",
+};
+
+/// The catalog of the program that runs
+static CATALOG: OnceLock<&'static Catalog> = OnceLock::new();
+
+/// Says which catalog is the program's: called once, first thing in main()
+pub fn init(catalog: &'static Catalog) {
+    let _ = CATALOG.set(catalog);
+}
 
 /// The translations of a PO file: (English text, translated text), without
 /// the header. Only what our files use: msgid and msgstr strings, on one or
@@ -59,25 +122,29 @@ pub fn parse_po(po: &str) -> Vec<(String, String)> {
     entries
 }
 
-/// The index in LANGUAGES of a locale name ("de_CH.UTF-8"): the same
-/// language and region, else the same language
-fn find_language(name: &str) -> Option<usize> {
+/// The index in a catalog's languages of a locale name ("de_CH.UTF-8"): the
+/// same language and region, else the same language
+fn find_language(catalog: &Catalog, name: &str) -> Option<usize> {
     let name = name.split(['.', '@']).next().unwrap_or_default();
     let lang = name.split('_').next().unwrap_or_default();
-    LANGUAGES
+    let languages = catalog.languages;
+    languages
         .iter()
         .position(|(code, _)| *code == name)
-        .or_else(|| LANGUAGES.iter().position(|(code, _)| *code == lang))
+        .or_else(|| languages.iter().position(|(code, _)| *code == lang))
         .or_else(|| {
-            LANGUAGES
+            languages
                 .iter()
                 .position(|(code, _)| code.split('_').next() == Some(lang))
         })
 }
 
-/// The session language, when it has a translation: its index in LANGUAGES
+/// The session language, when the program's catalog has a translation for
+/// it: its index in the catalog's languages
 fn language_index() -> Option<usize> {
     static LANGUAGE: OnceLock<Option<usize>> = OnceLock::new();
+    // (nothing is kept before the program has said which catalog is its own)
+    let catalog = CATALOG.get()?;
     *LANGUAGE.get_or_init(|| {
         // Same order as gettext: LANGUAGE (a list), LC_ALL, LC_MESSAGES, LANG
         let mut names = Vec::new();
@@ -90,7 +157,7 @@ fn language_index() -> Option<usize> {
             }
         }
         for name in names.iter().filter(|name| !name.is_empty()) {
-            if let Some(index) = find_language(name) {
+            if let Some(index) = find_language(catalog, name) {
                 return Some(index);
             }
             let lang = name.split(['_', '.', '@']).next().unwrap_or_default();
@@ -103,19 +170,17 @@ fn language_index() -> Option<usize> {
 }
 
 /// The session language code ("fr", "pt_BR"), when it has a translation
-#[allow(dead_code)] // (used by the tours and Tools, not by Parental controls)
 pub fn language() -> Option<&'static str> {
-    language_index().map(|index| LANGUAGES[index].0)
+    let catalog = CATALOG.get()?;
+    language_index().map(|index| catalog.languages[index].0)
 }
 
 /// The website's folder of the session language ("fr/"): "" for English,
 /// and for a language the site does not have
-#[allow(dead_code)] // (used by the tours and Tools, not by Parental controls)
 pub fn site_folder() -> &'static str {
     site_folder_of(language())
 }
 
-#[allow(dead_code)]
 fn site_folder_of(language: Option<&str>) -> &'static str {
     match language {
         Some("pt_BR") => "pt-br/",
@@ -131,35 +196,41 @@ fn site_folder_of(language: Option<&str>) -> &'static str {
 /// text has no translation)
 pub fn tr(text: &'static str) -> &'static str {
     static TRANSLATIONS: OnceLock<Vec<(String, String)>> = OnceLock::new();
-    let Some(index) = language_index() else {
+    let (Some(catalog), Some(index)) = (CATALOG.get(), language_index()) else {
         return text;
     };
     TRANSLATIONS
-        .get_or_init(|| parse_po(LANGUAGES[index].1))
+        .get_or_init(|| parse_po(catalog.languages[index].1))
         .iter()
         .find(|(english, translated)| english == text && !translated.is_empty())
         .map_or(text, |(_, translated)| translated.as_str())
 }
 
-/// Image build test: every text of the program is in the template and
-/// translated in every language, and no file has texts that are no longer
-/// used
-pub fn check(texts: &[&str]) -> bool {
+/// Image build test: every text of the program is in the template of its
+/// catalog and translated in every language, and no file has texts that are
+/// no longer used
+pub fn check(catalog: &Catalog, texts: &[&str]) -> bool {
+    let Catalog {
+        languages,
+        template,
+        po_dir,
+        template_name,
+    } = catalog;
     let mut errors = 0;
-    let template: Vec<String> = parse_po(TEMPLATE).into_iter().map(|(id, _)| id).collect();
+    let template: Vec<String> = parse_po(template).into_iter().map(|(id, _)| id).collect();
     for text in texts {
         if !template.iter().any(|id| id == text) {
-            eprintln!("Not in {PO_DIR}/{TEMPLATE_NAME}: {text}");
+            eprintln!("Not in {po_dir}/{template_name}: {text}");
             errors += 1;
         }
     }
     for id in &template {
         if !texts.contains(&id.as_str()) {
-            eprintln!("No longer used, remove it from {PO_DIR}/{TEMPLATE_NAME}: {id}");
+            eprintln!("No longer used, remove it from {po_dir}/{template_name}: {id}");
             errors += 1;
         }
     }
-    for (code, po) in LANGUAGES {
+    for (code, po) in *languages {
         let entries = parse_po(po);
         for text in texts {
             if !entries.iter().any(|(id, tr)| id == text && !tr.is_empty()) {
@@ -169,7 +240,7 @@ pub fn check(texts: &[&str]) -> bool {
         }
         for (id, _) in &entries {
             if !texts.contains(&id.as_str()) {
-                eprintln!("No longer used, remove it from {PO_DIR}/{code}.po: {id}");
+                eprintln!("No longer used, remove it from {po_dir}/{code}.po: {id}");
                 errors += 1;
             }
         }
@@ -177,7 +248,7 @@ pub fn check(texts: &[&str]) -> bool {
     println!(
         "{} texts, {} languages, {errors} errors",
         texts.len(),
-        LANGUAGES.len()
+        languages.len()
     );
     errors == 0
 }
@@ -234,20 +305,35 @@ msgstr ""
         assert!(parse_po("msgid \"Alone\"\n").is_empty());
     }
 
-    /// Every catalog of the program is read whole: as many texts as its
+    const CATALOGS: [&Catalog; 3] = [&TOUR, &TOOLS, &PARENTAL];
+
+    /// Every catalog of every program is read whole: as many texts as its
     /// template, so a line the reader does not understand shows here
     #[test]
     fn reads_every_catalog() {
-        let texts = parse_po(TEMPLATE).len();
-        assert!(texts > 10);
-        for (code, po) in LANGUAGES {
-            assert_eq!(parse_po(po).len(), texts, "{code}");
+        for catalog in CATALOGS {
+            let texts = parse_po(catalog.template).len();
+            assert!(texts > 10, "{}", catalog.template_name);
+            for (code, po) in catalog.languages {
+                assert_eq!(parse_po(po).len(), texts, "{}/{code}", catalog.po_dir);
+            }
+        }
+    }
+
+    /// The programs speak the same languages, in the same order
+    #[test]
+    fn catalogs_have_the_same_languages() {
+        let codes = |catalog: &Catalog| -> Vec<&str> {
+            catalog.languages.iter().map(|(code, _)| *code).collect()
+        };
+        for catalog in CATALOGS {
+            assert_eq!(codes(catalog), codes(&TOUR), "{}", catalog.po_dir);
         }
     }
 
     #[test]
     fn finds_the_language_of_a_locale() {
-        let code = |name: &str| find_language(name).map(|index| LANGUAGES[index].0);
+        let code = |name: &str| find_language(&TOUR, name).map(|index| TOUR.languages[index].0);
         assert_eq!(code("fr_FR.UTF-8"), Some("fr"));
         assert_eq!(code("fr"), Some("fr"));
         assert_eq!(code("de_CH.UTF-8@euro"), Some("de"));
@@ -272,7 +358,7 @@ msgstr ""
     fn has_a_site_folder_for_every_language() {
         assert_eq!(site_folder_of(None), "");
         assert_eq!(site_folder_of(Some("ja")), "");
-        for (code, _) in LANGUAGES {
+        for (code, _) in TOUR.languages {
             assert_eq!(
                 site_folder_of(Some(code)),
                 format!("{}/", code.to_lowercase().replace('_', "-")),

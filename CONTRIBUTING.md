@@ -40,15 +40,14 @@ every language. To add a language:
 
 - Apps (`build_files/first_steps`), one template per program: copy it to
   `<language>.po` in the same folder (for example `nl.po`, or `pt_BR.po` for
-  a regional variant), translate every `msgstr`, and add the file to
-  `LANGUAGES` in the program's source:
-  - tours, first steps and live ISO welcome: `po/celenn-tour.pot`,
-    `src/main.rs`;
-  - Celenn OS Tools (with Updates): `po/tools/celenn-tools.pot`,
-    `src/tools.rs`;
+  a regional variant), translate every `msgstr`, and add the file to the
+  program's catalog in `src/i18n.rs`:
+  - tours, first steps and live ISO welcome: `po/celenn-tour.pot`, catalog
+    `TOUR`;
+  - Celenn OS Tools (with Updates): `po/tools/celenn-tools.pot`, catalog
+    `TOOLS`;
   - Parental controls (the app and the login screen's message):
-    `po/parental/celenn-parental-controls.pot`, `src/parental.rs` and
-    `src/parental_daemon.rs`.
+    `po/parental/celenn-parental-controls.pot`, catalog `PARENTAL`.
 - Password prompts of the apps: add a `<description xml:lang="…">` and a
   `<message xml:lang="…">` to each action of
   `system_files/usr/share/polkit-1/actions/io.github.celenn_os.*.policy`.

@@ -1,6 +1,7 @@
 // The pages of Tools' tools (more.rs): Inside, Battery, NVIDIA, Advanced,
-// the apps lists, Look and Repair. more.rs keeps their state, the jobs they
-// run and the rows they share.
+// the apps lists, Look and Repair. more.rs keeps what they show
+// (more_state.rs), runs their jobs (more_jobs.rs) and holds the rows they
+// share.
 
 use super::*;
 
