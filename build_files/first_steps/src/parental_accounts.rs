@@ -76,8 +76,22 @@ pub(super) fn accounts() -> Vec<Account> {
     accounts
 }
 
-/// A user name from a person's name: "Léa Martin" -> "lea-martin"
+/// A user name from a person's name: "Léa Martin" -> "lea-martin", with a
+/// number after it when an account has that name already: one of `taken`
+/// (the accounts shown), or any other account of the computer
 pub(super) fn user_from_name(name: &str, taken: &[String]) -> String {
+    free_user_name(name, |user| {
+        taken.iter().any(|taken| taken == user)
+            || std::process::Command::new("getent")
+                .args(["passwd", user])
+                .status()
+                .is_ok_and(|status| status.success())
+    })
+}
+
+/// The user name made from a person's name, numbered until `taken` says
+/// that no account has it
+fn free_user_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
     let mut base = String::new();
     for c in name.to_lowercase().chars() {
         let c = match c {
@@ -105,12 +119,7 @@ pub(super) fn user_from_name(name: &str, taken: &[String]) -> String {
     let base = base.trim_end_matches('-').to_owned();
     let mut user = base.clone();
     let mut n = 2;
-    while taken.contains(&user)
-        || std::process::Command::new("getent")
-            .args(["passwd", &user])
-            .status()
-            .is_ok_and(|status| status.success())
-    {
+    while taken(&user) {
         user = format!("{base}{n}");
         n += 1;
     }
@@ -133,7 +142,7 @@ mod tests {
 
     #[test]
     fn makes_a_user_name_from_a_name() {
-        let user = |name: &str| user_from_name(name, &[]);
+        let user = |name: &str| free_user_name(name, |_| false);
         assert_eq!(user("Léa Martin"), "lea-martin");
         assert_eq!(user("  Zoé  "), "zoe");
         assert_eq!(user("Jean--Luc O'Neil"), "jean-luc-o-neil");
@@ -158,18 +167,11 @@ mod tests {
 
     #[test]
     fn numbers_a_user_name_already_taken() {
-        let taken = |names: &[&str]| {
-            names
-                .iter()
-                .map(|name| (*name).to_owned())
-                .collect::<Vec<_>>()
-        };
-        assert_eq!(user_from_name("Léa", &taken(&["lea"])), "lea2");
-        assert_eq!(
-            user_from_name("Léa", &taken(&["lea", "lea2", "lea3"])),
-            "lea4"
-        );
-        assert_eq!(user_from_name("Léa", &taken(&["leo"])), "lea");
+        // The accounts are given: the computer's own are not looked at
+        let user = |taken: &[&str]| free_user_name("Léa", |user| taken.contains(&user));
+        assert_eq!(user(&["lea"]), "lea2");
+        assert_eq!(user(&["lea", "lea2", "lea3"]), "lea4");
+        assert_eq!(user(&["leo"]), "lea");
     }
 
     /// Whatever is typed, the helper accepts the name made from it
@@ -191,7 +193,7 @@ mod tests {
             "Émile 🚀",
             long.as_str(),
         ] {
-            let user = user_from_name(name, &[]);
+            let user = free_user_name(name, |_| false);
             assert!(accepted(&user), "{name:?} -> {user:?}");
         }
     }
