@@ -23,7 +23,7 @@ on:
       - 'Containerfile.helpers'
       - 'Justfile'
       - 'build_files/**'
-      - 'system_files/usr/share/backgrounds/celenn/**'
+      - 'system_files/usr/share/backgrounds/sterenn/**'
       - '.github/actions/helper-stage/**'
       - '.github/actions/helper-stages/**'
       - '.github/workflows/helpers-cache.yml'

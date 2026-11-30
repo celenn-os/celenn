@@ -2,18 +2,18 @@
 # service, built without libcosmic. The sources are with the others, in
 # ../src (core.rs is the root of the library).
 [package]
-name = "celenn-core"
+name = "sterenn-core"
 version = "0.1.0"
 edition = "2024"
 publish = false
 
 [lib]
-name = "celenn_core"
+name = "sterenn_core"
 path = "../src/core.rs"
 
 # The service that applies the parental controls' rules as root
 [[bin]]
-name = "celenn-parental-daemon"
+name = "sterenn-parental-daemon"
 path = "../src/parental_daemon.rs"
 
 [dependencies]

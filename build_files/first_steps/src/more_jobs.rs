@@ -1,4 +1,4 @@
-// Celenn OS Tools: every change a button of more.rs makes. Its command (the
+// Sterenn OS Tools: every change a button of more.rs makes. Its command (the
 // same as in a terminal), the title of its row, the question asked first
 // when it cannot be undone in one click, and what is said when it worked.
 
@@ -58,7 +58,7 @@ impl Job {
             Job::Vms(_) => "Virtual machines",
             Job::FlatPark(_) => "FlatPark",
             Job::Dark(_) => "Dark theme",
-            Job::ResetTheme => "The Celenn OS look",
+            Job::ResetTheme => "The Sterenn OS look",
             Job::ResetConfig => "All desktop settings",
         }
     }
@@ -67,7 +67,7 @@ impl Job {
     pub(super) fn question(self) -> Option<&'static str> {
         match self {
             Job::Nvidia => Some(
-                "The NVIDIA edition is downloaded now and starts at the next restart. With Secure Boot on, a blue screen asks for the password celennos once.",
+                "The NVIDIA edition is downloaded now and starts at the next restart. With Secure Boot on, a blue screen asks for the password sterennos once.",
             ),
             Job::Firmware => Some("The computer restarts now. Save your work first."),
             Job::Fonts(true) => Some("Microsoft's license applies to these fonts."),

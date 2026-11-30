@@ -6,7 +6,7 @@
 use super::*;
 
 impl Page {
-    /// What the computer is made of, its version of Celenn OS, how it
+    /// What the computer is made of, its version of Sterenn OS, how it
     /// starts, and its name
     pub(super) fn inside<'a>(&'a self, state: &'a State) -> Element<'a, Message> {
         let hw = crate::hardware::hardware();
@@ -74,8 +74,8 @@ impl Page {
             .add(info_row("drive-harddisk-symbolic", "Storage", storage))
             .add(
                 settings::item_row(vec![
-                    state_icon("celenn-logo-symbolic", false),
-                    two_lines(row_title("Celenn OS".to_owned()).into(), system),
+                    state_icon("sterenn-logo-symbolic", false),
+                    two_lines(row_title("Sterenn OS".to_owned()).into(), system),
                 ])
                 .spacing(theme::spacing().space_s),
             )
@@ -276,7 +276,7 @@ impl Page {
         let rows = apps::checklist(
             category,
             &self.chosen[n],
-            // What comes with Celenn OS stays
+            // What comes with Sterenn OS stays
             |i, tool| {
                 idle && (state.brew || matches!(tool.kind, ToolKind::Flatpak(_)))
                     && !(apps::kept(tool) && installed.contains(&i))
@@ -401,19 +401,19 @@ impl Page {
         look.into()
     }
 
-    /// The Celenn OS look back, or every COSMIC setting
+    /// The Sterenn OS look back, or every COSMIC setting
     pub(super) fn repair(&self) -> Element<'_, Message> {
         settings::section()
             .add(self.row(
                 "edit-undo-symbolic",
-                "The Celenn OS look",
-                "Back to the Celenn OS colors, dark theme, icons, fonts and wallpaper. Panel, dock, keyboard and shortcuts stay.",
+                "The Sterenn OS look",
+                "Back to the Sterenn OS colors, dark theme, icons, fonts and wallpaper. Panel, dock, keyboard and shortcuts stay.",
                 self.button(Job::ResetTheme, "Restore", false),
             ))
             .add(self.row(
                 "document-revert-symbolic",
                 "All desktop settings",
-                "Back to the Celenn OS defaults, for every setting. A copy of the current ones is kept.",
+                "Back to the Sterenn OS defaults, for every setting. A copy of the current ones is kept.",
                 self.button(Job::ResetConfig, "Reset", false),
             ))
             .into()

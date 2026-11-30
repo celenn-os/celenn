@@ -14,7 +14,7 @@
 set -uo pipefail
 
 out="$1"
-repo="${GITHUB_REPOSITORY:-celenn-os/celenn}"
+repo="${GITHUB_REPOSITORY:-sterenn-os/sterenn}"
 image="docker://ghcr.io/${repo,,}:stable"
 tmp="$(mktemp -d)"
 trap 'rm -rf "${tmp}"' EXIT
@@ -23,7 +23,7 @@ mkdir -p "${out}"
 fail() { echo "::error file=website/fetch-screenshots.sh::Screenshots: $*"; exit 1; }
 
 labels="$(skopeo inspect --retry-times 3 "${image}")" || fail "could not read ${image}"
-# The boot test artifact is named after the image (boot-test-celenn)
+# The boot test artifact is named after the image (boot-test-sterenn)
 image_name="${image##*/}"
 image_name="${image_name%%:*}"
 version="$(jq -r '.Labels["org.opencontainers.image.version"] // empty' <<< "${labels}")"

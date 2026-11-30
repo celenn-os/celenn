@@ -1,8 +1,8 @@
-// Celenn OS parental controls: the service that applies the rules of the
+// Sterenn OS parental controls: the service that applies the rules of the
 // child accounts (see parental_rules.rs), as root.
 //
-//   celenn-parental-daemon run
-//       the service (celenn-parental-controls.service), every 15 s:
+//   sterenn-parental-daemon run
+//       the service (sterenn-parental-controls.service), every 15 s:
 //         - counts the screen time of each child account: the time one of
 //           its sessions is the one on screen, not locked; and the same
 //           time by application in front, as the session's agent says.
@@ -12,10 +12,10 @@
 //           counts while the lock screen does not run;
 //         - closes the sessions of an account when its time is up or at
 //           bedtime (the session agent warns 10, 5 and 1 minutes before,
-//           see `celenn-parental-controls --agent`);
+//           see `sterenn-parental-controls --agent`);
 //         - sends the DNS queries of the accounts with a web filter (the
 //           family filter, sites blocked or only the allowed ones) to a
-//           filter of their own (celenn-family-dns@<uid>.service, see
+//           filter of their own (sterenn-family-dns@<uid>.service, see
 //           parental_sites.rs and, for what the service does,
 //           parental_web_filter.rs): nftables rules for their user ids, and no
 //           access to systemd-resolved's own socket, so that the name
@@ -28,15 +28,15 @@
 //       system's and the programs of containers, as they start (the kernel's
 //       exec events, exec_events.rs) and every 2 s, and tells the child why
 //       (parental_watch.rs).
-//   celenn-parental-daemon login-check
+//   sterenn-parental-daemon login-check
 //       the login screen's check (the PAM account module
-//       pam_celenn_parental.so, see pam_parental.rs): refuses a login
+//       pam_sterenn_parental.so, see pam_parental.rs): refuses a login
 //       during bedtime or once the day's time is used up, with a message
 //       saying when it is possible again. Accounts without rules are
 //       always let in.
-//   celenn-parental-daemon refusal
+//   sterenn-parental-daemon refusal
 //       the login screen's message when the check gives no reason
-//   celenn-parental-daemon status
+//   sterenn-parental-daemon status
 //       what the rules allow now, for each child account (tests)
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -48,11 +48,11 @@ use std::time::{Duration, Instant};
 mod exec_events;
 mod parental_watch;
 mod parental_web_filter;
-// (celenn_core, core.rs: no libcosmic in this program, which runs as root)
-use celenn_core::i18n::{self, tr};
-use celenn_core::parental_apps;
-use celenn_core::parental_rules::{self, Block, Now, Rules, Usage};
-use celenn_core::parental_sites::{self, TABLE};
+// (sterenn_core, core.rs: no libcosmic in this program, which runs as root)
+use sterenn_core::i18n::{self, tr};
+use sterenn_core::parental_apps;
+use sterenn_core::parental_rules::{self, Block, Now, Rules, Usage};
+use sterenn_core::parental_sites::{self, TABLE};
 use parental_watch::watch_apps;
 use parental_web_filter::Filtered;
 
@@ -74,7 +74,7 @@ fn main() {
             );
         }
         _ => {
-            eprintln!("Usage: celenn-parental-daemon run | login-check | refusal | status");
+            eprintln!("Usage: sterenn-parental-daemon run | login-check | refusal | status");
             std::process::exit(2);
         }
     }
@@ -391,7 +391,7 @@ fn tick(now: &Now, elapsed: u64, applied: &mut Applied) {
 /// network connections of their own (VPN), no time zone change, no direct
 /// systemd-resolved lookups. Its members are the accounts with rules (the
 /// helper adds a new child at once; this also removes former ones).
-const GROUP: &str = "celenn-children";
+const GROUP: &str = "sterenn-children";
 
 fn sync_group(children: &[String]) {
     let Ok(output) = Command::new("getent").args(["group", GROUP]).output() else {
@@ -491,13 +491,13 @@ fn login_check() -> i32 {
     // stderr goes to the journal of the login screen
     match refusal(&user) {
         Some(message) => {
-            eprintln!("celenn-parental-daemon: login refused for {user}");
+            eprintln!("sterenn-parental-daemon: login refused for {user}");
             println!("{message}");
             1
         }
         None => {
             if Rules::load(&user).is_some() {
-                eprintln!("celenn-parental-daemon: login allowed for {user}");
+                eprintln!("sterenn-parental-daemon: login allowed for {user}");
             }
             0
         }

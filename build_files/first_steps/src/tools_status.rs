@@ -1,4 +1,4 @@
-// Celenn OS Tools: what needs attention, in plain words, for the card at
+// Sterenn OS Tools: what needs attention, in plain words, for the card at
 // the top of the toolbox (overview_status.rs): one alert for each tile that
 // warns, the most urgent first, each with the button that deals with it.
 // The pages that know say it: the toolbox for the backups and the disk
@@ -18,8 +18,8 @@ pub const TEXTS: &[&str] = &[
     "Free up space removes what nothing uses any more, without touching your files.",
     "This computer stays on the version you chose, without updates.",
     "Open Update to see why.",
-    "An app that comes with Celenn OS was removed",
-    "{} apps that come with Celenn OS were removed",
+    "An app that comes with Sterenn OS was removed",
+    "{} apps that come with Sterenn OS were removed",
     "Repair puts them back in one click.",
     "NVIDIA's driver waits for your OK",
     "Allow it once, then follow the blue screen at the next restart.",
@@ -111,10 +111,10 @@ impl App {
                     Alert {
                         tool,
                         title: if count == 1 {
-                            tr("An app that comes with Celenn OS was removed").to_owned()
+                            tr("An app that comes with Sterenn OS was removed").to_owned()
                         } else {
                             fill(
-                                tr("{} apps that come with Celenn OS were removed"),
+                                tr("{} apps that come with Sterenn OS were removed"),
                                 &count.to_string(),
                             )
                         },

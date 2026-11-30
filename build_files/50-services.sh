@@ -4,14 +4,14 @@ set -euox pipefail
 
 systemctl enable \
     brew-setup.service \
-    celenn-flatpark-off.service \
-    celenn-login-pictures.path \
-    celenn-login-pictures.service \
-    celenn-migrate-defaults.service \
-    celenn-parental-controls.service \
-    celenn-user-defaults.service \
-    celenn-root-mount-options.service \
-    celenn-signed-updates.timer \
+    sterenn-flatpark-off.service \
+    sterenn-login-pictures.path \
+    sterenn-login-pictures.service \
+    sterenn-migrate-defaults.service \
+    sterenn-parental-controls.service \
+    sterenn-user-defaults.service \
+    sterenn-root-mount-options.service \
+    sterenn-signed-updates.timer \
     flatpak-nuke-fedora.service \
     flatpak-preinstall.service \
     input-remapper.service \
@@ -54,15 +54,15 @@ systemctl --global enable speech-dispatcher.socket
 
 # AppImages added with Gear Lever update by themselves once a day, like the
 # system and flatpaks (and stop when `ujust toggle-updates` turns uupd off)
-systemctl --global enable celenn-appimage-update.timer
+systemctl --global enable sterenn-appimage-update.timer
 
 # Files trashed more than 30 days ago go, and a notification warns when the
-# disk is almost full (Celenn OS Tools turns both off)
-systemctl --global enable celenn-housekeeping.timer
+# disk is almost full (Sterenn OS Tools turns both off)
+systemctl --global enable sterenn-housekeeping.timer
 
 # A Games folder in each home, in the user's language, like Documents or
-# Projects (/usr/libexec/celenn-games-folder)
-systemctl --global enable celenn-games-folder.service
+# Projects (/usr/libexec/sterenn-games-folder)
+systemctl --global enable sterenn-games-folder.service
 
 # LocalSend (a first-boot app; the tour's "Send without a cable") finds
 # phones on the same network and receives their files on port 53317, which
@@ -70,7 +70,7 @@ systemctl --global enable celenn-games-folder.service
 # open, and LocalSend asks before it accepts files. Our service definition,
 # unless firewalld ships its own.
 if [[ ! -e /usr/lib/firewalld/services/localsend.xml ]]; then
-    install -m 0644 /usr/share/celenn/firewalld/localsend.xml /usr/lib/firewalld/services/localsend.xml
+    install -m 0644 /usr/share/sterenn/firewalld/localsend.xml /usr/lib/firewalld/services/localsend.xml
 fi
 firewall-offline-cmd --zone=public --add-service=localsend
 
@@ -118,7 +118,7 @@ rm -f /usr/lib/systemd/system/flatpak-add-fedora-repos.service
 # test's COSMIC Store still had no catalog after the first boot: enabled here,
 # like the other services above.
 systemctl enable \
-    celenn-flatpak-catalog.service \
+    sterenn-flatpak-catalog.service \
     flatpak-appstream-refresh.timer
 
 # Hide a few useless menu entries (like Bluefin)

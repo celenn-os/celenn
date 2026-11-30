@@ -1,8 +1,8 @@
-// The desktop's layout, shared by the tour (main.rs) and Celenn OS Tools
+// The desktop's layout, shared by the tour (main.rs) and Sterenn OS Tools
 // (more.rs, with whether the panel and dock stay visible), like the layout
 // page of COSMIC's own first-run assistant:
 //
-//   - Panel and dock: Celenn OS's default (the system defaults in
+//   - Panel and dock: Sterenn OS's default (the system defaults in
 //     /usr/share/cosmic), close to the Mac.
 //   - One bar at the bottom: the bar holds the app library, launcher and
 //     workspaces buttons on the left, the open windows, then the status
@@ -88,7 +88,7 @@ fn always_visible(base: &Path, id: &str) -> bool {
 }
 
 /// The top bar and the dock both always visible, or hidden when a window
-/// covers them (Celenn OS's default, as COSMIC Settings' "Automatically
+/// covers them (Sterenn OS's default, as COSMIC Settings' "Automatically
 /// hide" of each). Tools only.
 pub fn bars_always_visible() -> bool {
     bars_visible(&crate::system::config_dir())
@@ -178,7 +178,7 @@ mod tests {
     /// A settings folder of its own for one test
     fn folder(name: &str) -> PathBuf {
         let base =
-            std::env::temp_dir().join(format!("celenn-layout-{name}-{}", std::process::id()));
+            std::env::temp_dir().join(format!("sterenn-layout-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         base
     }

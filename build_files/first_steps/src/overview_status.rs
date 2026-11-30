@@ -1,4 +1,4 @@
-// Celenn OS Tools, the toolbox (overview.rs): where things stand, at the
+// Sterenn OS Tools, the toolbox (overview.rs): where things stand, at the
 // top, in a zone of a fixed height so that nothing under it moves as the
 // window opens. All well: a green tick and a sentence. Something to do: a
 // card that says it in plain words, with the button that does it and
@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 
 pub const TEXTS: &[&str] = &[
     "All is well.",
-    "Celenn OS looks after itself.",
+    "Sterenn OS looks after itself.",
     "Later",
     "Also: {}",
     "An update is ready",
@@ -50,7 +50,7 @@ pub struct Alert {
 /// The warnings put aside (tool's name: until when, in seconds since 1970),
 /// in the state folder
 fn later_path() -> PathBuf {
-    crate::system::xdg("XDG_STATE_HOME", ".local/state").join("celenn/toolbox-later.json")
+    crate::system::xdg("XDG_STATE_HOME", ".local/state").join("sterenn/toolbox-later.json")
 }
 
 fn now() -> u64 {
@@ -328,7 +328,7 @@ fn all_well<'a>() -> Element<'a, Message> {
                 .spacing(4)
                 .push(text::heading(tr("All is well.")))
                 .push(
-                    text::body(tr("Celenn OS looks after itself.")).class(theme::Text::Custom(
+                    text::body(tr("Sterenn OS looks after itself.")).class(theme::Text::Custom(
                         |theme| {
                             let mut color = theme.cosmic().on_bg_color();
                             color.alpha = 0.8;

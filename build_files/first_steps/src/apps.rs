@@ -1,5 +1,5 @@
-// The kinds of apps that Celenn OS offers to install without a terminal,
-// the same in the first steps tour ("Your apps", main.rs) and in Celenn OS
+// The kinds of apps that Sterenn OS offers to install without a terminal,
+// the same in the first steps tour ("Your apps", main.rs) and in Sterenn OS
 // Tools (Install apps, more.rs): the same categories in the same order,
 // shown as tiles in two columns. A tile opens its list of apps to tick, with
 // the recommended ones already ticked the first time: in every category, the
@@ -9,7 +9,7 @@
 //
 // The order goes from everyday use to the more specialised: office,
 // messaging, then the web apps tile (not a category: it opens the Web apps
-// tool of Celenn OS Tools) and the browsers, passwords, then creating
+// tool of Sterenn OS Tools) and the browsers, passwords, then creating
 // (graphics, videos), then games and school, then development.
 
 use crate::devtools::{self, BITWARDEN, DEV_TOOLS, DevTool, ToolKind};
@@ -99,7 +99,7 @@ pub const CATEGORIES: &[Category] = &[
             ),
             ("Video calls", &[flatpak("Zoom", "us.zoom.Zoom")]),
         ],
-        // (Thunderbird comes with Celenn OS: ticked and grey, KEPT)
+        // (Thunderbird comes with Sterenn OS: ticked and grey, KEPT)
         recommended: &["Signal"],
         note: "Evolution: for an Outlook or Exchange account from work, calendar included.",
         done: "Your messaging apps are ready.",
@@ -126,7 +126,7 @@ pub const CATEGORIES: &[Category] = &[
                 ],
             ),
         ],
-        // Firefox comes with Celenn OS: ticked and grey (KEPT)
+        // Firefox comes with Sterenn OS: ticked and grey (KEPT)
         recommended: &["Firefox"],
         note: "Links open in Firefox. To change that: Settings → Applications → Default applications.",
         done: "Your browsers are ready.",
@@ -284,7 +284,7 @@ pub const BROWSERS: usize = 2;
 pub const FIREFOX_APP: &str = "org.mozilla.firefox";
 pub const THUNDERBIRD_APP: &str = "org.mozilla.thunderbird";
 
-/// Apps that come with Celenn OS (first-boot apps) and stay: once
+/// Apps that come with Sterenn OS (first-boot apps) and stay: once
 /// installed, their box stays ticked and grey in the lists of Tools too
 /// (the web apps run in Firefox), and they do not count as apps the person
 /// chose (the recommended ones are still ticked first, the tile still
@@ -292,7 +292,7 @@ pub const THUNDERBIRD_APP: &str = "org.mozilla.thunderbird";
 pub const KEPT: &[&str] = &[FIREFOX_APP, THUNDERBIRD_APP];
 
 /// Said under a list of Tools that has one of them (in more.rs's texts)
-pub const KEPT_NOTE: &str = "Ticked and grey: comes with Celenn OS.";
+pub const KEPT_NOTE: &str = "Ticked and grey: comes with Sterenn OS.";
 
 /// Whether an app stays once installed (KEPT)
 pub fn kept(tool: &DevTool) -> bool {
@@ -311,7 +311,7 @@ pub fn without_kept(category: &Category, apps: &BTreeSet<usize>) -> BTreeSet<usi
 
 /// The web apps tile: among the tiles of the categories, after the
 /// messaging apps (WhatsApp has no Linux app: its web app is the way), it
-/// opens the Web apps tool of Celenn OS Tools
+/// opens the Web apps tool of Sterenn OS Tools
 pub const WEB_APPS_AT: usize = 2;
 pub const WEB_APPS_TITLE: &str = "Web apps";
 pub const WEB_APPS_CAPTION: &str = "WhatsApp, Netflix, Gmail…";
@@ -368,7 +368,7 @@ pub fn texts() -> Vec<&'static str> {
 }
 
 /// What a tile says under its title: the apps chosen, else the apps
-/// installed (not counting those that come with Celenn OS), else a few of
+/// installed (not counting those that come with Sterenn OS), else a few of
 /// its apps
 pub fn tile_caption(
     category: &Category,

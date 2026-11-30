@@ -3,7 +3,7 @@
 // lists, the sites refused lately) and the service (the filter).
 //
 // Each child account with a filter has its own dnsmasq
-// (celenn-family-dns@<uid>.service) on an address of its own (127.100.x.y),
+// (sterenn-family-dns@<uid>.service) on an address of its own (127.100.x.y),
 // where nftables sends the account's DNS queries. It forwards them to the
 // family filter (CleanBrowsing) when "Block unsuitable websites" is on, to
 // systemd-resolved otherwise, answers "no such name" for the blocked sites
@@ -22,7 +22,7 @@ use serde_json::{Value, json};
 use crate::parental_rules::{Rules, STATE_DIR};
 
 /// The nftables table of the parental controls (parental_daemon.rs)
-pub const TABLE: &str = "celenn_parental";
+pub const TABLE: &str = "sterenn_parental";
 
 /// CleanBrowsing's family filter: adult content, gambling and malicious
 /// sites; safe search forced in search engines and YouTube
@@ -323,7 +323,7 @@ pub fn address_sets(uid: u32) -> (String, String) {
     (format!("allowed4_{uid}"), format!("allowed6_{uid}"))
 }
 
-/// The options of a child's dnsmasq (celenn-family-dns@.service gives the
+/// The options of a child's dnsmasq (sterenn-family-dns@.service gives the
 /// others), with the log of its queries for "Only allowed sites"
 pub fn dnsmasq_args(rules: &Rules, uid: u32, log: &str) -> Vec<String> {
     let mut args = vec![
@@ -522,7 +522,7 @@ mod tests {
 
     #[test]
     fn filter_options() {
-        let log = "/run/celenn/parental-dns/1001.log";
+        let log = "/run/sterenn/parental-dns/1001.log";
         // The family filter, a blocked site, the social networks, an
         // exception to the filter (and one also blocked); the allowed sites
         // only count with "Only allowed sites"
@@ -576,7 +576,7 @@ mod tests {
         assert!(server.contains("/fonts.gstatic.com/"));
         assert!(strict.iter().any(|a| a.starts_with("--nftset=/")
             && a.ends_with(
-                "/4#inet#celenn_parental#allowed4_1001,6#inet#celenn_parental#allowed6_1001"
+                "/4#inet#sterenn_parental#allowed4_1001,6#inet#sterenn_parental#allowed6_1001"
             )));
         assert!(strict.contains(&format!("--log-facility={log}")));
         // No option of a parent's list can be anything but a site's name

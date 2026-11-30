@@ -1,4 +1,4 @@
-// The tools of Celenn OS Tools (tools.rs): each one's name on the command
+// The tools of Sterenn OS Tools (tools.rs): each one's name on the command
 // line, its texts, its symbol, its part of the guide and the command that
 // does the same, and the groups of tiles of the toolbox (overview.rs).
 
@@ -111,7 +111,7 @@ impl Tool {
         match self {
             Tool::Update => (
                 "Update",
-                "Celenn OS updates itself in the background. A new version starts at the next restart, without interrupting you.",
+                "Sterenn OS updates itself in the background. A new version starts at the next restart, without interrupting you.",
                 "System, apps and devices",
             ),
             Tool::Apps => (
@@ -141,7 +141,7 @@ impl Tool {
             ),
             Tool::Transfer => (
                 "Change computers",
-                "Take your settings, your apps and your files to another Celenn OS computer.",
+                "Take your settings, your apps and your files to another Sterenn OS computer.",
                 "Settings, apps and files",
             ),
             Tool::Inside => (
@@ -166,7 +166,7 @@ impl Tool {
             ),
             Tool::Nvidia => (
                 "NVIDIA driver",
-                "Use the NVIDIA edition of Celenn OS, with NVIDIA's own driver, for games and graphics apps.",
+                "Use the NVIDIA edition of Sterenn OS, with NVIDIA's own driver, for games and graphics apps.",
                 "The graphics card's driver",
             ),
             Tool::Fonts => (
@@ -186,7 +186,7 @@ impl Tool {
             ),
             Tool::Repair => (
                 "Repair",
-                "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your desktop settings.",
+                "Put back what is missing: the apps that come with Sterenn OS, the Sterenn OS look, your desktop settings.",
                 "Apps, look, settings",
             ),
             Tool::Help => (
@@ -215,8 +215,8 @@ impl Tool {
             Tool::Space => "tool-brush-symbolic",
             Tool::Backup => "security-high-symbolic",
             Tool::Print => "printer-symbolic",
-            // Drawn for Celenn OS (branding/icons/build.py)
-            Tool::Transfer => "celenn-tools-transfer-symbolic",
+            // Drawn for Sterenn OS (branding/icons/build.py)
+            Tool::Transfer => "sterenn-tools-transfer-symbolic",
             Tool::Inside => "computer-symbolic",
             Tool::Battery => "battery-level-80-symbolic",
             Tool::Disks => "drive-multidisk-symbolic",
@@ -225,9 +225,9 @@ impl Tool {
             Tool::Fonts => "font-symbolic",
             Tool::Parental => "preferences-system-parental-controls-symbolic",
             Tool::Rollback => "edit-undo-symbolic",
-            // The wrench and screwdriver, drawn for Celenn OS too (a gear
+            // The wrench and screwdriver, drawn for Sterenn OS too (a gear
             // says "settings" everywhere else)
-            Tool::Repair => "celenn-tools-maintenance-symbolic",
+            Tool::Repair => "sterenn-tools-maintenance-symbolic",
             Tool::Help => "help-browser-symbolic",
             Tool::Advanced => "preferences-other-symbolic",
         }

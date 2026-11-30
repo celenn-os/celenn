@@ -2,22 +2,22 @@
 # Image identity: image-info.json (used by ujust, uupd...) and os-release.
 set -euox pipefail
 
-IMAGE_PRETTY_NAME="Celenn OS"
-# One repository for all the images (celenn-nvidia included)
-HOME_URL="https://github.com/${IMAGE_VENDOR}/celenn"
+IMAGE_PRETTY_NAME="Sterenn OS"
+# One repository for all the images (sterenn-nvidia included)
+HOME_URL="https://github.com/${IMAGE_VENDOR}/sterenn"
 VERSION="${VERSION:-${FEDORA_MAJOR_VERSION}.$(date +%Y%m%d)}"
 # The version as people read it: F (Fedora) before the release number, as
 # Bluefin names its releases, so that it does not read as a string of
 # digits: F45.20261130.1. The machine identifiers keep the number alone:
 # IMAGE_VERSION (lower case only, as os-release asks), the image tags and
 # its version label (bootc status, rpm-ostree status, the CI's comparisons).
-# Celenn OS Tools (updates_status.rs, shown_version) and the release notes
+# Sterenn OS Tools (updates_status.rs, shown_version) and the release notes
 # (release-notes.yml) add the same F.
 SHOWN_VERSION="F${VERSION}"
 
 # The image is verified with cosign.pub (see 10-system-files.sh); without it,
 # bootc cannot verify the signature and the image is referenced as "unverified".
-if [[ -f /etc/pki/containers/celenn.pub ]]; then
+if [[ -f /etc/pki/containers/sterenn.pub ]]; then
     IMAGE_REF="ostree-image-signed:docker://ghcr.io/${IMAGE_VENDOR}/${IMAGE_NAME}"
 else
     IMAGE_REF="ostree-unverified-registry:ghcr.io/${IMAGE_VENDOR}/${IMAGE_NAME}"
@@ -50,7 +50,7 @@ sed -i "s|^PRETTY_NAME=.*|PRETTY_NAME=\"${IMAGE_PRETTY_NAME} ${SHOWN_VERSION}\"|
 sed -i "/^VERSION=/d" /usr/lib/os-release
 echo "VERSION=\"${SHOWN_VERSION}\"" >> /usr/lib/os-release
 # Fedora's base os-release has no VARIANT_ID line to replace: add it. The
-# live ISO's installer finds its Celenn OS profile with it.
+# live ISO's installer finds its Sterenn OS profile with it.
 sed -i "/^VARIANT_ID=/d" /usr/lib/os-release
 echo "VARIANT_ID=${IMAGE_NAME}" >> /usr/lib/os-release
 sed -i "s|^HOME_URL=.*|HOME_URL=\"${HOME_URL}\"|" /usr/lib/os-release
@@ -58,14 +58,14 @@ sed -i "s|^SUPPORT_URL=.*|SUPPORT_URL=\"${HOME_URL}/issues\"|" /usr/lib/os-relea
 sed -i "s|^BUG_REPORT_URL=.*|BUG_REPORT_URL=\"${HOME_URL}/issues\"|" /usr/lib/os-release
 # Logo shown by COSMIC Settings (About) and fetch tools: an icon name
 sed -i "/^LOGO=/d" /usr/lib/os-release
-echo "LOGO=celenn-logo" >> /usr/lib/os-release
+echo "LOGO=sterenn-logo" >> /usr/lib/os-release
 # The computer's name until the person picks another one in COSMIC Settings
-# (System & Accounts, About, Device name): "celenn" instead of Fedora's
+# (System & Accounts, About, Device name): "sterenn" instead of Fedora's
 # "fedora". The installer does not ask for it (its network screen is hidden,
 # see iso_files/configure_live_iso.sh), and NetworkManager keeps it
-# (system_files/usr/lib/NetworkManager/conf.d/celenn-hostname.conf).
+# (system_files/usr/lib/NetworkManager/conf.d/sterenn-hostname.conf).
 sed -i "/^DEFAULT_HOSTNAME=/d" /usr/lib/os-release
-echo 'DEFAULT_HOSTNAME="celenn"' >> /usr/lib/os-release
+echo 'DEFAULT_HOSTNAME="sterenn"' >> /usr/lib/os-release
 sed -i "/^IMAGE_ID=/d; /^IMAGE_VERSION=/d" /usr/lib/os-release
 echo "IMAGE_ID=\"${IMAGE_NAME}\"" >> /usr/lib/os-release
 echo "IMAGE_VERSION=\"${VERSION}\"" >> /usr/lib/os-release

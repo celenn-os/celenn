@@ -61,11 +61,11 @@ tests/check-translations.py
 # ujust install-dev-tools offers the same list as the tour and Tools
 tests/check-dev-tools.py
 
-# The texts Celenn OS adds to packaged apps' translations keep their
+# The texts Sterenn OS adds to packaged apps' translations keep their
 # placeholders, line breaks and mnemonics (the image build merges them)
 python3 -I build_files/app_translations/apply.py --check build_files/app_translations
 
-# The COSMIC settings Celenn OS ships and changes are in the table of
+# The COSMIC settings Sterenn OS ships and changes are in the table of
 # versions that check-cosmic-version.yml compares with each new COSMIC
 tests/check-cosmic-config.sh
 
@@ -79,7 +79,7 @@ tests/check-helpers.sh
 tests/check-scripts.sh
 
 # The website's links lead to pages and parts that exist, and so do the pages
-# the apps open ("?" in Celenn OS Tools, the tours, the Documentation launcher)
+# the apps open ("?" in Sterenn OS Tools, the tours, the Documentation launcher)
 python3 -I tests/check-site-links.py
 
 if command -v actionlint >/dev/null; then

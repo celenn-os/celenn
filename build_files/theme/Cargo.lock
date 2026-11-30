@@ -125,7 +125,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "celenn-theme"
+name = "sterenn-theme"
 version = "0.1.0"
 dependencies = [
  "cosmic-config",
