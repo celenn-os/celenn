@@ -146,9 +146,10 @@ pub fn tile_style(selected: bool) -> theme::Button {
             style.border_width = 2.0;
             style.border_color = cosmic.accent.base.into();
         }
-        // As libcosmic's own buttons: a thin accent ring, a little outside
+        // As libcosmic's own buttons, a little bolder for a large target:
+        // an accent ring, a little outside
         if focused {
-            style.outline_width = 1.0;
+            style.outline_width = 2.0;
             style.outline_color = cosmic.accent.base.into();
             if !selected {
                 style.border_width = 2.0;

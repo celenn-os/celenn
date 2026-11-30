@@ -88,6 +88,7 @@ mod more;
 mod overview;
 mod quick;
 mod tool_list;
+mod tools_status;
 mod tools_view;
 mod transfer;
 mod update_progress;
@@ -159,6 +160,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             housekeeping::TEXTS,
             failure::TEXTS,
             overview::TEXTS,
+            overview::STATUS_TEXTS,
+            tools_status::TEXTS,
             transfer::TEXTS,
             disks::TEXTS,
             webapps::TEXTS,
@@ -387,6 +390,10 @@ impl App {
             }
             Message::Overview(overview::Message::Go(tool)) => self.route(Message::Open(Some(tool))),
             Message::Back => self.on_escape(),
+            // The card's Restart: as Update's
+            Message::Overview(overview::Message::Restart) => {
+                self.route(Message::Updates(updates_page::Message::Restart))
+            }
             Message::Docs(tool) => {
                 let path = tool.map_or("docs/", Tool::docs);
                 failure::launch(
@@ -715,7 +722,19 @@ impl Application for App {
                     .flat_map(|(_, tools)| tools.iter())
                     .map(|&tool| (tool, self.tile(tool)))
                     .collect();
-                let (body, footer) = self.overview.view(&tiles);
+                let alerts = self.alerts(&tiles);
+                // A warning put aside ("Later"): its tile without the
+                // warning color, until the week is over
+                let tiles: Vec<(Tool, Summary)> = tiles
+                    .into_iter()
+                    .map(|(tool, summary)| match summary {
+                        Summary::Warns(caption) if self.overview.is_aside(tool) => {
+                            (tool, Summary::Says(caption))
+                        }
+                        summary => (tool, summary),
+                    })
+                    .collect();
+                let (body, footer) = self.overview.view(&tiles, &alerts, self.staged());
                 frame(
                     body.map(Message::Overview),
                     footer.map(Message::Overview),

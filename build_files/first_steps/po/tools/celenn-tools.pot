@@ -960,9 +960,6 @@ msgstr ""
 msgid "A copy of your files on a USB drive or another disk, made by itself every day."
 msgstr ""
 
-msgid "All is well: Celenn OS looks after itself."
-msgstr ""
-
 msgid "Apps, look, settings"
 msgstr ""
 
@@ -1024,9 +1021,6 @@ msgid "Not set up yet."
 msgstr ""
 
 msgid "Office, games, school…"
-msgstr ""
-
-msgid "One thing needs your attention: {}"
 msgstr ""
 
 msgid "Print and scan"
@@ -1105,9 +1099,6 @@ msgid "Settings, apps and files"
 msgstr ""
 
 msgid "Celenn OS updates itself in the background. A new version starts at the next restart, without interrupting you."
-msgstr ""
-
-msgid "{} things need your attention: {}"
 msgstr ""
 
 msgid "Charging stops at 80 %."
@@ -1387,4 +1378,67 @@ msgid "{month} {day}"
 msgstr ""
 
 msgid "Version of {}"
+msgstr ""
+
+msgid "All is well."
+msgstr ""
+
+msgid "Celenn OS looks after itself."
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+msgid "Also: {}"
+msgstr ""
+
+msgid "An update is ready"
+msgstr ""
+
+msgid "It starts at the next restart. Nothing urgent."
+msgstr ""
+
+msgid "Your files are not protected yet"
+msgstr ""
+
+msgid "A USB drive is enough to keep a copy of them, made again every day."
+msgstr ""
+
+msgid "Your last backup is {} days old"
+msgstr ""
+
+msgid "Plug in the drive your copies go to."
+msgstr ""
+
+msgid "The disk is almost full: {} free"
+msgstr ""
+
+msgid "Free up space removes what nothing uses any more, without touching your files."
+msgstr ""
+
+msgid "This computer stays on the version you chose, without updates."
+msgstr ""
+
+msgid "Open Update to see why."
+msgstr ""
+
+msgid "An app that comes with Celenn OS was removed"
+msgstr ""
+
+msgid "{} apps that come with Celenn OS were removed"
+msgstr ""
+
+msgid "Repair puts them back in one click."
+msgstr ""
+
+msgid "NVIDIA's driver waits for your OK"
+msgstr ""
+
+msgid "Allow it once, then follow the blue screen at the next restart."
+msgstr ""
+
+msgid "A disk did not open at startup"
+msgstr ""
+
+msgid "Other disks tells which one, and why."
 msgstr ""

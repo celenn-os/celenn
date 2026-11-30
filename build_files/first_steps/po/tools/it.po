@@ -962,9 +962,6 @@ msgstr "Una copia dei tuoi file"
 msgid "A copy of your files on a USB drive or another disk, made by itself every day."
 msgstr "Una copia dei tuoi file su una chiavetta USB o un altro disco, fatta da sola ogni giorno."
 
-msgid "All is well: Celenn OS looks after itself."
-msgstr "Tutto bene: Celenn OS si prende cura di sé."
-
 msgid "Apps, look, settings"
 msgstr "App, aspetto, impostazioni"
 
@@ -1027,9 +1024,6 @@ msgstr "Non ancora configurato."
 
 msgid "Office, games, school…"
 msgstr "Ufficio, giochi, scuola…"
-
-msgid "One thing needs your attention: {}"
-msgstr "Una cosa richiede la tua attenzione: {}"
 
 msgid "Print and scan"
 msgstr "Stampare e scansionare"
@@ -1108,9 +1102,6 @@ msgstr "Impostazioni, app e file"
 
 msgid "Celenn OS updates itself in the background. A new version starts at the next restart, without interrupting you."
 msgstr "Celenn OS si aggiorna in background. Una nuova versione parte al prossimo riavvio, senza interromperti."
-
-msgid "{} things need your attention: {}"
-msgstr "{} cose richiedono la tua attenzione: {}"
 
 msgid "Charging stops at 80 %."
 msgstr "La carica si ferma all’80 %."
@@ -1390,3 +1381,66 @@ msgstr "{day} {month}"
 
 msgid "Version of {}"
 msgstr "Versione del {}"
+
+msgid "All is well."
+msgstr "Va tutto bene."
+
+msgid "Celenn OS looks after itself."
+msgstr "Celenn OS si prende cura di sé."
+
+msgid "Later"
+msgstr "Più tardi"
+
+msgid "Also: {}"
+msgstr "Inoltre: {}"
+
+msgid "An update is ready"
+msgstr "Un aggiornamento è pronto"
+
+msgid "It starts at the next restart. Nothing urgent."
+msgstr "Parte al prossimo riavvio. Nessuna fretta."
+
+msgid "Your files are not protected yet"
+msgstr "I tuoi file non sono ancora protetti"
+
+msgid "A USB drive is enough to keep a copy of them, made again every day."
+msgstr "Basta una chiavetta USB per tenerne una copia, rifatta ogni giorno."
+
+msgid "Your last backup is {} days old"
+msgstr "Il tuo ultimo backup risale a {} giorni fa"
+
+msgid "Plug in the drive your copies go to."
+msgstr "Collega il disco dove vanno le tue copie."
+
+msgid "The disk is almost full: {} free"
+msgstr "Il disco è quasi pieno: {} liberi"
+
+msgid "Free up space removes what nothing uses any more, without touching your files."
+msgstr "Liberare spazio rimuove ciò che non serve più, senza toccare i tuoi file."
+
+msgid "This computer stays on the version you chose, without updates."
+msgstr "Questo computer resta sulla versione scelta, senza aggiornamenti."
+
+msgid "Open Update to see why."
+msgstr "Apri lo strumento Aggiornare per sapere perché."
+
+msgid "An app that comes with Celenn OS was removed"
+msgstr "Un’app inclusa in Celenn OS è stata rimossa"
+
+msgid "{} apps that come with Celenn OS were removed"
+msgstr "{} app incluse in Celenn OS sono state rimosse"
+
+msgid "Repair puts them back in one click."
+msgstr "Riparare le rimette con un clic."
+
+msgid "NVIDIA's driver waits for your OK"
+msgstr "Il driver NVIDIA attende il tuo consenso"
+
+msgid "Allow it once, then follow the blue screen at the next restart."
+msgstr "Consentilo una volta, poi segui la schermata blu al prossimo riavvio."
+
+msgid "A disk did not open at startup"
+msgstr "Un disco non si è aperto all’avvio"
+
+msgid "Other disks tells which one, and why."
+msgstr "Altri dischi dice quale e perché."
