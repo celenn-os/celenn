@@ -38,7 +38,7 @@ mod search;
 #[path = "overview_status.rs"]
 mod status;
 pub(crate) use search::fold;
-use search::search;
+pub use search::texts as search_texts;
 pub use status::{Alert, TEXTS as STATUS_TEXTS};
 
 pub const TEXTS: &[&str] = &[
@@ -59,8 +59,6 @@ pub const TEXTS: &[&str] = &[
     "Not set up yet. A USB drive is enough: Déjà Dup keeps a copy of your home folder.",
     "Set up",
     "Open",
-    "Search a tool",
-    "Nothing found.",
     "Version {}",
 ];
 
@@ -123,6 +121,12 @@ pub enum Message {
     Backups,
     /// The first steps tour again
     Tour,
+    /// Up or down among the search's results (the arrows, tools.rs)
+    Move(isize),
+    /// A page of COSMIC Settings the search found: its title, its name
+    Settings(&'static str, &'static str),
+    /// The guide, its search open on these words
+    Guide(String),
     /// "Later" on a tool's warning (overview_status.rs)
     Later(Tool),
     /// Restart into the new version (the window asks Update, tools.rs)
@@ -145,6 +149,8 @@ pub struct Page {
     /// When fwupd was last asked
     firmware_at: Instant,
     query: String,
+    /// The search's result Enter opens
+    selected: usize,
     /// The tools' warnings put aside with "Later" (overview_status.rs)
     later: std::collections::BTreeMap<String, u64>,
     /// What did not work, until the window takes it for its dialog
@@ -235,6 +241,7 @@ impl Page {
                 deja_dup: crate::system::in_path(DEJA_DUP),
                 firmware_at: Instant::now(),
                 query: String::new(),
+                selected: 0,
                 later: status::read_later(),
                 failed: None,
             },
@@ -285,11 +292,33 @@ impl Page {
         match message {
             Message::Facts(facts) => self.facts = Some(*facts),
             Message::Firmware(devices) => self.firmware = Some(devices),
-            Message::Search(query) => self.query = query,
+            Message::Search(query) => {
+                self.query = query;
+                self.selected = 0;
+            }
+            Message::Move(step) => self.step(step),
             Message::Submit => {
-                if let Some(&(_, tool)) = search(&self.query).first() {
-                    return Task::done(cosmic::Action::App(Message::Go(tool)));
+                if let Some(message) = self.chosen() {
+                    return Task::done(cosmic::Action::App(message));
                 }
+            }
+            Message::Settings(title, page) => {
+                return failure::launch(
+                    "cosmic-settings",
+                    &[page],
+                    crate::common::open_title(tr(title)),
+                    Message::Settings(title, page),
+                    Message::Failed,
+                );
+            }
+            Message::Guide(query) => {
+                return failure::launch(
+                    "xdg-open",
+                    &[&search::guide_url(&query)],
+                    fill(tr("Search “{}” in the guide"), &query),
+                    Message::Guide(query.clone()),
+                    Message::Failed,
+                );
             }
             Message::Backups => {
                 return failure::launch(
@@ -478,12 +507,12 @@ impl Page {
         // (its zone keeps its height whatever it shows, and when it shows
         // nothing yet, so that the search and the tiles never move)
         let status = self.status_view(alerts, staged, settled);
-        let search = widget::search_input(tr("Search a tool"), self.query.as_str())
+        let search = widget::search_input(tr("What do you want to do?"), self.query.as_str())
             .id(search_id())
             .on_input(Message::Search)
             .on_submit(|_| Message::Submit)
             .on_clear(Message::Search(String::new()))
-            .width(Length::Fixed(360.0));
+            .width(Length::Fixed(440.0));
         // The group headings sit close to their tiles, so that every tile
         // fits without scrolling in the window COSMIC opens on a 1080p
         // screen (693 px high)
@@ -550,26 +579,6 @@ impl Page {
                 widget::tooltip::Position::Top,
             ));
         (body.into(), footer.into())
-    }
-
-    fn results(&self) -> Element<'_, Message> {
-        let found = search(&self.query);
-        if found.is_empty() {
-            return text::body(tr("Nothing found.")).into();
-        }
-        let mut section = settings::section();
-        for (title, tool) in found {
-            section = section.add(
-                settings::item_row(vec![
-                    label(tr(title), tr(tool.title()).to_owned()),
-                    widget::button::standard(tr("Open"))
-                        .on_press(Message::Go(tool))
-                        .into(),
-                ])
-                .align_y(Alignment::Center),
-            );
-        }
-        section.into()
     }
 }
 

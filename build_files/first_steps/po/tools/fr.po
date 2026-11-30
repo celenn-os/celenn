@@ -1046,9 +1046,6 @@ msgstr "Supprimer ce qui ne sert plus. Vos fichiers restent tels quels."
 msgid "Repair"
 msgstr "Réparer"
 
-msgid "Search a tool"
-msgstr "Chercher un outil"
-
 msgid "Something wrong since the last update? Go back to the previous version. Your files and settings stay as they are."
 msgstr "Un souci depuis la dernière mise à jour ? Revenez à la version précédente. Vos fichiers et réglages restent tels quels."
 
@@ -1444,3 +1441,201 @@ msgstr "Un disque ne s’est pas ouvert au démarrage"
 
 msgid "Other disks tells which one, and why."
 msgstr "Autres disques dit lequel, et pourquoi."
+
+msgid "In {}"
+msgstr "Dans « {} »"
+
+msgid "In Settings"
+msgstr "Dans les Paramètres"
+
+msgid "Search “{}” in the guide"
+msgstr "Chercher « {} » dans le guide"
+
+msgid "Opens the Celenn OS guide"
+msgstr "Ouvre le guide de Celenn OS"
+
+msgid "Enter"
+msgstr "Entrée"
+
+msgid "{} {} to choose, {} to open, {} to clear"
+msgstr "{} {} pour choisir, {} pour ouvrir, {} pour effacer"
+
+msgid "update, updates, upgrade, new version, system, security, virus, antivirus, firmware, BIOS"
+msgstr "mise à jour, mises à jour, mettre à jour, nouvelle version, système, sécurité, virus, antivirus, micrologiciel, firmware, BIOS"
+
+msgid "app, apps, application, program, software, install, uninstall, remove, store, Word, Excel, PowerPoint"
+msgstr "application, applications, appli, logiciel, programme, installer, désinstaller, enlever, magasin, Word, Excel, PowerPoint"
+
+msgid "site, website, web page, shortcut, YouTube, Facebook, Instagram, Spotify, Outlook, Deezer"
+msgstr "site, site web, page web, raccourci, YouTube, Facebook, Instagram, Spotify, Outlook, Deezer"
+
+msgid "disk, space, storage, full, clean, clean up, delete, trash, slow, cache"
+msgstr "disque, espace, stockage, plein, nettoyer, nettoyage, supprimer, effacer, corbeille, lent, cache"
+
+msgid "backup, back up, save, copy, USB, external drive, photos, documents, restore, lost files"
+msgstr "sauvegarde, sauvegarder, copie, copier, clé USB, disque externe, photos, documents, restaurer, fichiers perdus"
+
+msgid "printer, print, scanner, scan, ink"
+msgstr "imprimante, imprimer, impression, scanner, numériser, encre"
+
+msgid "new computer, old computer, move, migrate, export, import, LocalSend"
+msgstr "nouvel ordinateur, ancien ordinateur, déménager, migrer, exporter, importer, LocalSend"
+
+msgid "name, computer name, rename, processor, CPU, memory, RAM, model, about, system information"
+msgstr "nom, nom de l’ordinateur, renommer, processeur, CPU, mémoire, RAM, modèle, à propos, informations système"
+
+msgid "battery, charge, charging, laptop, plugged in"
+msgstr "batterie, charge, recharger, ordinateur portable, branché"
+
+msgid "disk, drive, hard drive, partition, mount, USB, external drive"
+msgstr "disque, disque dur, lecteur, partition, monter, USB, disque externe"
+
+msgid "theme, dark, light, layout, panel, dock, taskbar, wallpaper, background, colors, appearance"
+msgstr "thème, sombre, clair, disposition, panneau, dock, barre des tâches, fond d’écran, arrière-plan, couleurs, apparence"
+
+msgid "graphics card, GPU, driver, games, NVIDIA"
+msgstr "carte graphique, GPU, pilote, jeux, NVIDIA"
+
+msgid "font, fonts, Arial, Times New Roman, Calibri, Word, Windows, documents"
+msgstr "police, polices, Arial, Times New Roman, Calibri, Word, Windows, documents"
+
+msgid "child, children, kids, parental control, screen time, bedtime, family"
+msgstr "enfant, enfants, contrôle parental, temps d’écran, coucher, famille"
+
+msgid "go back, previous version, undo, broken, problem after an update, restore"
+msgstr "revenir, version précédente, annuler, cassé, problème après une mise à jour, restaurer"
+
+msgid "repair, fix, broken, reset, missing, problem, restore"
+msgstr "réparer, corriger, cassé, réinitialiser, manquant, problème, restaurer"
+
+msgid "help, question, problem, bug, crash, slow, support, guide, documentation, manual"
+msgstr "aide, question, problème, bug, plantage, lent, assistance, guide, documentation, manuel"
+
+msgid "terminal, command, ujust, developer, advanced, beta, BIOS, UEFI, virtual machine"
+msgstr "terminal, commande, ujust, développeur, avancé, bêta, BIOS, UEFI, machine virtuelle"
+
+msgid "Word, Excel, PowerPoint, documents, spreadsheet, presentation, PDF, writing"
+msgstr "Word, Excel, PowerPoint, documents, tableur, présentation, PDF, traitement de texte"
+
+msgid "email, mail, chat, messages, video call, Zoom, Skype, Teams, WhatsApp"
+msgstr "e-mail, email, mail, courriel, messagerie, messages, chat, visio, appel vidéo, Zoom, Skype, Teams, WhatsApp"
+
+msgid "browser, web, navigator, Firefox, Chromium"
+msgstr "navigateur, web, Firefox, Chromium"
+
+msgid "password, password manager, safe"
+msgstr "mot de passe, gestionnaire de mots de passe, coffre-fort"
+
+msgid "photo, photos, pictures, drawing, image editing, Photoshop"
+msgstr "photo, photos, images, dessin, retouche, Photoshop"
+
+msgid "video, videos, music, editing, recording, streaming, VLC"
+msgstr "vidéo, vidéos, musique, montage, enregistrement, streaming, VLC"
+
+msgid "games, gaming, play, controller"
+msgstr "jeux, jeu, jouer, manette"
+
+msgid "school, homework, education, learning, math, science"
+msgstr "école, devoirs, éducation, apprendre, maths, sciences"
+
+msgid "programming, code, developer, IDE, Git"
+msgstr "programmation, code, développeur, IDE, Git"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "wifi, wireless, internet, network, connection, hotspot"
+msgstr "wifi, sans fil, internet, réseau, connexion, point d’accès"
+
+msgid "Network"
+msgstr "Réseau"
+
+msgid "network, internet, ethernet, cable, wired, connection, proxy"
+msgstr "réseau, internet, ethernet, câble, filaire, connexion, proxy"
+
+msgid "VPN"
+msgstr "VPN"
+
+msgid "VPN, private network"
+msgstr "VPN, réseau privé"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "bluetooth, headphones, earbuds, speaker, wireless"
+msgstr "bluetooth, casque, écouteurs, enceinte, sans fil"
+
+msgid "Displays"
+msgstr "Écrans"
+
+msgid "screen, display, monitor, resolution, brightness, night light, projector, second screen"
+msgstr "écran, écrans, moniteur, résolution, luminosité, lumière nocturne, projecteur, second écran"
+
+msgid "sound, volume, speakers, headphones, microphone, audio"
+msgstr "son, volume, haut-parleurs, casque, micro, microphone, audio"
+
+msgid "Power and battery"
+msgstr "Alimentation et batterie"
+
+msgid "power, sleep, suspend, energy, battery, power saving"
+msgstr "alimentation, veille, mise en veille, énergie, batterie, économie d’énergie"
+
+msgid "Keyboard"
+msgstr "Clavier"
+
+msgid "keyboard, layout, typing, keys, shortcuts"
+msgstr "clavier, disposition, saisie, touches, raccourcis"
+
+msgid "Mouse"
+msgstr "Souris"
+
+msgid "mouse, pointer, cursor, scrolling, speed"
+msgstr "souris, pointeur, curseur, défilement, vitesse"
+
+msgid "Touchpad"
+msgstr "Pavé tactile"
+
+msgid "touchpad, trackpad, tap, click, scrolling"
+msgstr "pavé tactile, touchpad, trackpad, toucher, clic, défilement"
+
+msgid "Users"
+msgstr "Utilisateurs"
+
+msgid "user, users, account, password, login, sign in, picture"
+msgstr "utilisateur, utilisateurs, compte, mot de passe, connexion, session, photo"
+
+msgid "Wallpaper"
+msgstr "Fond d’écran"
+
+msgid "wallpaper, background, picture, desktop"
+msgstr "fond d’écran, arrière-plan, image, bureau"
+
+msgid "Date and time"
+msgstr "Date et heure"
+
+msgid "date, time, clock, hour, time zone"
+msgstr "date, heure, horloge, fuseau horaire"
+
+msgid "Language and region"
+msgstr "Langue et région"
+
+msgid "language, region, formats, translation"
+msgstr "langue, région, formats, traduction"
+
+msgid "Accessibility"
+msgstr "Accessibilité"
+
+msgid "accessibility, magnifier, zoom, contrast, screen reader, larger text"
+msgstr "accessibilité, loupe, zoom, contraste, lecteur d’écran, texte plus grand"
+
+msgid "Notifications"
+msgstr "Notifications"
+
+msgid "notifications, do not disturb, alerts"
+msgstr "notifications, ne pas déranger, alertes"
+
+msgid "Default apps"
+msgstr "Applications par défaut"
+
+msgid "default apps, browser, email, mail, open with, PDF"
+msgstr "applications par défaut, navigateur, e-mail, email, courriel, mail, ouvrir avec, PDF"

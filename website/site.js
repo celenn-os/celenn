@@ -200,6 +200,15 @@ if (searchButton) {
     await pagefind.options({ baseUrl: siteRoot.pathname });
     searchButton.hidden = false;
     searchButton.addEventListener("click", open);
+    // docs/?search=words: the search opens on them (Celenn OS Tools'
+    // toolbox, when its own search finds nothing better)
+    const asked = new URLSearchParams(location.search).get("search");
+    if (asked) {
+      await open();
+      const input = dialog.querySelector("input");
+      input.value = asked;
+      input.dispatchEvent(new Event("input"));
+    }
     document.addEventListener("keydown", (event) => {
       if (event.key === "/" && !event.target.closest("input, textarea") && !dialog?.open) {
         event.preventDefault();

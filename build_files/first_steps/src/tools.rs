@@ -172,6 +172,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let mut sorted = texts.clone();
         sorted.extend(apps::texts());
         sorted.extend(tool_list::texts());
+        sorted.extend(overview::search_texts());
         sorted.sort_unstable();
         sorted.dedup();
         let checked = i18n::check(&i18n::TOOLS, &sorted);
@@ -707,10 +708,29 @@ impl Application for App {
             Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Back)) => Some(Message::Back),
             _ => None,
         });
-        cosmic::iced::Subscription::batch([
-            self.updates.subscription(shown).map(Message::Updates),
-            back,
-        ])
+        // Up and down choose among the search's results
+        let arrows = (self.tool.is_none() && self.overview.is_searching()).then(|| {
+            event::listen_with(|event, _, _| match event {
+                Event::Keyboard(keyboard::Event::KeyPressed {
+                    key: keyboard::Key::Named(keyboard::key::Named::ArrowDown),
+                    ..
+                }) => Some(Message::Overview(overview::Message::Move(1))),
+                Event::Keyboard(keyboard::Event::KeyPressed {
+                    key: keyboard::Key::Named(keyboard::key::Named::ArrowUp),
+                    ..
+                }) => Some(Message::Overview(overview::Message::Move(-1))),
+                _ => None,
+            })
+        });
+        cosmic::iced::Subscription::batch(
+            [
+                Some(self.updates.subscription(shown).map(Message::Updates)),
+                Some(back),
+                arrows,
+            ]
+            .into_iter()
+            .flatten(),
+        )
     }
 
     fn view(&self) -> Element<'_, Message> {

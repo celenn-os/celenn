@@ -1044,9 +1044,6 @@ msgstr ""
 msgid "Repair"
 msgstr ""
 
-msgid "Search a tool"
-msgstr ""
-
 msgid "Something wrong since the last update? Go back to the previous version. Your files and settings stay as they are."
 msgstr ""
 
@@ -1441,4 +1438,202 @@ msgid "A disk did not open at startup"
 msgstr ""
 
 msgid "Other disks tells which one, and why."
+msgstr ""
+
+msgid "In {}"
+msgstr ""
+
+msgid "In Settings"
+msgstr ""
+
+msgid "Search “{}” in the guide"
+msgstr ""
+
+msgid "Opens the Celenn OS guide"
+msgstr ""
+
+msgid "Enter"
+msgstr ""
+
+msgid "{} {} to choose, {} to open, {} to clear"
+msgstr ""
+
+msgid "update, updates, upgrade, new version, system, security, virus, antivirus, firmware, BIOS"
+msgstr ""
+
+msgid "app, apps, application, program, software, install, uninstall, remove, store, Word, Excel, PowerPoint"
+msgstr ""
+
+msgid "site, website, web page, shortcut, YouTube, Facebook, Instagram, Spotify, Outlook, Deezer"
+msgstr ""
+
+msgid "disk, space, storage, full, clean, clean up, delete, trash, slow, cache"
+msgstr ""
+
+msgid "backup, back up, save, copy, USB, external drive, photos, documents, restore, lost files"
+msgstr ""
+
+msgid "printer, print, scanner, scan, ink"
+msgstr ""
+
+msgid "new computer, old computer, move, migrate, export, import, LocalSend"
+msgstr ""
+
+msgid "name, computer name, rename, processor, CPU, memory, RAM, model, about, system information"
+msgstr ""
+
+msgid "battery, charge, charging, laptop, plugged in"
+msgstr ""
+
+msgid "disk, drive, hard drive, partition, mount, USB, external drive"
+msgstr ""
+
+msgid "theme, dark, light, layout, panel, dock, taskbar, wallpaper, background, colors, appearance"
+msgstr ""
+
+msgid "graphics card, GPU, driver, games, NVIDIA"
+msgstr ""
+
+msgid "font, fonts, Arial, Times New Roman, Calibri, Word, Windows, documents"
+msgstr ""
+
+msgid "child, children, kids, parental control, screen time, bedtime, family"
+msgstr ""
+
+msgid "go back, previous version, undo, broken, problem after an update, restore"
+msgstr ""
+
+msgid "repair, fix, broken, reset, missing, problem, restore"
+msgstr ""
+
+msgid "help, question, problem, bug, crash, slow, support, guide, documentation, manual"
+msgstr ""
+
+msgid "terminal, command, ujust, developer, advanced, beta, BIOS, UEFI, virtual machine"
+msgstr ""
+
+msgid "Word, Excel, PowerPoint, documents, spreadsheet, presentation, PDF, writing"
+msgstr ""
+
+msgid "email, mail, chat, messages, video call, Zoom, Skype, Teams, WhatsApp"
+msgstr ""
+
+msgid "browser, web, navigator, Firefox, Chromium"
+msgstr ""
+
+msgid "password, password manager, safe"
+msgstr ""
+
+msgid "photo, photos, pictures, drawing, image editing, Photoshop"
+msgstr ""
+
+msgid "video, videos, music, editing, recording, streaming, VLC"
+msgstr ""
+
+msgid "games, gaming, play, controller"
+msgstr ""
+
+msgid "school, homework, education, learning, math, science"
+msgstr ""
+
+msgid "programming, code, developer, IDE, Git"
+msgstr ""
+
+msgid "Wi-Fi"
+msgstr ""
+
+msgid "wifi, wireless, internet, network, connection, hotspot"
+msgstr ""
+
+msgid "Network"
+msgstr ""
+
+msgid "network, internet, ethernet, cable, wired, connection, proxy"
+msgstr ""
+
+msgid "VPN"
+msgstr ""
+
+msgid "VPN, private network"
+msgstr ""
+
+msgid "Bluetooth"
+msgstr ""
+
+msgid "bluetooth, headphones, earbuds, speaker, wireless"
+msgstr ""
+
+msgid "Displays"
+msgstr ""
+
+msgid "screen, display, monitor, resolution, brightness, night light, projector, second screen"
+msgstr ""
+
+msgid "sound, volume, speakers, headphones, microphone, audio"
+msgstr ""
+
+msgid "Power and battery"
+msgstr ""
+
+msgid "power, sleep, suspend, energy, battery, power saving"
+msgstr ""
+
+msgid "Keyboard"
+msgstr ""
+
+msgid "keyboard, layout, typing, keys, shortcuts"
+msgstr ""
+
+msgid "Mouse"
+msgstr ""
+
+msgid "mouse, pointer, cursor, scrolling, speed"
+msgstr ""
+
+msgid "Touchpad"
+msgstr ""
+
+msgid "touchpad, trackpad, tap, click, scrolling"
+msgstr ""
+
+msgid "Users"
+msgstr ""
+
+msgid "user, users, account, password, login, sign in, picture"
+msgstr ""
+
+msgid "Wallpaper"
+msgstr ""
+
+msgid "wallpaper, background, picture, desktop"
+msgstr ""
+
+msgid "Date and time"
+msgstr ""
+
+msgid "date, time, clock, hour, time zone"
+msgstr ""
+
+msgid "Language and region"
+msgstr ""
+
+msgid "language, region, formats, translation"
+msgstr ""
+
+msgid "Accessibility"
+msgstr ""
+
+msgid "accessibility, magnifier, zoom, contrast, screen reader, larger text"
+msgstr ""
+
+msgid "Notifications"
+msgstr ""
+
+msgid "notifications, do not disturb, alerts"
+msgstr ""
+
+msgid "Default apps"
+msgstr ""
+
+msgid "default apps, browser, email, mail, open with, PDF"
 msgstr ""

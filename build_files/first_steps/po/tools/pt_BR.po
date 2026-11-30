@@ -1046,9 +1046,6 @@ msgstr "Remova o que não é mais usado. Seus arquivos ficam como estão."
 msgid "Repair"
 msgstr "Reparar"
 
-msgid "Search a tool"
-msgstr "Procurar uma ferramenta"
-
 msgid "Something wrong since the last update? Go back to the previous version. Your files and settings stay as they are."
 msgstr "Algo errado desde a última atualização? Volte à versão anterior. Seus arquivos e configurações ficam como estão."
 
@@ -1444,3 +1441,201 @@ msgstr "Um disco não abriu na inicialização"
 
 msgid "Other disks tells which one, and why."
 msgstr "Outros discos diz qual e por quê."
+
+msgid "In {}"
+msgstr "Em “{}”"
+
+msgid "In Settings"
+msgstr "Em Configurações"
+
+msgid "Search “{}” in the guide"
+msgstr "Procurar “{}” no guia"
+
+msgid "Opens the Celenn OS guide"
+msgstr "Abre o guia do Celenn OS"
+
+msgid "Enter"
+msgstr "Enter"
+
+msgid "{} {} to choose, {} to open, {} to clear"
+msgstr "{} {} para escolher, {} para abrir, {} para limpar"
+
+msgid "update, updates, upgrade, new version, system, security, virus, antivirus, firmware, BIOS"
+msgstr "atualizar, atualização, atualizações, nova versão, sistema, segurança, vírus, antivírus, firmware, BIOS"
+
+msgid "app, apps, application, program, software, install, uninstall, remove, store, Word, Excel, PowerPoint"
+msgstr "aplicativo, aplicativos, app, programa, software, instalar, desinstalar, remover, loja, Word, Excel, PowerPoint"
+
+msgid "site, website, web page, shortcut, YouTube, Facebook, Instagram, Spotify, Outlook, Deezer"
+msgstr "site, página da web, atalho, YouTube, Facebook, Instagram, Spotify, Outlook, Deezer"
+
+msgid "disk, space, storage, full, clean, clean up, delete, trash, slow, cache"
+msgstr "disco, espaço, armazenamento, cheio, limpar, limpeza, apagar, excluir, lixeira, lento, cache"
+
+msgid "backup, back up, save, copy, USB, external drive, photos, documents, restore, lost files"
+msgstr "backup, cópia de segurança, salvar, cópia, copiar, pen drive, USB, disco externo, fotos, documentos, restaurar, arquivos perdidos"
+
+msgid "printer, print, scanner, scan, ink"
+msgstr "impressora, imprimir, scanner, digitalizar, escanear, tinta"
+
+msgid "new computer, old computer, move, migrate, export, import, LocalSend"
+msgstr "computador novo, computador antigo, mudar, migrar, exportar, importar, LocalSend"
+
+msgid "name, computer name, rename, processor, CPU, memory, RAM, model, about, system information"
+msgstr "nome, nome do computador, renomear, processador, CPU, memória, RAM, modelo, sobre, informações do sistema"
+
+msgid "battery, charge, charging, laptop, plugged in"
+msgstr "bateria, carga, carregar, notebook, laptop, na tomada"
+
+msgid "disk, drive, hard drive, partition, mount, USB, external drive"
+msgstr "disco, HD, disco rígido, unidade, partição, montar, USB, disco externo"
+
+msgid "theme, dark, light, layout, panel, dock, taskbar, wallpaper, background, colors, appearance"
+msgstr "tema, escuro, claro, layout, painel, dock, barra de tarefas, papel de parede, fundo, cores, aparência"
+
+msgid "graphics card, GPU, driver, games, NVIDIA"
+msgstr "placa de vídeo, GPU, driver, jogos, NVIDIA"
+
+msgid "font, fonts, Arial, Times New Roman, Calibri, Word, Windows, documents"
+msgstr "fonte, fontes, Arial, Times New Roman, Calibri, Word, Windows, documentos"
+
+msgid "child, children, kids, parental control, screen time, bedtime, family"
+msgstr "criança, crianças, filhos, controle parental, tempo de tela, hora de dormir, família"
+
+msgid "go back, previous version, undo, broken, problem after an update, restore"
+msgstr "voltar, versão anterior, desfazer, quebrado, problema depois de uma atualização, restaurar"
+
+msgid "repair, fix, broken, reset, missing, problem, restore"
+msgstr "reparar, consertar, quebrado, redefinir, faltando, problema, restaurar"
+
+msgid "help, question, problem, bug, crash, slow, support, guide, documentation, manual"
+msgstr "ajuda, pergunta, problema, erro, bug, travamento, lento, suporte, guia, documentação, manual"
+
+msgid "terminal, command, ujust, developer, advanced, beta, BIOS, UEFI, virtual machine"
+msgstr "terminal, comando, ujust, desenvolvedor, avançado, beta, BIOS, UEFI, máquina virtual"
+
+msgid "Word, Excel, PowerPoint, documents, spreadsheet, presentation, PDF, writing"
+msgstr "Word, Excel, PowerPoint, documentos, planilha, apresentação, PDF, editor de texto"
+
+msgid "email, mail, chat, messages, video call, Zoom, Skype, Teams, WhatsApp"
+msgstr "e-mail, email, correio, chat, mensagens, videochamada, Zoom, Skype, Teams, WhatsApp"
+
+msgid "browser, web, navigator, Firefox, Chromium"
+msgstr "navegador, web, Firefox, Chromium"
+
+msgid "password, password manager, safe"
+msgstr "senha, gerenciador de senhas, cofre"
+
+msgid "photo, photos, pictures, drawing, image editing, Photoshop"
+msgstr "foto, fotos, imagens, desenho, edição de imagens, Photoshop"
+
+msgid "video, videos, music, editing, recording, streaming, VLC"
+msgstr "vídeo, vídeos, música, edição, gravação, streaming, VLC"
+
+msgid "games, gaming, play, controller"
+msgstr "jogos, jogo, jogar, controle"
+
+msgid "school, homework, education, learning, math, science"
+msgstr "escola, lição de casa, educação, aprender, matemática, ciências"
+
+msgid "programming, code, developer, IDE, Git"
+msgstr "programação, código, desenvolvedor, IDE, Git"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "wifi, wireless, internet, network, connection, hotspot"
+msgstr "wifi, sem fio, internet, rede, conexão, roteador"
+
+msgid "Network"
+msgstr "Rede"
+
+msgid "network, internet, ethernet, cable, wired, connection, proxy"
+msgstr "rede, internet, ethernet, cabo, conexão, proxy"
+
+msgid "VPN"
+msgstr "VPN"
+
+msgid "VPN, private network"
+msgstr "VPN, rede privada"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "bluetooth, headphones, earbuds, speaker, wireless"
+msgstr "bluetooth, fone de ouvido, caixa de som, sem fio"
+
+msgid "Displays"
+msgstr "Telas"
+
+msgid "screen, display, monitor, resolution, brightness, night light, projector, second screen"
+msgstr "tela, monitor, resolução, brilho, luz noturna, projetor, segunda tela"
+
+msgid "sound, volume, speakers, headphones, microphone, audio"
+msgstr "som, volume, alto-falantes, fone de ouvido, microfone, áudio"
+
+msgid "Power and battery"
+msgstr "Energia e bateria"
+
+msgid "power, sleep, suspend, energy, battery, power saving"
+msgstr "energia, suspender, suspensão, bateria, economia de energia"
+
+msgid "Keyboard"
+msgstr "Teclado"
+
+msgid "keyboard, layout, typing, keys, shortcuts"
+msgstr "teclado, layout, digitar, teclas, atalhos"
+
+msgid "Mouse"
+msgstr "Mouse"
+
+msgid "mouse, pointer, cursor, scrolling, speed"
+msgstr "mouse, ponteiro, cursor, rolagem, velocidade"
+
+msgid "Touchpad"
+msgstr "Touchpad"
+
+msgid "touchpad, trackpad, tap, click, scrolling"
+msgstr "touchpad, trackpad, toque, clique, rolagem"
+
+msgid "Users"
+msgstr "Usuários"
+
+msgid "user, users, account, password, login, sign in, picture"
+msgstr "usuário, usuários, conta, senha, login, entrar, foto"
+
+msgid "Wallpaper"
+msgstr "Papel de parede"
+
+msgid "wallpaper, background, picture, desktop"
+msgstr "papel de parede, fundo, imagem, área de trabalho"
+
+msgid "Date and time"
+msgstr "Data e hora"
+
+msgid "date, time, clock, hour, time zone"
+msgstr "data, hora, relógio, fuso horário"
+
+msgid "Language and region"
+msgstr "Idioma e região"
+
+msgid "language, region, formats, translation"
+msgstr "idioma, língua, região, formatos, tradução"
+
+msgid "Accessibility"
+msgstr "Acessibilidade"
+
+msgid "accessibility, magnifier, zoom, contrast, screen reader, larger text"
+msgstr "acessibilidade, lupa, zoom, contraste, leitor de tela, texto maior"
+
+msgid "Notifications"
+msgstr "Notificações"
+
+msgid "notifications, do not disturb, alerts"
+msgstr "notificações, não perturbe, alertas"
+
+msgid "Default apps"
+msgstr "Aplicativos padrão"
+
+msgid "default apps, browser, email, mail, open with, PDF"
+msgstr "aplicativos padrão, navegador, e-mail, email, correio, abrir com, PDF"
