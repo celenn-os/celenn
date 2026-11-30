@@ -7,6 +7,13 @@ and `ghcr.io/celenn-os/celenn-nvidia`, tags `stable`, `testing` (also `latest`) 
 Older tags are not updated: `sudo bootc upgrade` (or the automatic updates)
 moves an installed system to the current image.
 
+How fast fixes arrive: `testing` is rebuilt every day with Fedora's updates,
+security fixes included, and `stable` moves every Tuesday to a build that has
+spent a week on `testing`, so a Fedora fix reaches `stable` 8 to 14 days after
+Fedora ships it. An urgent fix can be promoted to `stable` sooner. Flatpak
+apps (Firefox, Thunderbird...) update every day from Flathub, whatever the
+channel.
+
 ## Reporting a vulnerability
 
 Please do not open a public issue. Report it privately with GitHub's

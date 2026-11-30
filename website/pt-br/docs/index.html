@@ -93,6 +93,7 @@
         <ul>
           <li><a href="#data">Seus dados</a></li>
           <li><a href="#privacy">Privacidade</a></li>
+          <li><a href="#support">Versões e correções de segurança</a></li>
           <li><a href="#verify">Verificar os downloads</a></li>
         </ul>
         <h2>Ajuda</h2>
@@ -320,6 +321,13 @@ sudo systemctl disable --now tailscaled.service</code></pre>
         <button type="button" class="copy" data-copy>Copiar</button>
       </div>
       <p>O firewall (firewalld) está ativado; o aplicativo <strong>Firewall</strong> muda as configurações dele. O <strong>Flatseal</strong> mostra e muda o que cada aplicativo Flatpak pode acessar (arquivos, dispositivos, rede).</p>
+    </section>
+
+    <section class="block">
+      <h2 id="support">Versões e correções de segurança</h2>
+      <p>Só as imagens atuais recebem atualizações: <code>stable</code>, <code>testing</code> e <code>dev</code>. Uma versão mais antiga escolhida com <code>bootc switch</code> não recebe mais correções: volte para <code>stable</code> assim que puder.</p>
+      <p>O canal <code>stable</code> avança toda terça-feira para uma build que passou uma semana em <code>testing</code>. Uma correção do Fedora, inclusive de segurança, chega em <code>testing</code> no dia seguinte ao lançamento, e em <code>stable</code> de 8 a 14 dias depois. Firefox, Thunderbird e os outros aplicativos Flatpak não esperam: eles são atualizados todo dia pelo Flathub, qualquer que seja o canal. Uma correção urgente pode chegar em <code>stable</code> antes da terça-feira.</p>
+      <p>Para relatar um problema de segurança em particular, veja a <a href="https://github.com/celenn-os/celenn/blob/main/SECURITY.md">política de segurança</a>. Se uma atualização quebrar algo, veja <a href="#updates">Atualizações e reversão</a>.</p>
     </section>
 
     <section class="block">
