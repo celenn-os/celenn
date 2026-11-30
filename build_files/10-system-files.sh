@@ -88,6 +88,11 @@ GNOME_ONLY+=(
 # - get-geoclue-latitude, used only by Bluefin's GNOME dynamic wallpaper;
 # - `ujust changelogs`, which shows Bluefin's release notes (Celenn OS's
 #   are on its GitHub releases page);
+# - `ujust install-flutter` (and its alias `flutter`), which writes a Flutter
+#   devcontainer into the current folder and points the Antigravity IDE to
+#   Podman: it sets up one project rather than installing something a
+#   `remove-flutter` could take away, and `ujust install-dev-tools` offers
+#   Antigravity and the devcontainer tool already;
 # - opt-in Brewfiles for GNOME apps and Bluefin wallpapers, offered by
 #   ChairLift only: Bluefin's "full desktop" GNOME Circle list, Hidamari and
 #   Damask (video wallpaper and wallpaper slideshow, GNOME only).
@@ -104,6 +109,7 @@ GNOME_ONLY+=(
     usr/share/ublue-os/agent
     usr/libexec/get-geoclue-latitude
     usr/share/ublue-os/just/changelog.just
+    usr/share/ublue-os/just/flutter.just
     usr/share/ublue-os/homebrew/full-desktop.Brewfile
     usr/share/ublue-os/homebrew/video-wallpaper.Brewfile
     usr/share/ublue-os/homebrew/wallpaper-slideshow.Brewfile

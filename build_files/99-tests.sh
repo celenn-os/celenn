@@ -390,11 +390,12 @@ systemctl is-enabled --quiet celenn-flatpark-off.service
 for path in /etc/bazaar \
     /usr/lib/systemd/user/bazaar.service /usr/libexec/projectbluefin-countme \
     /usr/lib/systemd/system/projectbluefin-countme.timer /usr/share/ublue-os/agent \
-    /usr/share/ublue-os/just/changelog.just /usr/share/ublue-os/homebrew/full-desktop.Brewfile; do
+    /usr/share/ublue-os/just/changelog.just /usr/share/ublue-os/just/flutter.just \
+    /usr/share/ublue-os/homebrew/full-desktop.Brewfile; do
     test ! -e "${path}"
 done
 for recipe in contribute bluespeed bluefin-apps bazaar-preview toggle-testing changelogs \
-              bluefin-cli; do
+              bluefin-cli flutter install-flutter; do
     # (`! cmd` never stops a set -e script: use if ... exit 1)
     if tr ' ' '\n' <<<"${recipes}" | grep -qx -- "${recipe}"; then echo "ujust ${recipe} left in place"; exit 1; fi
 done

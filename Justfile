@@ -348,6 +348,21 @@ verify-sources:
     arg() {
         sed -n "s/^ARG $1=\"\(.*\)\"$/\1/p" Containerfile | grep .
     }
+    # keyless IMAGE IDENTITY-REGEXP: a signature made by a GitHub workflow.
+    # cosign reads the sigstore bundles attached to an image and, only when
+    # it has none, a signature in the earlier format (the ".sig" tag).
+    # projectbluefin/common has both: its signature in the earlier format,
+    # and bundles that are provenance and SBOM attestations, which cosign no
+    # longer takes for signatures since 3.1.6 ("no matching signatures
+    # exist"). So the earlier format is asked for when the bundles have none.
+    keyless() {
+        local issuer=https://token.actions.githubusercontent.com
+        cosign verify --certificate-oidc-issuer "${issuer}" \
+            --certificate-identity-regexp "$2" "$1" && return 0
+        echo "No signature among the bundles of $1: checking the earlier format" >&2
+        cosign verify --new-bundle-format=false --certificate-oidc-issuer "${issuer}" \
+            --certificate-identity-regexp "$2" "$1"
+    }
     key=.github/keys/ublue-os.pub
 
     base="$(arg BASE_IMAGE)"
@@ -361,17 +376,11 @@ verify-sources:
     echo "Signature OK: ${brew}" >&2
 
     common="$(arg COMMON_IMAGE)"
-    retry cosign verify \
-        --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-        --certificate-identity-regexp '^https://github\.com/projectbluefin/(common|actions)/\.github/workflows/' \
-        "${common}"
+    retry keyless "${common}" '^https://github\.com/projectbluefin/(common|actions)/\.github/workflows/'
     echo "Signature OK: ${common}" >&2
 
     # chunkah (the rechunker): keyless, by its own CI
-    retry cosign verify \
-        --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-        --certificate-identity-regexp '^https://github\.com/coreos/chunkah/\.github/workflows/' \
-        "{{ chunkah_image }}"
+    retry keyless "{{ chunkah_image }}" '^https://github\.com/coreos/chunkah/\.github/workflows/'
     echo "Signature OK: {{ chunkah_image }}" >&2
 
     echo "${base_ref}"
