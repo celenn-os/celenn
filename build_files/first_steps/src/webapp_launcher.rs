@@ -25,9 +25,6 @@ pub const CATEGORY: &str = "X-Sterenn-WebApp";
 /// The launcher's key that keeps the web app's address
 pub const URL_KEY: &str = "X-Sterenn-WebApp-Url";
 
-/// The same key, in launchers made before the project was renamed
-pub const URL_KEY_BEFORE_RENAME: &str = "X-CosmicBlue-WebApp-Url";
-
 pub const FIREFOX: &str = "org.mozilla.firefox";
 
 /// A web app found on this account
@@ -197,7 +194,7 @@ pub fn installed() -> Vec<WebApp> {
             Some(WebApp {
                 id: id.to_owned(),
                 name: value("Name")?,
-                url: value(URL_KEY).or_else(|| value(URL_KEY_BEFORE_RENAME))?,
+                url: value(URL_KEY)?,
             })
         })
         .collect();

@@ -350,13 +350,10 @@ grep -q 'libtss2-esys' /tmp/initramfs.txt
 
 # Sterenn OS signing key and policy, and the signed image reference
 test -s /etc/pki/containers/sterenn.pub
-test ! -e /etc/pki/containers/cosmic-blue.pub
 jq -e '.transports.docker."ghcr.io/sterenn-os"[0].keyPath == "/etc/pki/containers/sterenn.pub"' \
     /etc/containers/policy.json >/dev/null
-jq -e '.transports.docker | has("ghcr.io/cosmic-blue-os") | not' /etc/containers/policy.json >/dev/null
 grep -q 'ghcr.io/sterenn-os:' /etc/containers/registries.d/sterenn.yaml
 grep -q 'use-sigstore-attachments: true' /etc/containers/registries.d/sterenn.yaml
-if grep -q cosmic-blue /etc/containers/registries.d/sterenn.yaml; then exit 1; fi
 jq -e '."image-ref" | startswith("ostree-image-signed:")' /usr/share/ublue-os/image-info.json >/dev/null
 
 # ujust and its recipes
@@ -816,7 +813,6 @@ done
 # module that does not load refuses every login)
 python3 -c "import ctypes; ctypes.CDLL('libpam.so.0', mode=ctypes.RTLD_GLOBAL); ctypes.CDLL('/usr/lib64/security/pam_sterenn_parental.so').pam_sm_acct_mgmt" \
     || { echo "pam_sterenn_parental.so does not load"; exit 1; }
-test ! -e /usr/lib64/security/pam_cosmic_blue_parental.so
 /usr/libexec/sterenn-parental-daemon refusal | grep -q .
 PAM_USER=root /usr/libexec/sterenn-parental-daemon login-check \
     || { echo "The parental controls login check refuses root"; exit 1; }

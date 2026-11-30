@@ -74,8 +74,6 @@ pub const TEXTS: &[&str] = &[
 /// newer Sterenn OS and is refused (its meaning may have changed).
 pub const FORMAT: u64 = 1;
 const MADE_BY: &str = "Sterenn OS settings";
-/// What files saved before the project was renamed say
-const MADE_BY_BEFORE_RENAME: &str = "cosmic-blue settings";
 /// Bigger files and values are not settings files (the largest COSMIC
 /// setting, a computed theme, is about 10 KB)
 const MAX_FILE: u64 = 2 * 1024 * 1024;
@@ -392,10 +390,7 @@ pub fn read(path: &Path, installed_apps: &BTreeSet<String>) -> Result<Restore, &
 pub fn parse(text: &str, installed_apps: &BTreeSet<String>) -> Result<Restore, &'static str> {
     let not_ours = "This file is not a Sterenn OS settings file.";
     let file: Value = serde_json::from_str(text).map_err(|_| not_ours)?;
-    if !matches!(
-        file["made_by"].as_str(),
-        Some(MADE_BY | MADE_BY_BEFORE_RENAME)
-    ) {
+    if file["made_by"].as_str() != Some(MADE_BY) {
         return Err(not_ours);
     }
     match file["format"].as_u64() {

@@ -49,12 +49,12 @@ mod exec_events;
 mod parental_watch;
 mod parental_web_filter;
 // (sterenn_core, core.rs: no libcosmic in this program, which runs as root)
+use parental_watch::watch_apps;
+use parental_web_filter::Filtered;
 use sterenn_core::i18n::{self, tr};
 use sterenn_core::parental_apps;
 use sterenn_core::parental_rules::{self, Block, Now, Rules, Usage};
 use sterenn_core::parental_sites::{self, TABLE};
-use parental_watch::watch_apps;
-use parental_web_filter::Filtered;
 
 const TICK: Duration = Duration::from_secs(15);
 fn main() {

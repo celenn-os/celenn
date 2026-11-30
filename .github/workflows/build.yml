@@ -82,7 +82,7 @@ env:
 # The daily build has a group of its own: GitHub keeps only one pending run
 # per group, so a daily run (often hours late) would otherwise replace the
 # pending build of a just merged change, then skip itself as main was built
-# recently, and that change would not be published (2026-11-17, #117). It
+# recently, and that change would not be published. It
 # skips itself while a testing build started by hand runs or waits
 # (recent_build), and the version tag push refuses a version another build
 # already took. Builds started by hand have a group of their own for the
@@ -653,7 +653,7 @@ jobs:
               "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}"
             # Same manifest as the signed one, or the tag would be unsigned.
             # Right after the copy, ghcr.io can still answer with the tag's
-            # previous manifest for a little while (#222: dev was read back
+            # previous manifest for a little while (dev was once read back
             # as the image before): read it again before giving up.
             for wait in 5 10 20 40 0; do
               pushed="$(${ROOT_ENV} skopeo inspect --raw "docker://${IMAGE_REGISTRY}/${IMAGE_NAME}:${tag}" | sha256sum | cut -d' ' -f1)"

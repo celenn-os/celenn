@@ -199,9 +199,12 @@ def main():
             f.write("\n".join(block) + "\n")
 
     out = [f"# {args.title}", "", badges, ""]
-    since = f" since `{args.previous_release}`" if args.previous_release else ""
-    out += [f"The weekly stable update of Sterenn OS{since}. Installed systems "
-            "download it on their own: it is used after the next reboot.", ""]
+    if old or args.previous_release:
+        since = f" since `{args.previous_release}`" if args.previous_release else ""
+        out += [f"The weekly stable update of Sterenn OS{since}. Installed systems "
+                "download it on their own: it is used after the next reboot.", ""]
+    else:
+        out += ["The first stable release of Sterenn OS.", ""]
 
     commits = []
     if args.commits:
@@ -241,16 +244,16 @@ def main():
             out.append("No package changed.")
         out += ["", "</details>", ""]
     else:
-        out += [f"First stable release with release notes: {len(new)} packages, "
-                "no previous version to compare with.", ""]
+        out += [f"{len(new)} packages, no previous version to compare with.", ""]
 
     if maintenance:
         out += ["<details>", f"<summary><b>Build and tests</b> ({len(maintenance)})</summary>", ""]
         out += [commit_line(*c) for c in maintenance]
         out += ["", "</details>", ""]
 
-    out += ["## ⬆️ Get it", "",
-            "- **Already installed:** nothing to do, or `ujust update` to get it now."]
+    out += ["## ⬆️ Get it", ""]
+    if old or args.previous_release:
+        out.append("- **Already installed:** nothing to do, or `ujust update` to get it now.")
     if args.site:
         out.append(f"- **New install:** download the live ISO from the [website]({args.site}).")
     if args.image:

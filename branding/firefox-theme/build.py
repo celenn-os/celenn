@@ -47,7 +47,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "logo"))
 import mark  # noqa: E402  (the logo mark, ../logo/mark.py)
 
 ID = "theme@sterenn-os.github.io"
-VERSION = "1.1"
+VERSION = "1.0"
 
 DARK_ACCENT = "#4f8dff"
 LIGHT_ACCENT = "#1d47c4"

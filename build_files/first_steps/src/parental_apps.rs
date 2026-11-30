@@ -264,8 +264,6 @@ fn launchers_in(dirs: &[PathBuf], lang: &str, every: bool) -> Vec<App> {
 
 /// The line that marks the launchers hiding an application from a child
 const MARK: &str = "X-Sterenn-Parental=true";
-/// The same line, written before the project was renamed
-const MARK_BEFORE_RENAME: &str = "X-CosmicBlue-Parental=true";
 
 /// Hides from a child's launcher the applications not allowed (None: all
 /// shown), with launchers of the same id in its own applications
@@ -317,10 +315,7 @@ pub fn hide(dir: &Path, apps: &[App], allowed: Option<&BTreeSet<String>>) {
 }
 
 fn is_ours(path: &Path) -> bool {
-    std::fs::read_to_string(path).is_ok_and(|text| {
-        text.lines()
-            .any(|line| matches!(line.trim(), MARK | MARK_BEFORE_RENAME))
-    })
+    std::fs::read_to_string(path).is_ok_and(|text| text.lines().any(|line| line.trim() == MARK))
 }
 
 #[cfg(test)]
