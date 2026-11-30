@@ -812,6 +812,18 @@ test ! -e /etc/celenn/parental-controls
 # own, no time zone change) and D-Bus (no lookups around the filter)
 grep -qx 'g celenn-children -' /usr/lib/sysusers.d/celenn-parental.conf
 grep -q 'isInGroup("celenn-children")' /usr/share/polkit-1/rules.d/10-celenn-parental.rules
+# ... and a parent's password typed in a child's session asked again for each
+# change (55-parental-polkit.sh): the actions remembered a few minutes, not
+# the one "Switch user" and "Check now" need
+rules=/usr/share/polkit-1/rules.d/11-celenn-parental-ask-again.rules
+grep -q 'isInGroup("celenn-children")' "${rules}"
+for action in io.github.celenn_os.parental.manage io.github.celenn_os.tools.manage \
+        org.freedesktop.Flatpak.app-install org.freedesktop.accounts.user-administration; do
+    grep -qF "\"${action}\"" "${rules}" || { echo "${action} missing from ${rules}"; exit 1; }
+done
+if grep -qF '"org.freedesktop.systemd1.manage-units"' "${rules}"; then
+    echo "${rules} would ask a child for a password to switch user"; exit 1
+fi
 python3 -c "import xml.dom.minidom, sys; xml.dom.minidom.parse(sys.argv[1])" \
     /usr/share/dbus-1/system.d/celenn-parental.conf
 

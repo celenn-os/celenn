@@ -25,6 +25,7 @@ for step in \
     35-nvidia.sh \
     40-image-info.sh \
     50-services.sh \
+    55-parental-polkit.sh \
     60-initramfs.sh \
     85-defaults-manifest.sh \
     90-cleanup.sh \
