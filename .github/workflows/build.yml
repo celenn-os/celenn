@@ -295,10 +295,10 @@ jobs:
       # updates signed with the key matching cosign.pub
       # (/etc/containers/policy.json), so an unsigned image is an error.
       - name: Install Cosign
-        uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
         with:
           # be careful when upgrading major versions
-          cosign-release: 'v3.1.4'
+          cosign-release: 'v3.1.6'
 
       # base-main, brew and projectbluefin/common must carry their publishers'
       # signatures; the build then uses the verified base-main digest
@@ -487,7 +487,7 @@ jobs:
       # attached to the published image after it is signed.
       - name: Install Syft
         if: needs.version.outputs.full == 'true'
-        uses: anchore/sbom-action/download-syft@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
+        uses: anchore/sbom-action/download-syft@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
         id: syft
 
       - name: Start the SBOM
