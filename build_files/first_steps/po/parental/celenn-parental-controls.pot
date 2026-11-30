@@ -299,6 +299,114 @@ msgstr ""
 msgid "Block it"
 msgstr ""
 
+msgid "Only allowed sites"
+msgstr ""
+
+msgid "For the youngest: {} only opens the sites of your list. Online games, video calls and VPNs do not work."
+msgstr ""
+
+msgid "Modify…"
+msgstr ""
+
+msgid "Chosen sites"
+msgstr ""
+
+msgid "Blocked sites"
+msgstr ""
+
+msgid "Allowed sites"
+msgstr ""
+
+msgid "Social networks"
+msgstr ""
+
+msgid "Social networks and one other site"
+msgstr ""
+
+msgid "Social networks and {} other sites"
+msgstr ""
+
+msgid "None"
+msgstr ""
+
+msgid "One site"
+msgstr ""
+
+msgid "{} sites"
+msgstr ""
+
+msgid "None: {} cannot open any site"
+msgstr ""
+
+msgid "The only site {} can open"
+msgstr ""
+
+msgid "The only sites {name} can open: {count}"
+msgstr ""
+
+msgid "One site, even if the filter blocks it"
+msgstr ""
+
+msgid "{} sites, even if the filter blocks them"
+msgstr ""
+
+msgid "Sites blocked for {}"
+msgstr ""
+
+msgid "Sites allowed for {}"
+msgstr ""
+
+msgid "Add a site, for example games.com"
+msgstr ""
+
+msgid "Add a site, for example vikidia.org"
+msgstr ""
+
+msgid "Add"
+msgstr ""
+
+msgid "This is not the address of a website."
+msgstr ""
+
+msgid "Ready to use"
+msgstr ""
+
+msgid "TikTok, Instagram, Snapchat, Facebook, X, Discord, Reddit and others, websites and applications"
+msgstr ""
+
+msgid "Your sites"
+msgstr ""
+
+msgid "No site yet."
+msgstr ""
+
+msgid "Remove from the list"
+msgstr ""
+
+msgid "Remove {}"
+msgstr ""
+
+msgid "Recently blocked"
+msgstr ""
+
+msgid "Allow"
+msgstr ""
+
+msgid "A site is blocked with all its addresses: youtube.com also blocks m.youtube.com."
+msgstr ""
+
+msgid "These sites open even if the filter blocks them."
+msgstr ""
+
+msgid "Only these sites open, with the fonts and libraries many sites load from elsewhere."
+msgstr ""
+
+msgid "today, {}"
+msgstr ""
+
+msgid "yesterday, {}"
+msgstr ""
+
 msgid "Allow all"
 msgstr ""
 

@@ -299,6 +299,114 @@ msgstr "{} peut y lancer des commandes que les règles ne contrôlent pas."
 msgid "Block it"
 msgstr "Le bloquer"
 
+msgid "Only allowed sites"
+msgstr "Seulement les sites autorisés"
+
+msgid "For the youngest: {} only opens the sites of your list. Online games, video calls and VPNs do not work."
+msgstr "Pour les plus jeunes : {} n’ouvre que les sites de votre liste. Les jeux en ligne, les appels vidéo et les VPN ne marchent pas."
+
+msgid "Modify…"
+msgstr "Modifier…"
+
+msgid "Chosen sites"
+msgstr "Sites choisis"
+
+msgid "Blocked sites"
+msgstr "Sites bloqués"
+
+msgid "Allowed sites"
+msgstr "Sites autorisés"
+
+msgid "Social networks"
+msgstr "Réseaux sociaux"
+
+msgid "Social networks and one other site"
+msgstr "Réseaux sociaux et un autre site"
+
+msgid "Social networks and {} other sites"
+msgstr "Réseaux sociaux et {} autres sites"
+
+msgid "None"
+msgstr "Aucun"
+
+msgid "One site"
+msgstr "Un site"
+
+msgid "{} sites"
+msgstr "{} sites"
+
+msgid "None: {} cannot open any site"
+msgstr "Aucun : {} ne peut ouvrir aucun site"
+
+msgid "The only site {} can open"
+msgstr "Le seul site que {} peut ouvrir"
+
+msgid "The only sites {name} can open: {count}"
+msgstr "Les seuls sites que {name} peut ouvrir : {count}"
+
+msgid "One site, even if the filter blocks it"
+msgstr "Un site, même si le filtre le bloque"
+
+msgid "{} sites, even if the filter blocks them"
+msgstr "{} sites, même si le filtre les bloque"
+
+msgid "Sites blocked for {}"
+msgstr "Sites bloqués pour {}"
+
+msgid "Sites allowed for {}"
+msgstr "Sites autorisés pour {}"
+
+msgid "Add a site, for example games.com"
+msgstr "Ajouter un site, par exemple jeux.fr"
+
+msgid "Add a site, for example vikidia.org"
+msgstr "Ajouter un site, par exemple vikidia.org"
+
+msgid "Add"
+msgstr "Ajouter"
+
+msgid "This is not the address of a website."
+msgstr "Ce n’est pas l’adresse d’un site."
+
+msgid "Ready to use"
+msgstr "Prêt à l’emploi"
+
+msgid "TikTok, Instagram, Snapchat, Facebook, X, Discord, Reddit and others, websites and applications"
+msgstr "TikTok, Instagram, Snapchat, Facebook, X, Discord, Reddit et d’autres, sites et applications"
+
+msgid "Your sites"
+msgstr "Vos sites"
+
+msgid "No site yet."
+msgstr "Aucun site pour l’instant."
+
+msgid "Remove from the list"
+msgstr "Retirer de la liste"
+
+msgid "Remove {}"
+msgstr "Retirer {}"
+
+msgid "Recently blocked"
+msgstr "Bloqués récemment"
+
+msgid "Allow"
+msgstr "Autoriser"
+
+msgid "A site is blocked with all its addresses: youtube.com also blocks m.youtube.com."
+msgstr "Un site est bloqué avec toutes ses adresses : youtube.com bloque aussi m.youtube.com."
+
+msgid "These sites open even if the filter blocks them."
+msgstr "Ces sites s’ouvrent même si le filtre les bloque."
+
+msgid "Only these sites open, with the fonts and libraries many sites load from elsewhere."
+msgstr "Seuls ces sites s’ouvrent, avec les polices et bibliothèques que beaucoup de sites chargent ailleurs."
+
+msgid "today, {}"
+msgstr "aujourd’hui, {}"
+
+msgid "yesterday, {}"
+msgstr "hier, {}"
+
 msgid "Allow all"
 msgstr "Tout autoriser"
 

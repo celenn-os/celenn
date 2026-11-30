@@ -1553,6 +1553,61 @@ fake_lock_checks() {
     unlocked
 }
 
+# Sites a parent blocks or allows, with the child's own filter (each change
+# starts it again, within a tick of the service): a blocked site and the
+# social networks get "no such name"; with "Only allowed sites", every other
+# name too, every address but those of the allowed sites is refused, and the
+# sites refused are kept for the parents. The names answered "no such name"
+# are the filter's own answers: no internet needed. Uses parental_checks's
+# rules, problem and probes.
+sites_checks() {
+    local env="/run/celenn/parental-dns/${child_uid}.env" answer
+    set_sites() { # <"sites" JSON> <text the filter's options then hold>
+        vm "printf '%s\n' '${rules%\}},\"sites\":$1}' | /usr/libexec/celenn-parental-helper set ${PARENTAL_CHILD}" \
+            || { problem "celenn-parental-helper set failed for the sites ($1)"; return 1; }
+        wait_for 40 "grep -qF -- '$2' ${env} && systemctl is-active celenn-family-dns@${child_uid}.service" \
+            || { problem "the child's filter did not start again with its sites ($1)"; vm "cat ${env}" || true; return 1; }
+        sleep 2
+    }
+    resolves() { # <name> <expected: resolved or noname> <what>
+        answer="$(vm "runuser -u ${PARENTAL_CHILD} -- python3 ${PROBES}/resolve.py $1" 2>&1)" || true
+        echo "$3 ($1) for the child: ${answer}"
+        [[ "${answer}" == "$2" ]]
+    }
+    if set_sites '{"blocked":["example.org"],"social":true}' '/example.org/'; then
+        resolves example.org noname "A blocked site" || problem "a blocked site is not blocked"
+        resolves www.tiktok.com noname "A social network" || problem "the social networks are not blocked"
+    fi
+    if set_sites '{"allowed":["example.com"],"only_allowed":true}' '--address=/#/'; then
+        resolves example.net noname "A site not allowed" || problem "a site not allowed answers with Only allowed sites"
+        answer="$(vm "runuser -u ${PARENTAL_CHILD} -- python3 ${PROBES}/connect.py 192.0.2.1 443" 2>&1)" || true
+        echo "An address of no allowed site, for the child: ${answer}"
+        [[ "${answer}" == refused ]] || problem "an address of no allowed site is not refused (${answer})"
+        if resolves example.com resolved "An allowed site"; then
+            vm "nft list set inet celenn_parental allowed4_${child_uid}" | grep -q elements \
+                || problem "the filter did not give the allowed site's addresses to nftables (dnsmasq nftset)"
+            answer="$(vm "runuser -u ${PARENTAL_CHILD} -- python3 ${PROBES}/connect.py example.com 443" 2>&1)" || true
+            echo "An allowed site, port 443, for the child: ${answer}"
+            [[ "${answer}" == open ]] || problem "an allowed site cannot be reached with Only allowed sites (${answer})"
+        else
+            echo "::warning::Parental controls: the allowed site does not resolve (no internet?)"
+        fi
+        if wait_for 40 "grep -q example.net /var/lib/celenn/parental-controls/${PARENTAL_CHILD}.refused"; then
+            answer="$(vm "stat -c '%a %G' /var/lib/celenn/parental-controls/${PARENTAL_CHILD}.refused")" || answer=""
+            [[ "${answer}" == "640 wheel" ]] || problem "the sites refused to the child are readable by others (${answer})"
+        else
+            problem "the sites refused with Only allowed sites are not kept for the parents"
+            vm "ls -l /run/celenn/parental-dns; tail -n 5 /run/celenn/parental-dns/${child_uid}.log" || true
+        fi
+    fi
+    vm "journalctl -b --no-pager -g 'avc: +denied.*dnsmasq'" | tail -n 5 | sed 's/^/::warning::Parental controls: SELinux: /' || true
+    # The rules of the other checks again
+    vm "printf '%s\n' '${rules}' | /usr/libexec/celenn-parental-helper set ${PARENTAL_CHILD}" \
+        || problem "celenn-parental-helper set failed"
+    wait_for 40 "! grep -q 'address=/#/' ${env}" \
+        || problem "the child's filter kept Only allowed sites"
+}
+
 parental_checks() {
     local parental_failed=0 rules state day json
     problem() { echo "::error::Parental controls: $*"; parental_failed=1; }
@@ -1580,11 +1635,13 @@ parental_checks() {
     json+=']}'
     vm "echo '${json}' > /var/lib/celenn/parental-controls/${PARENTAL_CHILD}.json"
 
-    # Web filter: the child's DNS queries go to the family filter
+    # Web filter: the child's DNS queries go to its own filter
+    local child_uid
+    child_uid="$(vm "id -u ${PARENTAL_CHILD}")" || child_uid=""
     wait_for 30 'nft list table inet celenn_parental' \
         || problem "no nftables rules for the web filter"
-    wait_for 30 'systemctl is-active celenn-family-dns.service' \
-        || problem "celenn-family-dns.service did not start"
+    wait_for 30 "systemctl is-active celenn-family-dns@${child_uid}.service" \
+        || problem "celenn-family-dns@${child_uid}.service did not start"
     # The probes below are Python scripts of the system (root's, outside the
     # child's folders): the child may run those, not its own (Applications
     # validated by a parent, below)
@@ -1699,6 +1756,7 @@ PROBE
     if vm "journalctl -b --no-pager -u polkit -g 'celenn-parental'" | grep -qi error; then
         problem "polkit could not load 10-celenn-parental.rules"
     fi
+    sites_checks
 
     # Unlock the test user's session (locked by the tour)
     vm 'loginctl unlock-sessions' || true

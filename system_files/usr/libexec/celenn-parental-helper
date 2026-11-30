@@ -49,6 +49,10 @@ read_rules() {
     jq -ce '
         def minutes($top): if type == "number" then ([floor, 0] | max) as $v | [$v, $top] | min else error("not a number") end;
         def flag: if type == "boolean" then . else error("not true or false") end;
+        def sites: if type == "array" then
+            map(select(type == "string" and length <= 253
+                and test("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")))
+            | unique | .[:500] else error("not a list") end;
         {
           limit: {enabled: (.limit.enabled | flag), weekdays: (.limit.weekdays | minutes(1440)), weekend: (.limit.weekend | minutes(1440))},
           bedtime: {enabled: (.bedtime.enabled | flag), start: (.bedtime.start | minutes(1439)), end: (.bedtime.end | minutes(1439))},
@@ -57,6 +61,12 @@ read_rules() {
             enabled: ((.apps.enabled // false) | flag),
             allowed: ((.apps.allowed // []) | if type == "array" then . else error("not a list") end
                 | map(select(type == "string" and test("^[A-Za-z0-9._+-]{1,255}$"))) | unique)
+          },
+          sites: {
+            blocked: ((.sites.blocked // []) | sites),
+            allowed: ((.sites.allowed // []) | sites),
+            social: ((.sites.social // false) | flag),
+            only_allowed: ((.sites.only_allowed // false) | flag)
           }
         }' <<<"$1" || { echo "Rules not understood: $1" >&2; return 1; }
 }

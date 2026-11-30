@@ -55,6 +55,7 @@ mod parental_agent;
 mod parental_apps;
 mod parental_focus;
 mod parental_rules;
+mod parental_sites;
 mod parental_view;
 mod process;
 mod style;
@@ -345,6 +346,45 @@ const TEXTS: &[&str] = &[
     "A terminal is allowed",
     "{} can run commands in it that the rules do not check.",
     "Block it",
+    // Internet tab: the lists of sites
+    "Only allowed sites",
+    "For the youngest: {} only opens the sites of your list. Online games, video calls and VPNs do not work.",
+    "Modify…",
+    "Chosen sites",
+    "Blocked sites",
+    "Allowed sites",
+    "Social networks",
+    "Social networks and one other site",
+    "Social networks and {} other sites",
+    "None",
+    "One site",
+    "{} sites",
+    "None: {} cannot open any site",
+    "The only site {} can open",
+    "The only sites {name} can open: {count}",
+    "One site, even if the filter blocks it",
+    "{} sites, even if the filter blocks them",
+    // A child's list of sites
+    "Sites blocked for {}",
+    "Sites allowed for {}",
+    "Add a site, for example games.com",
+    "Add a site, for example vikidia.org",
+    "Add",
+    "This is not the address of a website.",
+    "Ready to use",
+    "TikTok, Instagram, Snapchat, Facebook, X, Discord, Reddit and others, websites and applications",
+    "Your sites",
+    "No site yet.",
+    "Remove from the list",
+    "Remove {}",
+    "Recently blocked",
+    "Allow",
+    "A site is blocked with all its addresses: youtube.com also blocks m.youtube.com.",
+    "These sites open even if the filter blocks them.",
+    "Only these sites open, with the fonts and libraries many sites load from elsewhere.",
+    // When a site was refused: today, 16:42
+    "today, {}",
+    "yesterday, {}",
     // The - and + buttons of times (their tooltip and name for screen readers)
     "Less time",
     "More time",
@@ -398,6 +438,32 @@ fn pretty_id(id: &str) -> String {
     })
 }
 
+/// The sites refused lately to a child, the latest first, and when:
+/// "today, 16:42", "yesterday, 20:05"
+fn refused_sites(user: &str) -> Vec<(String, String)> {
+    let Some(now) = Now::read() else {
+        return Vec::new();
+    };
+    // Local midnight, as the service counts days
+    let today = now.unix - i64::from(now.minute) * 60;
+    parental_sites::load_attempts(user)
+        .into_iter()
+        .filter_map(|attempt| {
+            let unix = i64::try_from(attempt.unix).ok()?;
+            let (day, since) = if unix >= today {
+                (tr("today, {}"), unix - today)
+            } else {
+                (tr("yesterday, {}"), unix - (today - 24 * 3600))
+            };
+            let minute = u32::try_from(since / 60).ok()?.min(24 * 60 - 1);
+            Some((
+                attempt.site,
+                day.replace("{}", &parental_rules::clock(minute)),
+            ))
+        })
+        .collect()
+}
+
 /// "1 h 20 min", "2 h", "25 min"
 fn duration(seconds: u64) -> String {
     let minutes = seconds / 60;
@@ -431,7 +497,16 @@ enum Page {
     Child(String),
     /// The applications a child may use
     Apps(String),
+    /// The sites blocked or allowed for a child
+    Sites(String, SiteList),
     Add,
+}
+
+/// A child's lists of sites
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum SiteList {
+    Blocked,
+    Allowed,
 }
 
 /// The tabs of a child's page
@@ -498,6 +573,17 @@ enum Message {
     AllowAll(bool),
     /// A toast's Undo: the allowed applications as they were
     Undo(widget::ToastId, BTreeSet<String>),
+    /// "Modify…": a child's list of sites
+    OpenSites(String, SiteList),
+    /// Typing a site, then adding it to the list shown
+    SiteInput(String),
+    AddSite,
+    /// A site removed from the list shown
+    RemoveSite(String),
+    /// "Social networks" ticked or unticked
+    BlockSocial(bool),
+    /// "Allow" next to a site refused lately
+    AllowRefused(String),
 }
 
 struct App {
@@ -536,6 +622,13 @@ struct App {
     /// Every launcher, also those not in the applications list
     launchers: Vec<parental_apps::App>,
     search: String,
+    /// A site being typed in a list of sites, and whether it was not a
+    /// site's name when added
+    site: String,
+    site_invalid: bool,
+    /// The sites refused lately to the child shown ("Only allowed sites"),
+    /// and when ("today, 16:42")
+    refused: Vec<(String, String)>,
     /// What did not work, until closed or done again
     card: Option<Card<Retry>>,
     toasts: Toasts<Message>,
@@ -626,7 +719,7 @@ impl App {
     /// The child account shown
     fn shown_user(&self) -> Option<&str> {
         match &self.page {
-            Page::Child(user) | Page::Apps(user) => Some(user),
+            Page::Child(user) | Page::Apps(user) | Page::Sites(user, _) => Some(user),
             _ => None,
         }
     }
@@ -729,6 +822,9 @@ impl Application for App {
             apps: None,
             launchers: Vec::new(),
             search: String::new(),
+            site: String::new(),
+            site_invalid: false,
+            refused: Vec::new(),
             card: None,
             toasts: Toasts::new(Message::CloseToast),
         };
@@ -764,8 +860,8 @@ impl Application for App {
             }
             Message::Back => {
                 self.editing = None;
-                // From the applications, back to the child's page
-                if let Page::Apps(user) = &self.page {
+                // From the applications or the sites, back to the child's page
+                if let Page::Apps(user) | Page::Sites(user, _) = &self.page {
                     self.page = Page::Child(user.clone());
                     return Task::none();
                 }
@@ -989,6 +1085,63 @@ impl Application for App {
                 }
             }
             Message::Search(search) => self.search = search,
+            Message::OpenSites(user, list) => {
+                self.site.clear();
+                self.site_invalid = false;
+                self.refused = refused_sites(&user);
+                self.page = Page::Sites(user, list);
+            }
+            Message::SiteInput(site) => {
+                self.site = site;
+                self.site_invalid = false;
+            }
+            Message::AddSite => {
+                let (Page::Sites(_, list), Some(mut rules)) = (&self.page, self.shown_rules())
+                else {
+                    return Task::none();
+                };
+                let Some(site) = parental_sites::site(&self.site) else {
+                    self.site_invalid = !self.site.trim().is_empty();
+                    return Task::none();
+                };
+                let sites = match list {
+                    SiteList::Blocked => &mut rules.blocked_sites,
+                    SiteList::Allowed => &mut rules.allowed_sites,
+                };
+                self.site.clear();
+                if sites.len() >= parental_sites::MAX_SITES || !sites.insert(site) {
+                    return Task::none();
+                }
+                return self.update(Message::Rules(rules));
+            }
+            Message::RemoveSite(site) => {
+                let (Page::Sites(_, list), Some(mut rules)) = (&self.page, self.shown_rules())
+                else {
+                    return Task::none();
+                };
+                match list {
+                    SiteList::Blocked => rules.blocked_sites.remove(&site),
+                    SiteList::Allowed => rules.allowed_sites.remove(&site),
+                };
+                return self.update(Message::Rules(rules));
+            }
+            Message::BlockSocial(on) => {
+                let Some(mut rules) = self.shown_rules() else {
+                    return Task::none();
+                };
+                rules.block_social = on;
+                return self.update(Message::Rules(rules));
+            }
+            Message::AllowRefused(site) => {
+                let Some(mut rules) = self.shown_rules() else {
+                    return Task::none();
+                };
+                self.refused.retain(|(refused, _)| *refused != site);
+                if rules.allowed_sites.len() < parental_sites::MAX_SITES {
+                    rules.allowed_sites.insert(site);
+                }
+                return self.update(Message::Rules(rules));
+            }
             Message::AppsEnabled(on) => {
                 let Some(mut rules) = self.shown_rules() else {
                     return Task::none();
@@ -1083,6 +1236,7 @@ impl Application for App {
             (Mode::Parent(_), Page::Home) => self.home(),
             (Mode::Parent(_), Page::Child(user)) => self.child(user),
             (Mode::Parent(_), Page::Apps(user)) => self.apps_page(user),
+            (Mode::Parent(_), Page::Sites(user, list)) => self.sites_page(user, *list),
             (Mode::Parent(_), Page::Add) => self.add(),
         };
         widget::toaster(&self.toasts, page)

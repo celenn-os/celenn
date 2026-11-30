@@ -4,8 +4,9 @@
 # what its service and its login check need from the system.
 set -euox pipefail
 
-# dnsmasq: the family web filter (celenn-family-dns.service); nftables:
-# sends the child accounts' DNS queries to it; acl (setfacl): closes
+# dnsmasq: the web filter of each child account (celenn-family-dns@.service;
+# its nftset option fills the addresses allowed with "Only allowed sites");
+# nftables: sends the child accounts' DNS queries to it; acl (setfacl): closes
 # systemd-resolved's socket to them; libnotify (notify-send): the warnings
 # before the session closes
 dnf5 -y install acl dnsmasq libnotify nftables
