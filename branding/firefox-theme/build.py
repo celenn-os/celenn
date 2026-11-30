@@ -9,17 +9,18 @@ portal), so it switches with COSMIC. Websites follow the theme too (Firefox's
 "Website appearance: Automatic").
 
 Dark: the night blue of the wallpaper with a few faint stars over the whole
-header, and a thin orbit with its planet on the right, as in the logo. The
-toolbars are slightly see-through, as COSMIC's frosted glass, so the stars
-and the orbit show behind them; the selected tab, the address bar and the
-menus stay opaque. Light: COSMIC's light colors with the orbit alone, in the
-light theme's accent. The accents are those of the COSMIC themes that
+header, and two thin orbits on the right with the logo mark riding on one of
+them, as the default wallpaper's orbits around the mark. The toolbars are
+slightly see-through, as COSMIC's frosted glass, so the stars and the orbits
+show behind them; the selected tab, the address bar and the menus stay
+opaque. Light: COSMIC's light colors with the orbits alone, in the light
+theme's accent, and the mark in its colors for light backgrounds. The accents are those of the COSMIC themes that
 build_files/theme writes: #4f8dff (dark) and #1d47c4 (light), with COSMIC's
 own text color on them for highlights (selected text, the selected address
 bar suggestion, the sidebar's selected row).
 
 Firefox draws the pictures behind the header, from its top: the stars repeat
-across the window's width, the orbit stays at the right end, past the
+across the window's width, the orbits stay at the right end, past the
 address bar.
 
 Firefox installs only add-ons signed by Mozilla, themes included. The image
@@ -42,8 +43,11 @@ import random
 import sys
 import zipfile
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "logo"))
+import mark  # noqa: E402  (the logo mark, ../logo/mark.py)
+
 ID = "theme@celenn-os.github.io"
-VERSION = "1.0"
+VERSION = "1.1"
 
 DARK_ACCENT = "#4f8dff"
 LIGHT_ACCENT = "#1d47c4"
@@ -98,7 +102,7 @@ LIGHT = {
     "tab_text": "#0d1118",
     "tab_line": LIGHT_ACCENT,
     "tab_loading": LIGHT_ACCENT,
-    # About #e6e9ee over the frame, with the orbit showing through
+    # About #e6e9ee over the frame, with the orbits showing through
     "toolbar": "rgba(255, 255, 255, 0.45)",
     "toolbar_text": "#1b212b",
     "bookmark_text": "#1b212b",
@@ -158,9 +162,16 @@ def stars():
     return svg(width, HEADER, "".join(dots))
 
 
-def orbit(color, inner, outer):
-    """Two thin, tilted orbits and a planet on the inner one, as in the
-    logo; inner and outer are the lines' opacities."""
+# The logo mark riding on the inner orbit: its radius in pixels, and its gaps
+# (logo units), a little wider than the full-size mark's so they stay open at
+# this size
+MARK_RADIUS = 6.5
+MARK_GAP = 8.0
+
+
+def orbit(color, inner, outer, mark_colors):
+    """Two thin, tilted orbits and the logo mark on the inner one; inner and
+    outer are the lines' opacities."""
     width = 760
     cx, cy, rx, ry, tilt = 420, 44, 330, 40, -7
     rotate = f'transform="rotate({tilt} {cx} {cy})"'
@@ -170,14 +181,14 @@ def orbit(color, inner, outer):
         f'<ellipse cx="{cx}" cy="{cy}" rx="{rx}" ry="{ry}" {rotate} fill="none" '
         f'stroke="{color}" stroke-opacity="{inner}" stroke-width="1.4"/>\n'
     )
-    # The planet, on the far side of the inner orbit: in the tab strip, left
-    # of the window buttons
+    # The mark, on the far side of the inner orbit: in the tab strip, left of
+    # the window buttons
     t, a = math.radians(-110), math.radians(tilt)
     px, py = rx * math.cos(t), ry * math.sin(t)
     x = cx + px * math.cos(a) - py * math.sin(a)
     y = cy + px * math.sin(a) + py * math.cos(a)
-    planet = (f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.4" fill="{color}" '
-              f'fill-opacity="{min(1.0, inner * 1.6):.2f}"/>\n')
+    planet = (f'<g transform="translate({x:.1f} {y:.1f}) scale({MARK_RADIUS / mark.R:.4f})">'
+              f'{mark.svg(mark_colors, MARK_GAP)}</g>\n')
     return svg(width, HEADER, lines + planet)
 
 
@@ -211,8 +222,8 @@ def files():
     return {
         # Without a final newline: the signed file has none
         "manifest.json": json.dumps(manifest, indent=2).encode(),
-        "orbit-dark.svg": orbit(DARK_ACCENT, 0.6, 0.28),
-        "orbit-light.svg": orbit(LIGHT_ACCENT, 0.5, 0.22),
+        "orbit-dark.svg": orbit(DARK_ACCENT, 0.6, 0.28, mark.COLORS),
+        "orbit-light.svg": orbit(LIGHT_ACCENT, 0.5, 0.22, mark.COLORS_LIGHT),
         "stars.svg": stars(),
     }
 

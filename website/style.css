@@ -241,7 +241,7 @@ kbd {
 }
 
 @media (max-width: 380px) {
-  .brand span { display: none; }
+  .brand .name { display: none; }
 }
 
 /* Buttons: compact, flat, slightly rounded */
