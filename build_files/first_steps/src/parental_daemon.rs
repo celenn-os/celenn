@@ -17,10 +17,11 @@
 //           a family filter (celenn-family-dns.service): nftables rules
 //           for their user ids, and no access to systemd-resolved's own
 //           socket, so that the name lookups go through DNS.
-//       and, every 2 s (another thread), for the accounts whose
-//       applications are validated by a parent (parental_apps.rs): stops the
-//       applications not allowed and the downloaded programs, and tells the
-//       child why.
+//       and, for the accounts whose applications are validated by a parent
+//       (parental_apps.rs; another thread): stops the applications not
+//       allowed, the downloaded programs, the scripts that are not the
+//       system's and the programs of containers, as they start (the kernel's
+//       exec events, exec_events.rs) and every 2 s, and tells the child why.
 //   celenn-parental-daemon login-check
 //       the login screen's check (the PAM account module
 //       pam_celenn_parental.so, see pam_parental.rs): refuses a login
@@ -38,6 +39,7 @@ use std::path::Path;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+mod exec_events;
 #[allow(dead_code)] // (the translation check is the app's)
 mod i18n;
 mod parental_apps;
@@ -177,12 +179,11 @@ fn running(stat: &str) -> bool {
 
 /// Whether the lock screen runs in an account's sessions
 fn locker_running(uid: u32) -> bool {
-    parental_apps::processes(uid)
-        .into_iter()
-        .any(|(pid, exe, _)| {
-            exe.is_some_and(|exe| exe == Path::new(LOCKER))
-                && std::fs::read_to_string(format!("/proc/{pid}/stat")).is_ok_and(|s| running(&s))
-        })
+    parental_apps::processes(uid).into_iter().any(|process| {
+        process.exe.as_deref() == Some(Path::new(LOCKER))
+            && std::fs::read_to_string(format!("/proc/{}/stat", process.pid))
+                .is_ok_and(|s| running(&s))
+    })
 }
 
 /// Whether an account's screen time counts now: one of its sessions is on
@@ -646,20 +647,32 @@ fn status() {
     }
 }
 
-/// Applications validated by a parent: every 2 s, stops what the children
-/// with that option may not run (see parental_apps.rs)
+/// Applications validated by a parent: stops what the children with that
+/// option may not run (see parental_apps.rs), as it starts (the kernel's
+/// exec events, exec_events.rs) and every 2 s
 fn watch_apps() {
     const EVERY: Duration = Duration::from_secs(2);
     /// The installed applications are read again after this (new ones)
     const APPS_AGAIN: Duration = Duration::from_secs(60);
     // (the system language was set by run(), before this thread started)
     let lang = std::env::var("LANG").unwrap_or_default();
+    let (events, started) = std::sync::mpsc::channel();
+    std::thread::spawn(move || exec_events::forward(events));
+    let mut started = Some(started);
     let mut apps: Option<(Instant, Vec<parental_apps::App>)> = None;
-    // Last message per child and reason, not to repeat it every 2 s
-    let mut told: std::collections::BTreeMap<(u32, parental_apps::Stop), Instant> =
-        Default::default();
+    let mut watcher = Watcher::default();
     loop {
-        std::thread::sleep(EVERY);
+        // The programs started meanwhile, at once
+        let next = Instant::now() + EVERY;
+        while let Some(events) = &started {
+            match events.recv_timeout(next.saturating_duration_since(Instant::now())) {
+                Ok(pid) => watcher.started(pid),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout) => break,
+                Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => started = None,
+            }
+        }
+        std::thread::sleep(next.saturating_duration_since(Instant::now()));
+
         let children: Vec<(String, u32, Rules)> = parental_rules::children()
             .into_iter()
             .filter_map(|user| {
@@ -668,6 +681,7 @@ fn watch_apps() {
             })
             .collect();
         if children.is_empty() {
+            watcher.children.clear();
             continue;
         }
         if apps
@@ -679,34 +693,98 @@ fn watch_apps() {
         let Some((_, list)) = &apps else {
             continue;
         };
-        for (user, uid, rules) in children {
-            let policy = parental_apps::Policy::new(list, &rules.allowed_apps);
-            for (pid, exe, cgroup) in parental_apps::processes(uid) {
-                let Some(stop) = policy.check(exe.as_deref(), &cgroup) else {
-                    continue;
-                };
-                // At once, without letting it save: it should not run at all
-                let _ = Command::new("kill")
-                    .args(["-KILL", &pid.to_string()])
-                    .status();
-                let key = (uid, stop.clone());
-                if told
-                    .get(&key)
-                    .is_some_and(|at| at.elapsed() < Duration::from_secs(10))
-                {
-                    continue;
-                }
-                println!(
-                    "{user}: stopped {} ({stop:?})",
-                    exe.as_deref()
-                        .map(|e| e.display().to_string())
-                        .unwrap_or_default()
-                );
-                tell_child(&user, uid, &stop);
-                told.insert(key, Instant::now());
+        watcher.children = children
+            .into_iter()
+            .map(|(user, uid, rules)| {
+                (
+                    uid,
+                    (user, parental_apps::Policy::new(list, &rules.allowed_apps)),
+                )
+            })
+            .collect();
+        watcher.scan();
+    }
+}
+
+/// What the children whose applications are validated may run, and what
+/// they were told
+#[derive(Default)]
+struct Watcher {
+    /// By user id: the account's name and what it may run
+    children: std::collections::BTreeMap<u32, (String, parental_apps::Policy)>,
+    /// Last message per child and reason, not to repeat it every 2 s
+    told: std::collections::BTreeMap<(u32, parental_apps::Stop), Instant>,
+}
+
+impl Watcher {
+    /// A process that just started a program
+    fn started(&mut self, pid: u32) {
+        use std::os::unix::fs::MetadataExt;
+        let Some(uid) = std::fs::metadata(format!("/proc/{pid}"))
+            .ok()
+            .map(|m| m.uid())
+            .filter(|uid| self.children.contains_key(uid))
+        else {
+            return;
+        };
+        if let Some(process) = parental_apps::Process::read(pid, uid) {
+            self.check(uid, &process, true);
+        }
+    }
+
+    /// Every process of the children
+    fn scan(&mut self) {
+        let uids: Vec<u32> = self.children.keys().copied().collect();
+        for uid in uids {
+            for process in parental_apps::processes(uid) {
+                self.check(uid, &process, false);
             }
         }
-        told.retain(|_, at| at.elapsed() < Duration::from_secs(60));
+        self.told
+            .retain(|_, at| at.elapsed() < Duration::from_secs(60));
+    }
+
+    fn check(&mut self, uid: u32, process: &parental_apps::Process, at_start: bool) {
+        let Some((user, policy)) = self.children.get(&uid) else {
+            return;
+        };
+        let Some(stop) = policy.check(process, &|file| process.place(file)) else {
+            return;
+        };
+        // At once, without letting it save: it should not run at all
+        stop_process(process.pid);
+        let key = (uid, stop.clone());
+        if self
+            .told
+            .get(&key)
+            .is_some_and(|at| at.elapsed() < Duration::from_secs(10))
+        {
+            return;
+        }
+        println!(
+            "{user}: stopped {} ({stop:?}{})",
+            process
+                .exe
+                .as_deref()
+                .map(|e| e.display().to_string())
+                .unwrap_or_default(),
+            if at_start { ", at its start" } else { "" }
+        );
+        tell_child(user, uid, &stop);
+        self.told.insert(key, Instant::now());
+    }
+}
+
+unsafe extern "C" {
+    fn kill(pid: i32, signal: i32) -> i32;
+}
+
+/// SIGKILL to a process
+fn stop_process(pid: u32) {
+    const SIGKILL: i32 = 9;
+    if let Ok(pid) = i32::try_from(pid) {
+        // SAFETY: kill() takes plain integers
+        unsafe { kill(pid, SIGKILL) };
     }
 }
 
@@ -721,6 +799,10 @@ fn tell_child(user: &str, uid: u32, stop: &parental_apps::Stop) {
             tr("Program blocked").to_owned(),
             tr("«{}» cannot run on this account: downloaded programs are not allowed.")
                 .replacen("{}", name, 1),
+        ),
+        parental_apps::Stop::Code(name) => (
+            tr("Program blocked").to_owned(),
+            tr("«{}» cannot run on this account: scripts are not allowed.").replacen("{}", name, 1),
         ),
     };
     let bus = format!("DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus");

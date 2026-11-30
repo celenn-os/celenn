@@ -248,7 +248,7 @@ msgstr ""
 msgid "Choose…"
 msgstr ""
 
-msgid "Downloaded programs (AppImages, executable files) do not run on this account."
+msgid "Downloaded programs (AppImages, executable files) and scripts do not run on this account."
 msgstr ""
 
 msgid "Applications of {}"
@@ -276,6 +276,9 @@ msgid "Program blocked"
 msgstr ""
 
 msgid "«{}» cannot run on this account: downloaded programs are not allowed."
+msgstr ""
+
+msgid "«{}» cannot run on this account: scripts are not allowed."
 msgstr ""
 
 msgid "Allow all"
