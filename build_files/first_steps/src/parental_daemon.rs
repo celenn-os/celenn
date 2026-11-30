@@ -305,18 +305,18 @@ fn filter_rules(filters: &BTreeMap<u32, bool>) -> String {
         .collect::<Vec<_>>()
         .join(", ");
     let (mut sets, mut nat, mut only) = (String::new(), String::new(), String::new());
-    for (uid, only_allowed) in filters {
-        let address = parental_sites::address(*uid);
+    for (&id, only_allowed) in filters {
+        let address = parental_sites::address(id);
         nat += &format!(
-            "        meta skuid {uid} ip daddr {{ 127.0.0.53, 127.0.0.54 }} meta l4proto {{ tcp, udp }} th dport 53 dnat ip to {address}:53\n"
+            "        meta skuid {id} ip daddr {{ 127.0.0.53, 127.0.0.54 }} meta l4proto {{ tcp, udp }} th dport 53 dnat ip to {address}:53\n"
         );
         if *only_allowed {
-            let (v4, v6) = parental_sites::address_sets(*uid);
+            let (v4, v6) = parental_sites::address_sets(id);
             sets += &format!(
                 "    set {v4} {{\n        type ipv4_addr\n    }}\n    set {v6} {{\n        type ipv6_addr\n    }}\n"
             );
             only += &format!(
-                "        meta skuid {uid} ip daddr != 127.0.0.0/8 ip daddr != @{v4} reject\n        meta skuid {uid} ip6 daddr != ::1 ip6 daddr != @{v6} reject\n"
+                "        meta skuid {id} ip daddr != 127.0.0.0/8 ip daddr != @{v4} reject\n        meta skuid {id} ip6 daddr != ::1 ip6 daddr != @{v6} reject\n"
             );
         }
     }
@@ -525,7 +525,7 @@ impl Applied {
         if run_quiet("systemctl", &["restart", &unit]) {
             self.filters.insert(uid, args);
         } else {
-            eprintln!("{user}: could not start the web filter ({unit})");
+            eprintln!("{user}: could not start the web filter");
             self.filters.remove(&uid);
         }
     }
@@ -1082,7 +1082,7 @@ mod tests {
             .map(str::trim)
             .filter(|line| line.contains("reject") || line.contains("dnat"))
             .collect();
-        assert_eq!(acting.len(), 8, "{rules}");
+        assert_eq!(acting.len(), 8);
         for line in &acting {
             assert!(
                 [
@@ -1104,15 +1104,13 @@ mod tests {
         )));
         assert_eq!(rules.matches('{').count(), rules.matches('}').count());
         // Each child's DNS goes to their own filter, and nowhere else
-        for uid in [1001, 1002] {
-            let to = format!("th dport 53 dnat ip to {}:53", parental_sites::address(uid));
-            assert!(
-                acting
-                    .iter()
-                    .any(|line| line.starts_with(&format!("meta skuid {uid} "))
-                        && line.ends_with(&to)),
-                "{rules}"
-            );
+        for id in [1001, 1002] {
+            let to = format!("th dport 53 dnat ip to {}:53", parental_sites::address(id));
+            let start = format!("meta skuid {id} ");
+            let redirected = acting
+                .iter()
+                .any(|line| line.starts_with(&start) && line.ends_with(&to));
+            assert!(redirected, "child {id}");
         }
         assert!(rules.contains("ip daddr != 127.0.0.0/8"));
         assert!(rules.contains("th dport { 53, 853 } reject"));
