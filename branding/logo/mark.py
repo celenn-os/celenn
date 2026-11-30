@@ -20,10 +20,6 @@ GAPS = (((0.0, 112.0), 122.0), ((0.0, 146.0), 122.0))
 # alike.
 GAP = (5.5, 4.9)
 GAP_SMALL = 9.0    # in one-color marks, which have nothing else to split the bands
-# Radius of the rounded tips, where a gap meets the edge of the disc at a
-# sharp angle (the ends of the top and bottom bands), so they stay clean at
-# small sizes
-TIP = 1.8
 TILT = -12.0       # degrees, the right side up
 # Top (lightest) to bottom
 COLORS = ("#7fe0ff", "#4f8dff", "#1d47c4")
@@ -43,50 +39,6 @@ def _intersections(c1, r1, c2, r2):
     return sorted([p, q])
 
 
-def _angle(first, second):
-    """The band's inner angle, in degrees, where arc `first` meets `second`."""
-    def tangent(c, p, cw):
-        dx, dy = p[0] - c[0], p[1] - c[1]
-        return (-dy, dx) if cw else (dy, -dx)
-    (c1, _, _, p, cw1), (c2, _, _, _, cw2) = first, second
-    t1, t2 = tangent(c1, p, cw1), tangent(c2, p, cw2)
-    turn = math.atan2(t1[0] * t2[1] - t1[1] * t2[0], t1[0] * t2[0] + t1[1] * t2[1])
-    return 180 - abs(math.degrees(turn))
-
-
-def _tip(first, second):
-    """Round the corner where arc `first` ends and arc `second` starts: the
-    two arcs shortened, and the arc of radius TIP tangent to both between
-    them. A band lies inside the circle of an arc drawn clockwise, outside
-    the circle of one drawn counterclockwise."""
-    (c1, r1, s1, corner, cw1), (c2, r2, _, e2, cw2) = first, second
-    d1, d2 = r1 - TIP if cw1 else r1 + TIP, r2 - TIP if cw2 else r2 + TIP
-    centre = min(_intersections(c1, d1, c2, d2),
-                 key=lambda p: math.hypot(p[0] - corner[0], p[1] - corner[1]))
-
-    def touch(c, r, d):
-        return (c[0] + (centre[0] - c[0]) * r / d, c[1] + (centre[1] - c[1]) * r / d)
-
-    t1, t2 = touch(c1, r1, d1), touch(c2, r2, d2)
-    return (c1, r1, s1, t1, cw1), (centre, TIP, t1, t2, True), (c2, r2, t2, e2, cw2)
-
-
-def _round_tips(band):
-    """The band with its sharp corners (under 90 degrees) rounded."""
-    out = list(band)
-    i = 0
-    while i < len(out):
-        first, second = out[i], out[(i + 1) % len(out)]
-        if _angle(first, second) < 90:
-            a, tip, b = _tip(first, second)
-            out[i] = a
-            out.insert(i + 1, tip)
-            out[(i + 2) % len(out)] = b
-            i += 1
-        i += 1
-    return out
-
-
 def bands(gap=GAP):
     """The three bands, top to bottom, each a closed list of arcs
     (centre, radius, start, end, clockwise), drawn clockwise on screen
@@ -100,7 +52,7 @@ def bands(gap=GAP):
     mid_al, mid_ar = _intersections(*disc, a, a_in)
     mid_bl, mid_br = _intersections(*disc, b, b_out)
     bot_l, bot_r = _intersections(*disc, b, b_in)
-    return [_round_tips(band) for band in [
+    return [
         # over the top of the disc, then back along the first gap's upper edge
         [((0, 0), R, top_l, top_r, True), (a, a_out, top_r, top_l, False)],
         # along the first gap's lower edge, down the right side of the disc,
@@ -109,7 +61,7 @@ def bands(gap=GAP):
          (b, b_out, mid_br, mid_bl, False), ((0, 0), R, mid_bl, mid_al, True)],
         # along the second gap's lower edge, then under the disc
         [(b, b_in, bot_l, bot_r, True), ((0, 0), R, bot_r, bot_l, True)],
-    ]]
+    ]
 
 
 def _turn(p):
