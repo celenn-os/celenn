@@ -685,14 +685,19 @@ workspaces_shot() {
         [[ -s "${shot}" ]] && before="${shot}" && break
     done
     # The panel is centered: it starts where its end mirrors. Its left
-    # buttons are 48 pixels apart, the first one 24 pixels in.
+    # buttons are 48 pixels apart, the first one 24 pixels in. Without an
+    # end, the panel is COSMIC's own, from edge to edge (images before
+    # 2026-11-30, which the update test starts from): its first button is
+    # Workspaces, as text.
+    local y=24
     if [[ -n "${before}" ]] && x="$(power_button_x "${before}")"; then
         x=$(( 1920 - (x + 22) + 24 + 2 * 48 ))
     else
-        x=768
-        warn "the panel's end was not found, Workspaces button taken at ${x}"
+        x=55
+        y=20
+        warn "the panel goes from edge to edge (COSMIC's own): Workspaces button taken at ${x}"
     fi
-    pointer "${x}" 24 click
+    pointer "${x}" "${y}" click
     sleep 4
     screenshot "${SHOTS}/04-workspaces"
     for shot in "${OUT}/${SHOTS}/04-workspaces.png" "${OUT}/${SHOTS}/04-workspaces.ppm"; do
