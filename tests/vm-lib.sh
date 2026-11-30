@@ -198,6 +198,62 @@ screenshot() {
     fi
 }
 
+# Usage: login_frames <name> <seconds> <most moves> <click:x,y|key:code>
+#   The login screen, as fast as QEMU takes screenshots, from just before the
+#   action and for that long (tests/login-frames.py): its panel must not move
+#   more times than that. The password field went away a moment when another
+#   account was picked or a password checked, so the panel moved, then came
+#   back. Keeps the panel in each place and in the last frame, side by side,
+#   in ${SHOTS}/<name>.png; an action that changed nothing (a click that
+#   missed) is said too. Warnings only.
+login_frames() {
+    local output moves
+    if ! output="$(python3 -I "${TESTS_DIR}/login-frames.py" "${WORK}/qmp.sock" \
+            "${WORK}/frames" "${OUT}/${SHOTS}/$1.png" "$2" "$4" 2>&1)"; then
+        echo "::warning::Login screen ($1): no screenshots: ${output}"
+        return 0
+    fi
+    echo "${output}"
+    moves="$(sed -n 's/^moves //p' <<<"${output}")"
+    if (( ${moves:-0} > $3 )); then
+        echo "::warning::Login screen ($1): the panel moved ${moves} times, at most $3 expected"
+    fi
+    if [[ "$(sed -n 's/^changed //p' <<<"${output}")" == no ]]; then
+        echo "::warning::Login screen ($1): the action changed nothing on the screen"
+    fi
+}
+
+# Usage: window_frames <name> <seconds> <command>
+#   Opens a window as the test user while QEMU takes screenshots as fast as
+#   it can, from just before and for that long (tests/window-frames.py):
+#   once shown, the window must not change after standing still a moment.
+#   Tools' toolbox said one thing, then another, in its tiles as it read
+#   them. Keeps the window in each state it took, side by side, in
+#   ${SHOTS}/<name>.png. Warnings only.
+window_frames() {
+    local capture output late
+    python3 -I "${TESTS_DIR}/window-frames.py" "${WORK}/qmp.sock" "${WORK}/frames" \
+        "${OUT}/${SHOTS}/$1.png" "$2" >"${WORK}/window-frames.log" 2>&1 &
+    capture=$!
+    # (the screen without the window first)
+    sleep 1
+    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f $3 >/dev/null 2>&1 </dev/null" \
+        || warn "could not start $3"
+    if ! wait "${capture}"; then
+        warn "$1: no screenshots: $(cat "${WORK}/window-frames.log")"
+        return 0
+    fi
+    output="$(cat "${WORK}/window-frames.log")"
+    echo "${output}"
+    if grep -qx "shown none" <<<"${output}"; then
+        warn "$1: the window did not show"
+    fi
+    late="$(sed -n 's/^late changes //p' <<<"${output}")"
+    if (( ${late:-0} > 0 )); then
+        warn "$1: the window changed ${late} times after it showed"
+    fi
+}
+
 # Waits for SSH (a boot can take a few minutes)
 # Usage: vm_wait_ssh [name of the screenshot taken on timeout]
 vm_wait_ssh() {
@@ -555,6 +611,15 @@ desktop_tour() {
         sleep 3
     done
 
+    # Tools' toolbox opened again: from its first frame, its tiles say what
+    # they said when it was last read in full (opened above), so nothing
+    # changes as it reads them again
+    if vm "test -x /usr/libexec/celenn-tools"; then
+        window_frames 06-tools-overview-frames 8 /usr/libexec/celenn-tools
+        vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools'" || true
+        sleep 3
+    fi
+
     # Web apps: an address typed or pasted in Another site
     web_apps_address_checks
 
@@ -828,6 +893,33 @@ firefox_shot() {
     fi
     sleep 20
     screenshot "${SHOTS}/06-web-browser"
+    # The policies installed the Celenn theme and turned it on (Firefox keeps
+    # its add-ons in the profile's extensions.json)
+    local addons
+    addons="$(vm "find /home/${DEMO_USER}/.var/app/${FIREFOX} -name extensions.json \
+        -exec cat {} +" 2>/dev/null)" || addons=""
+    if [[ -z "${addons}" ]]; then
+        warn "Firefox wrote no extensions.json, the Celenn theme was not checked"
+    elif ! jq -se 'any(.[].addons[]; .id == "theme@celenn-os.github.io" and .active)' \
+            <<<"${addons}" >/dev/null 2>&1; then
+        desktop_problem "Firefox did not turn on the Celenn theme"
+    fi
+    # The Home button, right after Reload (the ShowHomeButton policy).
+    # Firefox keeps the toolbar layout in the profile's prefs.js, as a JSON
+    # string in browser.uiCustomization.state.
+    local prefs navbar
+    prefs="$(vm "find /home/${DEMO_USER}/.var/app/${FIREFOX} -name prefs.js \
+        -exec cat {} +" 2>/dev/null)" || prefs=""
+    navbar="$(sed -n 's/^user_pref("browser\.uiCustomization\.state", \(".*"\));$/\1/p' \
+        <<<"${prefs}" | jq -rs 'first // empty' 2>/dev/null \
+        | jq -c '.placements."nav-bar"' 2>/dev/null)" || navbar=""
+    if [[ -z "${navbar}" || "${navbar}" == null ]]; then
+        warn "Firefox wrote no toolbar layout, the Home button was not checked"
+    elif ! jq -e 'index("stop-reload-button") as $reload
+            | $reload != null and .[$reload + 1] == "home-button"' \
+            <<<"${navbar}" >/dev/null 2>&1; then
+        desktop_problem "Firefox's Home button is not right after Reload: ${navbar}"
+    fi
     vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak kill ${FIREFOX}" || true
     sleep 3
 }
@@ -1288,6 +1380,11 @@ switch_user_steps() {
         || problem "the login screen of console 7 did not start"
     sleep 15
     screenshot "${SHOTS}/08-switch-user-3-login"
+    # Another account picked, then the test user's again (the avatars of a
+    # login screen with two accounts): the panel stays in place
+    login_frames 08-switch-user-4-pick-frames 3 0 click:1216,516
+    login_frames 08-switch-user-5-pick-back-frames 3 0 click:1120,516
+    pointer 0 0
     resume "first time" || return 1
     vm 'systemctl -q is-active celenn-login-screen@7.service' \
         || problem "the login screen of console 7 ended when the session was resumed"
@@ -1514,8 +1611,9 @@ except OSError as error:
     # a light box (build_files/greeter/user-switch.patch)
     screenshot "${SHOTS}/09-login-users"
     type_text "${DEMO_PASSWORD}"
-    monitor "sendkey ret"
-    sleep 10
+    # Checked, then refused: the panel moves once, for the message
+    login_frames 09-parental-refused-frames 4 1 key:ret
+    sleep 6
     screenshot "${SHOTS}/09-parental-refused"
     sleep 20
     vm "pgrep -u ${DEMO_USER} -x cosmic-panel" >/dev/null \

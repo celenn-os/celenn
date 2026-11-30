@@ -1322,5 +1322,8 @@ msgstr "Ele vai se chamar {}."
 msgid "It will be called {}: no spaces or accents, for the network."
 msgstr "Ele vai se chamar {}: sem espaços nem acentos, para a rede."
 
+msgid "It will be called {}: no spaces or accents, 30 characters at most."
+msgstr "Ele vai se chamar {}: sem espaços nem acentos, no máximo 30 caracteres."
+
 msgid "Use at least one letter or digit."
 msgstr "Use pelo menos uma letra ou um número."

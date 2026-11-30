@@ -167,6 +167,14 @@ every `msgid` still has its `msgstr` and that no text appears twice.
 - The NVIDIA image's kernel modules are signed with Universal Blue's akmods
   key. Users enroll it once (`ujust enroll-secure-boot-key`, password
   `celennos`).
+- The Firefox theme (`branding/firefox-theme`) is signed by Mozilla: Firefox
+  installs only signed add-ons. When a branch changes it,
+  `sign-firefox-theme.yml` has it signed as an unlisted add-on (no public
+  page) with the repository secrets `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`, an
+  addons.mozilla.org API key of the Mozilla account that owns the theme.
+  The signed file then goes into the branch by hand (the workflow's summary
+  gives the two commands). Only that account can sign new versions of the
+  theme's id.
 
 ## Old images
 

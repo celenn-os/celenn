@@ -557,6 +557,10 @@ struct App {
     help: help::Page,
     webapps: webapps::Page,
     toasts: Toasts<Message>,
+    /// What the tiles said when the toolbox was last read in full (kept in
+    /// the cache folder, overview.rs): what they show until what they say
+    /// now is read
+    kept: Vec<(Tool, Summary)>,
 }
 
 impl App {
@@ -621,6 +625,122 @@ impl App {
             });
         }
         self.toasts.push(toast).map(cosmic::Action::App)
+    }
+
+    /// A message of the window or of a page
+    fn handle(&mut self, message: Message) -> Task<Message> {
+        match message {
+            // An app of its own: the window stays where it is
+            Message::Open(Some(Tool::Parental)) => {
+                common::spawn(PARENTAL, &[]);
+                Task::none()
+            }
+            Message::Open(tool) => {
+                let from = std::mem::replace(&mut self.tool, tool);
+                self.shown(from)
+            }
+            Message::Overview(overview::Message::Go(tool)) => {
+                self.handle(Message::Open(Some(tool)))
+            }
+            Message::Docs(tool) => {
+                let path = tool.map_or("docs/", Tool::docs);
+                common::spawn("xdg-open", &[&common::site_url(path)]);
+                Task::none()
+            }
+            Message::Tour => {
+                common::spawn(TOUR, &[]);
+                Task::none()
+            }
+            Message::CopyCommand(command) => cosmic::iced::clipboard::write(command.to_owned()),
+            Message::CloseToast(id) => {
+                self.toasts.remove(id);
+                Task::none()
+            }
+            Message::ToastAction(id, message) => {
+                self.toasts.remove(id);
+                self.handle(*message)
+            }
+            Message::Updates(updates_page::Message::Toast(ask)) => {
+                self.toast(ask, Message::Updates)
+            }
+            Message::Maintenance(maintenance::Message::Toast(ask)) => {
+                self.toast(ask, Message::Maintenance)
+            }
+            Message::More(more::Message::Toast(ask)) => self.toast(ask, Message::More),
+            // Install apps' web apps tile
+            Message::More(more::Message::WebApps) => {
+                self.handle(Message::Open(Some(Tool::WebApps)))
+            }
+            Message::WebApps(webapps::Message::Toast(ask)) => self.toast(ask, Message::WebApps),
+            Message::WebApps(message) => self
+                .webapps
+                .update(message)
+                .map(|action| action.map(Message::WebApps)),
+            Message::Overview(message) => self
+                .overview
+                .update(message)
+                .map(|action| action.map(Message::Overview)),
+            Message::Updates(message) => self
+                .updates
+                .update(message)
+                .map(|action| action.map(Message::Updates)),
+            Message::Maintenance(message) => self
+                .maintenance
+                .update(message)
+                .map(|action| action.map(Message::Maintenance)),
+            Message::More(message) => self
+                .more
+                .update(message)
+                .map(|action| action.map(Message::More)),
+            Message::Help(message) => self
+                .help
+                .update(message)
+                .map(|action| action.map(Message::Help)),
+        }
+    }
+
+    /// Whether what a tool's tile says was read since the window opened
+    fn tile_read(&self, tool: Tool) -> bool {
+        match tool {
+            Tool::Update => self.updates.system().is_some() && self.overview.firmware_read(),
+            Tool::Backup | Tool::Space => self.overview.is_read(),
+            Tool::Rollback => self.updates.system().is_some(),
+            Tool::Repair => self.maintenance.is_read(),
+            // (the same words, whatever is read, or read before the first
+            // frame)
+            Tool::Apps
+            | Tool::Transfer
+            | Tool::WebApps
+            | Tool::Parental
+            | Tool::Help
+            | Tool::Advanced => true,
+            _ => self.more.is_read(),
+        }
+    }
+
+    /// What a tool's tile shows as the window opens: what it says once
+    /// read, until then what it said last time (overview.rs)
+    fn tile(&self, tool: Tool) -> Summary {
+        let kept = self.kept.iter().find(|(kept, _)| *kept == tool);
+        overview::tile_shown(
+            self.summary(tool),
+            self.tile_read(tool),
+            kept.map(|(_, summary)| summary),
+        )
+    }
+
+    /// Once every tile was read, what they say is kept for the next window
+    /// (only when it changed)
+    fn keep_tiles(&mut self) {
+        let tools = || GROUPS.iter().flat_map(|(_, tools)| tools.iter().copied());
+        if !tools().all(|tool| self.tile_read(tool)) {
+            return;
+        }
+        let tiles: Vec<(Tool, Summary)> = tools().map(|tool| (tool, self.summary(tool))).collect();
+        if tiles != self.kept {
+            overview::keep_tiles(&tiles);
+            self.kept = tiles;
+        }
     }
 
     /// What a tool's tile says: the parts of the pages that know
@@ -898,6 +1018,7 @@ impl Application for App {
             help,
             webapps,
             toasts: Toasts::new(Message::CloseToast),
+            kept: overview::kept_tiles(),
         };
         let title = match app.core.main_window_id() {
             Some(id) => app.set_window_title(tr("Celenn OS Tools").to_owned(), id),
@@ -918,74 +1039,9 @@ impl Application for App {
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
-        match message {
-            // An app of its own: the window stays where it is
-            Message::Open(Some(Tool::Parental)) => {
-                common::spawn(PARENTAL, &[]);
-                Task::none()
-            }
-            Message::Open(tool) => {
-                let from = std::mem::replace(&mut self.tool, tool);
-                self.shown(from)
-            }
-            Message::Overview(overview::Message::Go(tool)) => {
-                self.update(Message::Open(Some(tool)))
-            }
-            Message::Docs(tool) => {
-                let path = tool.map_or("docs/", Tool::docs);
-                common::spawn("xdg-open", &[&common::site_url(path)]);
-                Task::none()
-            }
-            Message::Tour => {
-                common::spawn(TOUR, &[]);
-                Task::none()
-            }
-            Message::CopyCommand(command) => cosmic::iced::clipboard::write(command.to_owned()),
-            Message::CloseToast(id) => {
-                self.toasts.remove(id);
-                Task::none()
-            }
-            Message::ToastAction(id, message) => {
-                self.toasts.remove(id);
-                self.update(*message)
-            }
-            Message::Updates(updates_page::Message::Toast(ask)) => {
-                self.toast(ask, Message::Updates)
-            }
-            Message::Maintenance(maintenance::Message::Toast(ask)) => {
-                self.toast(ask, Message::Maintenance)
-            }
-            Message::More(more::Message::Toast(ask)) => self.toast(ask, Message::More),
-            // Install apps' web apps tile
-            Message::More(more::Message::WebApps) => {
-                self.update(Message::Open(Some(Tool::WebApps)))
-            }
-            Message::WebApps(webapps::Message::Toast(ask)) => self.toast(ask, Message::WebApps),
-            Message::WebApps(message) => self
-                .webapps
-                .update(message)
-                .map(|action| action.map(Message::WebApps)),
-            Message::Overview(message) => self
-                .overview
-                .update(message)
-                .map(|action| action.map(Message::Overview)),
-            Message::Updates(message) => self
-                .updates
-                .update(message)
-                .map(|action| action.map(Message::Updates)),
-            Message::Maintenance(message) => self
-                .maintenance
-                .update(message)
-                .map(|action| action.map(Message::Maintenance)),
-            Message::More(message) => self
-                .more
-                .update(message)
-                .map(|action| action.map(Message::More)),
-            Message::Help(message) => self
-                .help
-                .update(message)
-                .map(|action| action.map(Message::Help)),
-        }
+        let task = self.handle(message);
+        self.keep_tiles();
+        task
     }
 
     /// Change computers: the dialog that takes a settings file back
@@ -1009,14 +1065,9 @@ impl Application for App {
                 let tiles: Vec<(Tool, Summary)> = GROUPS
                     .iter()
                     .flat_map(|(_, tools)| tools.iter())
-                    .map(|&tool| (tool, self.summary(tool)))
+                    .map(|&tool| (tool, self.tile(tool)))
                     .collect();
-                // (the pages whose tiles can ask for attention)
-                let settled = self.overview.is_read()
-                    && self.updates.system().is_some()
-                    && self.maintenance.is_read()
-                    && self.more.is_read();
-                let (body, footer) = self.overview.view(&tiles, settled);
+                let (body, footer) = self.overview.view(&tiles);
                 frame(
                     body.map(Message::Overview),
                     footer.map(Message::Overview),

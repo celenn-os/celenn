@@ -1320,5 +1320,8 @@ msgstr ""
 msgid "It will be called {}: no spaces or accents, for the network."
 msgstr ""
 
+msgid "It will be called {}: no spaces or accents, 30 characters at most."
+msgstr ""
+
 msgid "Use at least one letter or digit."
 msgstr ""
