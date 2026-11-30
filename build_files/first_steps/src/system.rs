@@ -297,6 +297,53 @@ pub fn is_admin() -> bool {
     })
 }
 
+/// The administrators' first names, as their accounts give them (the
+/// first word of the full name, else the login): the wheel group's
+/// members, which every account can read. For "A padlock marks what asks
+/// for Marie's password" (Celenn OS Tools, on a child's account)
+pub fn admin_names() -> &'static [String] {
+    static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    NAMES.get_or_init(|| {
+        let getent = |args: &[&str]| {
+            Command::new("getent")
+                .args(args)
+                .stdin(Stdio::null())
+                .stderr(Stdio::null())
+                .output()
+                .ok()
+                .filter(|output| output.status.success())
+                .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+                .unwrap_or_default()
+        };
+        // wheel:x:10:marie,paul
+        let group = getent(&["group", "wheel"]);
+        group
+            .rsplit(':')
+            .next()
+            .unwrap_or_default()
+            .split(',')
+            .filter(|login| !login.is_empty())
+            .map(|login| {
+                // marie:x:1000:1000:Marie Dupont:/home/marie:/bin/bash
+                let account = getent(&["passwd", login]);
+                first_name(&account).unwrap_or(login).to_owned()
+            })
+            .collect()
+    })
+}
+
+/// The first word of the full name of an account (a line of passwd), if
+/// it has one
+fn first_name(account: &str) -> Option<&str> {
+    account
+        .split(':')
+        .nth(4)?
+        .split(',')
+        .next()?
+        .split_whitespace()
+        .next()
+}
+
 /// Windows side by side (tiling) on every workspace, as the panel's tiling
 /// button and Super + Y do
 pub fn tiling() -> bool {
@@ -620,6 +667,20 @@ pub fn search_term(path: &Path) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn names_an_administrator_by_first_name() {
+        assert_eq!(
+            first_name("marie:x:1000:1000:Marie Dupont:/home/marie:/bin/bash"),
+            Some("Marie")
+        );
+        assert_eq!(
+            first_name("paul:x:1001:1001:Paul,,,:/home/paul:/bin/bash"),
+            Some("Paul")
+        );
+        assert_eq!(first_name("admin:x:1002:1002::/home/admin:/bin/bash"), None);
+        assert_eq!(first_name(""), None);
+    }
 
     #[test]
     fn wallpaper_entry() {

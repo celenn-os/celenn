@@ -41,6 +41,13 @@ impl Job {
         }
     }
 
+    /// Whether it asks for an administrator's password: pkexec, or an app
+    /// installed for every account (a padlock in front of its button on
+    /// another account, common.rs)
+    pub(super) fn asks_admin(self) -> bool {
+        matches!(self, Job::Nvidia | Job::DriverKey | Job::Vms(_))
+    }
+
     /// The title of its row, for the card when it does not work
     pub(super) fn title(self) -> &'static str {
         match self {
@@ -52,7 +59,7 @@ impl Job {
             Job::FlatPark(_) => "FlatPark",
             Job::Dark(_) => "Dark theme",
             Job::ResetTheme => "The Celenn OS look",
-            Job::ResetConfig => "All COSMIC settings",
+            Job::ResetConfig => "All desktop settings",
         }
     }
 
@@ -65,7 +72,7 @@ impl Job {
             Job::Firmware => Some("The computer restarts now. Save your work first."),
             Job::Fonts(true) => Some("Microsoft's license applies to these fonts."),
             Job::ResetConfig => Some(
-                "Every COSMIC setting goes back to the defaults. A copy is kept in your settings folder.",
+                "Every desktop setting goes back to the defaults. A copy is kept in your settings folder.",
             ),
             _ => None,
         }

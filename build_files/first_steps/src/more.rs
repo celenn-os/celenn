@@ -33,7 +33,10 @@
 // shows its card in a dialog (failure.rs, tools.rs).
 
 use crate::apps::{self, CATEGORIES, DEVELOPMENT, PASSWORDS};
-use crate::common::{Summary, ToastAsk, fill, label, open_title, spawn, state_icon};
+use crate::common::{
+    Back, Standing, Summary, ToastAsk, fill, label, open_title, row_title, spawn, standing_icon,
+    state_icon, two_lines,
+};
 use crate::devtools::{self, ToolKind};
 use crate::failure::{self, Failed, Outcome};
 use crate::hardware::Boot;
@@ -87,8 +90,10 @@ pub const TEXTS: &[&str] = &[
     // Computer
     "Settings",
     "Printers and scanners",
-    "No printer added yet. Recent printers on the network or plugged in by USB show up by themselves in the print window.",
+    "Most printers need nothing: turn yours on and print.",
+    "They show in the print window of every app.",
     "{} (default)",
+    "Add or set up",
     "Printers",
     "Scan",
     "Model",
@@ -115,9 +120,16 @@ pub const TEXTS: &[&str] = &[
     "The NVIDIA edition is downloaded now and starts at the next restart. With Secure Boot on, a blue screen asks for the password celennos once.",
     "Switch",
     "The NVIDIA edition starts at the next restart.",
-    "Secure Boot does not let NVIDIA's driver load yet. Allow it once: at the next restart, a blue screen asks for the password celennos.",
+    "Secure Boot does not let it load yet.",
     "Allow",
-    "At the next restart, a blue screen asks for the password celennos: choose Enroll MOK, Continue, Yes, type celennos, then Reboot. The keyboard may be in QWERTY.",
+    "Allowed at the next restart",
+    "Follow the steps below on the blue screen.",
+    "Linux's own driver works with this card.",
+    "No NVIDIA graphics card in this computer: its open driver is already the right one.",
+    "Storage",
+    "{}, {} free",
+    "Development tools",
+    "Code editors, languages and containers, in Install apps.",
     "Firmware settings (BIOS/UEFI)",
     "Restart into the computer's own settings: boot order, virtualization, Secure Boot…",
     "Restart",
@@ -126,6 +138,9 @@ pub const TEXTS: &[&str] = &[
     // Extra software
     "Microsoft fonts",
     "Arial, Times New Roman, Verdana… for documents made on Windows.",
+    "Not installed",
+    "Every app of your account can use them.",
+    "Other fonts stand in for them: documents made on Windows can look different.",
     "Installed. Restart open apps to see them.",
     "Microsoft's license applies to these fonts.",
     "Read it",
@@ -157,10 +172,10 @@ pub const TEXTS: &[&str] = &[
     "The Celenn OS look",
     "Back to the Celenn OS colors, dark theme, icons, fonts and wallpaper. Panel, dock, keyboard and shortcuts stay.",
     "Restore",
-    "All COSMIC settings",
+    "All desktop settings",
     "Back to the Celenn OS defaults, for every setting. A copy of the current ones is kept.",
     "Reset",
-    "Every COSMIC setting goes back to the defaults. A copy is kept in your settings folder.",
+    "Every desktop setting goes back to the defaults. A copy is kept in your settings folder.",
     "Log out and back in to finish.",
     "Save",
     "No printer added yet.",
@@ -168,8 +183,8 @@ pub const TEXTS: &[&str] = &[
     "Off: charges to 100 %.",
     "None opens at startup yet.",
     "Its driver waits for your OK.",
-    "NVIDIA's own driver.",
-    "The open Linux driver.",
+    "Installed and in use.",
+    "The open driver is in use.",
 ];
 
 /// The parts of these pages, each one tool (tools.rs)
@@ -212,6 +227,9 @@ pub enum Message {
     ListOpen(Option<usize>),
     /// The web apps tile: opens the Web apps tool (the window does, tools.rs)
     WebApps,
+    /// For experienced users' Development tools: Install apps, its list of
+    /// developer tools open (the window does, tools.rs)
+    DevTools,
     Tick(usize, usize, bool),
     ListApply(usize),
     ListDone(usize, Outcome),
@@ -255,38 +273,76 @@ pub struct Page {
     name: name_view::NameView,
 }
 
-/// Printers and scanners: the printers added, and buttons to Print Settings
-/// and Document Scanner (COSMIC Settings has no printer page)
-fn printers_row<'a>(state: &State) -> Element<'a, Message> {
-    let caption = if state.printers.is_empty() {
-        tr("No printer added yet. Recent printers on the network or plugged in by USB show up by themselves in the print window.").to_owned()
+/// Print and scan: the printers added, or none yet, with the buttons to
+/// Print Settings and Document Scanner (COSMIC Settings has no printer
+/// page); then how it works
+fn printers_view<'a>(state: &State) -> Element<'a, Message> {
+    let (title, caption) = if state.printers.is_empty() {
+        (
+            tr("No printer added yet.").trim_end_matches('.').to_owned(),
+            tr("Most printers need nothing: turn yours on and print."),
+        )
     } else {
-        state
-            .printers
-            .iter()
-            .map(|printer| {
-                if printer.default {
-                    fill(tr("{} (default)"), &printer.name)
-                } else {
-                    printer.name.clone()
-                }
-            })
-            .collect::<Vec<_>>()
-            .join(", ")
+        (
+            state
+                .printers
+                .iter()
+                .map(|printer| {
+                    if printer.default {
+                        fill(tr("{} (default)"), &printer.name)
+                    } else {
+                        printer.name.clone()
+                    }
+                })
+                .collect::<Vec<_>>()
+                .join(", "),
+            tr("They show in the print window of every app."),
+        )
     };
     let mut buttons = widget::row::with_capacity(2)
         .spacing(theme::spacing().space_xxs)
-        .push(widget::button::standard(tr("Printers")).on_press(Message::OpenPrinters));
+        .push(widget::button::standard(tr("Add or set up")).on_press(Message::OpenPrinters));
     if state.scanner {
         buttons = buttons.push(widget::button::standard(tr("Scan")).on_press(Message::OpenScanner));
     }
+    with_steps(
+        state_row(
+            Standing::Plain("printer-symbolic"),
+            title,
+            caption.to_owned(),
+            buttons.into(),
+        ),
+        crate::tool_steps::PRINT,
+    )
+}
+
+/// A tool's first row, which says where things stand: its symbol (a green
+/// tick, the warning sign, or its own), its title, its caption, its button
+fn state_row<'a>(
+    standing: Standing,
+    title: String,
+    caption: String,
+    control: Element<'a, Message>,
+) -> Element<'a, Message> {
     settings::item_row(vec![
-        state_icon("printer-symbolic", false),
-        label(tr("Printers and scanners"), caption),
-        buttons.into(),
+        standing_icon(standing),
+        two_lines(row_title(title).into(), caption),
+        control,
     ])
     .spacing(theme::spacing().space_s)
     .into()
+}
+
+/// A tool's only row in its section, then how the tool works
+fn with_steps<'a>(
+    row: Element<'a, Message>,
+    steps: crate::tool_steps::Steps,
+) -> Element<'a, Message> {
+    widget::column::with_capacity(2)
+        .spacing(theme::spacing().space_s)
+        .push(settings::section().add(row))
+        .push(crate::tool_steps::view(steps))
+        .into()
 }
 
 /// A row that only tells: its symbol, its title, what was found
@@ -486,7 +542,7 @@ impl Page {
                 );
             }
             // The window shows them (tools.rs)
-            Message::Toast(_) | Message::WebApps => {}
+            Message::Toast(_) | Message::WebApps | Message::DevTools => {}
             Message::Failed(failed) => self.failed = Some(*failed),
             Message::FontsLicense => {
                 return self.launch(
@@ -580,14 +636,17 @@ impl Page {
                 .into();
         }
         let message = self.busy.is_none().then_some(Message::Ask(job));
-        if suggested {
+        let button = if suggested {
             widget::button::suggested(tr(name))
-                .on_press_maybe(message)
-                .into()
         } else {
             widget::button::standard(tr(name))
-                .on_press_maybe(message)
-                .into()
+        }
+        .on_press_maybe(message)
+        .into();
+        if job.asks_admin() {
+            crate::common::admin_only(button)
+        } else {
+            button
         }
     }
 
@@ -659,9 +718,36 @@ impl Page {
         self.question().or_else(|| self.restore_dialog())
     }
 
-    /// A question waits for its answer (Escape takes it back, tools.rs)
-    pub fn asks(&self) -> bool {
-        self.asking.is_some()
+    /// What Escape or the back button does first on one of these tools
+    /// (tools_view.rs): takes the question back, closes the settings file
+    /// being taken back, the name's field, the list of apps open; waits
+    /// while one of them is at work; else goes back to the toolbox
+    pub fn back(&self, part: Option<Part>) -> Back<Message> {
+        if self.asking.is_some() {
+            return Back::Page(Message::Cancel);
+        }
+        match &self.restore {
+            Some(transfer_view::Step::Working) => return Back::Wait,
+            Some(_) => return Back::Page(Message::Transfer(TransferMessage::Close)),
+            None => {}
+        }
+        match part {
+            Some(Part::Inside) if self.name.is_open() => {
+                if self.name.is_saving() {
+                    Back::Wait
+                } else {
+                    Back::Page(Message::Name(NameMessage::Cancel))
+                }
+            }
+            Some(Part::Apps) if self.open.is_some() => {
+                if self.applying.is_some() {
+                    Back::Wait
+                } else {
+                    Back::Page(Message::ListOpen(None))
+                }
+            }
+            _ => Back::Leave,
+        }
     }
 
     /// One tool (tools.rs gives it its title and frame)
@@ -673,23 +759,15 @@ impl Page {
         let Some(state) = &self.state else {
             return content.into();
         };
-        fn section(row: Element<'_, Message>) -> Element<'_, Message> {
-            settings::section().add(row).into()
-        }
         content
             .push(match part {
-                Part::Print => section(printers_row(state)),
+                Part::Print => printers_view(state),
                 Part::Inside => self.inside(state),
-                Part::Battery => section(self.battery(state)),
+                Part::Battery => self.battery(state),
                 Part::Disks => self.disks_list(&state.disks),
                 Part::Look => self.look(state),
                 Part::Nvidia => self.nvidia(state),
-                Part::Fonts => section(self.row(
-                    "font-x-generic-symbolic",
-                    "Microsoft fonts",
-                    "Arial, Times New Roman, Verdana… for documents made on Windows.",
-                    self.install(state.fonts, Job::Fonts),
-                )),
+                Part::Fonts => self.fonts(state),
                 Part::Apps => self.software(state),
                 Part::Transfer => self.transfer(state),
                 Part::Repair => self.repair(),
@@ -728,12 +806,12 @@ impl Page {
                     (None, false) => hw.model.clone(),
                     (None, true) => tr("Unknown").to_owned(),
                 };
-                if hw.memory_gb > 0 {
-                    // Memory first: a long model name is cut at the end
-                    Summary::Says(format!(
-                        "{}, {model}",
-                        fill(tr("{} GB of memory"), &hw.memory_gb.to_string())
-                    ))
+                // The model, then its memory, short ("Lenovo IdeaPad Slim
+                // 5, 16 GB"); the model alone when both would not fit on
+                // the tile (its memory is on the page)
+                let memory = fill(tr("{} GB"), &hw.memory_gb.to_string());
+                if hw.memory_gb > 0 && model.chars().count() + memory.chars().count() <= 30 {
+                    Summary::Says(format!("{model}, {memory}"))
                 } else {
                     Summary::Says(model)
                 }
@@ -767,8 +845,8 @@ impl Page {
                 (Some(true), Some(DriverKey::Missing)) => {
                     Summary::Warns(tr("Its driver waits for your OK.").to_owned())
                 }
-                (Some(true), _) => Summary::Says(tr("NVIDIA's own driver.").to_owned()),
-                (Some(false), _) => Summary::Says(tr("The open Linux driver.").to_owned()),
+                (Some(true), _) => Summary::Says(tr("Installed and in use.").to_owned()),
+                (Some(false), _) => Summary::Says(tr("The open driver is in use.").to_owned()),
             },
             Part::Fonts => Summary::Says(
                 tr(if state.fonts {

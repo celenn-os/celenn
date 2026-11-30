@@ -4,8 +4,8 @@
 // do, each saying how things are (overview.rs). A tile opens its tool: a
 // short header (its symbol, its name, what it does, a "?" that opens its
 // part of the documentation), its rows, then at the bottom the way back to
-// the toolbox and, for experienced users, the matching command. The tools
-// follow the first steps tour's words: what the tour shows once, the
+// the toolbox and, with technical details shown, the matching command. The
+// tools follow the first steps tour's words: what the tour shows once, the
 // toolbox keeps, under the same name.
 //
 //   Every day              Update, Install apps, Web apps (webapps.rs),
@@ -15,8 +15,9 @@
 //                          battery, Other disks, Make it yours, NVIDIA
 //                          driver, Microsoft fonts
 //   When something is wrong  Go back, Repair, Get help
-//   For experienced users  (a button under the tiles) the update channel,
-//                          an older version, the firmware settings, virtual
+//   For experienced users  (a button under the tiles) technical details
+//                          (tools_details.rs), the update channel, an older
+//                          version, the firmware settings, virtual
 //                          machines, FlatPark
 //
 // The tools are listed in tool_list.rs, and tools_view.rs draws a tool's
@@ -29,6 +30,10 @@
 // Each button runs the same program as the matching `ujust` command, so the
 // terminal and the window do the same thing. Changes that need root go
 // through small helpers run with pkexec (an administrator password).
+// From the keyboard: Tab goes through the tiles (each one named, with what
+// it says, for screen readers), Enter in the search opens what it found
+// first, Ctrl + F goes to the search, and Escape, Alt + Left or the mouse's
+// back button step back (tools_view.rs).
 // No notifications about updates: the system looks after itself, this is
 // for when people want to look or act. The one notification is a disk almost
 // full (housekeeping.rs), which people have to act on.
@@ -55,7 +60,7 @@
 //
 // Text is in English, translated from the PO files of po/tools/.
 
-use common::{Summary, ToastAsk, dim_caption, fill};
+use common::{Back, Summary, ToastAsk, dim_caption, fill};
 use cosmic::app::{Core, Settings, Task};
 use cosmic::iced::core::text::Wrapping;
 use cosmic::iced::{Alignment, Length, Limits};
@@ -84,9 +89,13 @@ mod more;
 mod overview;
 mod quick;
 mod tool_list;
+mod tool_steps;
+mod tools_details;
+mod tools_status;
 mod tools_view;
 mod transfer;
 mod update_progress;
+mod updates_checked;
 mod updates_page;
 mod updates_status;
 mod webapp_folder;
@@ -94,6 +103,7 @@ mod webapp_icons;
 mod webapp_launcher;
 mod webapp_site;
 mod webapps;
+mod when;
 use i18n::tr;
 pub use tool_list::{GROUPS, Tool};
 use tools_view::*;
@@ -103,9 +113,10 @@ use tools_view::*;
 const TEXTS: &[&str] = &[
     "Celenn OS Tools",
     SWITCH_USER_FAILED,
-    "Some changes ask for the password of a parent or an administrator.",
+    "A padlock marks what asks for {}'s password.",
+    "A padlock marks what asks for the password of a parent or an administrator.",
     "Toolbox",
-    "For experienced users…",
+    "Open the guide",
     "First steps again",
     "Help on this tool",
     "In a terminal:",
@@ -145,6 +156,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         let texts: Vec<&str> = [
             TEXTS,
             updates_page::TEXTS,
+            updates_page::DETAILS_TEXTS,
             update_progress::TEXTS,
             units::TEXTS,
             maintenance::TEXTS,
@@ -154,15 +166,21 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             housekeeping::TEXTS,
             failure::TEXTS,
             overview::TEXTS,
+            overview::STATUS_TEXTS,
+            tools_status::TEXTS,
+            tools_details::TEXTS,
             transfer::TEXTS,
             disks::TEXTS,
             webapps::TEXTS,
             quick::TEXTS,
+            when::TEXTS,
         ]
         .concat();
         let mut sorted = texts.clone();
         sorted.extend(apps::texts());
         sorted.extend(tool_list::texts());
+        sorted.extend(overview::search_texts());
+        sorted.extend(tool_steps::texts());
         sorted.sort_unstable();
         sorted.dedup();
         let checked = i18n::check(&i18n::TOOLS, &sorted);
@@ -232,10 +250,15 @@ pub enum Message {
     WebApps(webapps::Message),
     /// A tool, or the toolbox (None)
     Open(Option<Tool>),
+    /// Alt + Left or the mouse's back button: one step back
+    /// (tools_view.rs)
+    Back,
     /// The documentation of a tool, or of the toolbox (None)
     Docs(Option<Tool>),
     /// A tool's command, to the clipboard
     CopyCommand(&'static str),
+    /// "Show technical details" turned on or off (tools_details.rs)
+    Details(bool),
     CloseToast(widget::ToastId),
     /// A toast's button: closes it, then sends its message
     ToastAction(widget::ToastId, Box<Message>),
@@ -263,6 +286,8 @@ struct App {
     /// the cache folder, overview.rs): what they show until what they say
     /// now is read
     kept: Vec<(Tool, Summary)>,
+    /// Technical details shown, this account's choice (tools_details.rs)
+    details: bool,
 }
 
 impl App {
@@ -377,6 +402,11 @@ impl App {
                 self.shown(from)
             }
             Message::Overview(overview::Message::Go(tool)) => self.route(Message::Open(Some(tool))),
+            Message::Back => self.on_escape(),
+            // The card's Restart: as Update's
+            Message::Overview(overview::Message::Restart) => {
+                self.route(Message::Updates(updates_page::Message::Restart))
+            }
             Message::Docs(tool) => {
                 let path = tool.map_or("docs/", Tool::docs);
                 failure::launch(
@@ -391,6 +421,10 @@ impl App {
                 cosmic::iced::clipboard::write(command.to_owned()),
                 self.say(tr("Copied.")),
             ]),
+            Message::Details(on) => {
+                self.set_details(on);
+                Task::none()
+            }
             Message::CloseToast(id) => {
                 self.toasts.remove(id);
                 Task::none()
@@ -428,6 +462,15 @@ impl App {
             Message::More(more::Message::Toast(ask)) => self.toast(ask, Message::More),
             // Install apps' web apps tile
             Message::More(more::Message::WebApps) => self.route(Message::Open(Some(Tool::WebApps))),
+            // For experienced users' Development tools: Install apps, its
+            // list of developer tools open
+            Message::More(more::Message::DevTools) => {
+                let open = self.route(Message::Open(Some(Tool::Apps)));
+                let list = self.route(Message::More(more::Message::ListOpen(Some(
+                    apps::DEVELOPMENT,
+                ))));
+                Task::batch([open, list])
+            }
             Message::WebApps(webapps::Message::Toast(ask)) => self.toast(ask, Message::WebApps),
             Message::Help(help::Message::Toast(ask)) => self.toast(ask, Message::Help),
             Message::WebApps(message) => self
@@ -504,13 +547,12 @@ impl App {
     /// What a tool's tile says: the parts of the pages that know
     fn summary(&self, tool: Tool) -> Summary {
         match tool {
-            Tool::Update => self.overview.update_summary(self.updates.system()),
+            Tool::Update => self
+                .overview
+                .update_summary(self.updates.system(), self.details),
             Tool::Backup | Tool::Space => self.overview.summary(tool),
             Tool::Rollback => match self.updates.previous() {
-                Some(version) => Summary::Says(fill(
-                    tr("Version {}"),
-                    &updates_status::shown_version(version),
-                )),
+                Some(version) => Summary::Says(when::version(version)),
                 None => Summary::Unknown,
             },
             Tool::Repair => match self.maintenance.missing() {
@@ -609,7 +651,10 @@ impl Application for App {
             toasts: Toasts::new(Message::CloseToast),
             cards: Vec::new(),
             kept: overview::kept_tiles(),
+            details: tools_details::shown(),
         };
+        // Its name in the header bar too, as in the dock and the launcher
+        app.set_header_title(tr("Celenn OS Tools").to_owned());
         let title = match app.core.main_window_id() {
             Some(id) => app.set_window_title(tr("Celenn OS Tools").to_owned(), id),
             None => Task::none(),
@@ -650,28 +695,70 @@ impl Application for App {
         self.more.dialog().map(|dialog| dialog.map(Message::More))
     }
 
-    /// Escape closes the dialog of what did not work, or takes a question
-    /// back (Web apps', a tool's before a change)
+    /// Escape closes the dialog of what did not work; else it steps back:
+    /// takes a question back (Web apps', a tool's before a change), closes
+    /// what the tool has open, goes back to the toolbox, empties the search
+    /// (tools_view.rs)
     fn on_escape(&mut self) -> Task<Message> {
         if !self.cards.is_empty() {
             self.cards.remove(0);
             Task::none()
-        } else if self.tool == Some(Tool::WebApps) {
-            self.handle(Message::WebApps(webapps::Message::Keep))
-        } else if self.more.asks() {
-            self.handle(Message::More(more::Message::Cancel))
         } else {
-            Task::none()
+            self.back()
         }
     }
 
+    /// Ctrl + F: the toolbox's search, from any tool
+    fn on_search(&mut self) -> Task<Message> {
+        let back = if self.tool.is_some() {
+            self.handle(Message::Open(None))
+        } else {
+            Task::none()
+        };
+        Task::batch([back, widget::text_input::focus(overview::search_id())])
+    }
+
     fn subscription(&self) -> cosmic::iced::Subscription<Message> {
+        use cosmic::iced::{Event, event, keyboard, mouse};
         let shown = match self.tool {
             Some(Tool::Update) => Some(updates_page::Part::Main),
             Some(Tool::Advanced) => Some(updates_page::Part::Advanced),
             _ => None,
         };
-        self.updates.subscription(shown).map(Message::Updates)
+        // Back as in a web browser: Alt + Left (not when a field has it), the
+        // mouse's back button
+        let back = event::listen_with(|event, status, _| match event {
+            Event::Keyboard(keyboard::Event::KeyPressed {
+                key: keyboard::Key::Named(keyboard::key::Named::ArrowLeft),
+                modifiers,
+                ..
+            }) if modifiers.alt() && status == event::Status::Ignored => Some(Message::Back),
+            Event::Mouse(mouse::Event::ButtonPressed(mouse::Button::Back)) => Some(Message::Back),
+            _ => None,
+        });
+        // Up and down choose among the search's results
+        let arrows = (self.tool.is_none() && self.overview.is_searching()).then(|| {
+            event::listen_with(|event, _, _| match event {
+                Event::Keyboard(keyboard::Event::KeyPressed {
+                    key: keyboard::Key::Named(keyboard::key::Named::ArrowDown),
+                    ..
+                }) => Some(Message::Overview(overview::Message::Move(1))),
+                Event::Keyboard(keyboard::Event::KeyPressed {
+                    key: keyboard::Key::Named(keyboard::key::Named::ArrowUp),
+                    ..
+                }) => Some(Message::Overview(overview::Message::Move(-1))),
+                _ => None,
+            })
+        });
+        cosmic::iced::Subscription::batch(
+            [
+                Some(self.updates.subscription(shown).map(Message::Updates)),
+                Some(back),
+                arrows,
+            ]
+            .into_iter()
+            .flatten(),
+        )
     }
 
     fn view(&self) -> Element<'_, Message> {
@@ -683,7 +770,19 @@ impl Application for App {
                     .flat_map(|(_, tools)| tools.iter())
                     .map(|&tool| (tool, self.tile(tool)))
                     .collect();
-                let (body, footer) = self.overview.view(&tiles);
+                let alerts = self.alerts(&tiles);
+                // A warning put aside ("Later"): its tile without the
+                // warning color, until the week is over
+                let tiles: Vec<(Tool, Summary)> = tiles
+                    .into_iter()
+                    .map(|(tool, summary)| match summary {
+                        Summary::Warns(caption) if self.overview.is_aside(tool) => {
+                            (tool, Summary::Says(caption))
+                        }
+                        summary => (tool, summary),
+                    })
+                    .collect();
+                let (body, footer) = self.overview.view(&tiles, &alerts, self.staged());
                 frame(
                     body.map(Message::Overview),
                     footer.map(Message::Overview),
@@ -818,11 +917,54 @@ mod tests {
             more::Job::ResetConfig,
         ] {
             let _ = page.update(more::Message::Ask(job));
-            assert!(page.asks(), "{job:?} does not ask");
+            assert!(
+                matches!(page.back(None), Back::Page(more::Message::Cancel)),
+                "{job:?} does not ask"
+            );
             assert!(page.dialog().is_some(), "{job:?} has no dialog");
             let _ = page.update(more::Message::Cancel);
-            assert!(!page.asks());
+            assert!(matches!(page.back(None), Back::Leave));
             assert!(page.dialog().is_none());
         }
+    }
+
+    /// Escape, Alt + Left and the mouse's back button step back: what a
+    /// tool has open closes first (the list of apps, the name's field, the
+    /// address typed), then the tool; on the toolbox, the search empties
+    #[test]
+    fn steps_back_one_thing_at_a_time() {
+        let (mut page, _) = more::Page::new();
+        let _ = page.update(more::Message::ListOpen(Some(0)));
+        assert!(matches!(
+            page.back(Some(more::Part::Apps)),
+            Back::Page(more::Message::ListOpen(None))
+        ));
+        // (a list left open on another tool's page is not this one's)
+        assert!(matches!(page.back(None), Back::Leave));
+        let _ = page.update(more::Message::ListOpen(None));
+        assert!(matches!(page.back(Some(more::Part::Apps)), Back::Leave));
+        let _ = page.update(more::Message::Name(more::NameMessage::Open));
+        assert!(matches!(
+            page.back(Some(more::Part::Inside)),
+            Back::Page(more::Message::Name(more::NameMessage::Cancel))
+        ));
+        let _ = page.update(more::Message::Name(more::NameMessage::Cancel));
+        assert!(matches!(page.back(Some(more::Part::Inside)), Back::Leave));
+
+        let mut page = webapps::Page::new();
+        assert!(matches!(page.back(), Back::Leave));
+        let _ = page.update(webapps::Message::Address("laposte".to_owned()));
+        assert!(matches!(
+            page.back(),
+            Back::Page(webapps::Message::Address(address)) if address.is_empty()
+        ));
+
+        let (mut page, _) = overview::Page::new();
+        assert!(matches!(page.back(), Back::Leave));
+        let _ = page.update(overview::Message::Search("wifi".to_owned()));
+        assert!(matches!(
+            page.back(),
+            Back::Page(overview::Message::Search(query)) if query.is_empty()
+        ));
     }
 }

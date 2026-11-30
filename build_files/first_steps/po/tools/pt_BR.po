@@ -41,12 +41,6 @@ msgstr "Baixada e verificada. Ela entra em vigor na próxima reinicialização."
 msgid "Restart"
 msgstr "Reiniciar"
 
-msgid "Previous version: {}"
-msgstr "Versão anterior: {}"
-
-msgid "Something wrong since the last update? Go back to this version. Your files and settings stay as they are."
-msgstr "Algo deu errado desde a última atualização? Volte para esta versão. Seus arquivos e configurações continuam como estão."
-
 msgid "Go back to it"
 msgstr "Voltar para esta"
 
@@ -150,8 +144,8 @@ msgstr "Ver o que ocupa espaço"
 msgid "Free up space"
 msgstr "Liberar espaço"
 
-msgid "Removes what nothing uses any more: leftover parts of removed apps, unused container images, old downloads of tools."
-msgstr "Remove o que nada mais usa: restos de aplicativos removidos, imagens de contêiner sem uso, downloads antigos de ferramentas."
+msgid "Removes what nothing uses any more: what removed apps left behind, and old downloads."
+msgstr "Remove o que não é mais usado: o que os aplicativos removidos deixaram e downloads antigos."
 
 msgid "Clean up"
 msgstr "Limpar"
@@ -222,8 +216,8 @@ msgstr "Instalando…"
 msgid "The apps are back."
 msgstr "Os aplicativos estão de volta."
 
-msgid "Firmware updates"
-msgstr "Atualizações de firmware"
+msgid "Device updates"
+msgstr "Atualizações dos dispositivos"
 
 msgid "New versions of the BIOS, SSD, dock… from their makers."
 msgstr "Novas versões do BIOS, SSD, dock… dos fabricantes."
@@ -234,23 +228,11 @@ msgstr "Abrir"
 msgid "Find answers, ask a question, or tell us what goes wrong."
 msgstr "Encontrar respostas, fazer uma pergunta ou nos contar o que dá errado."
 
-msgid "Documentation"
-msgstr "Documentação"
-
-msgid "Updates, software, commands and tips"
-msgstr "Atualizações, programas, comandos e dicas"
-
 msgid "Ask a question"
 msgstr "Fazer uma pergunta"
 
-msgid "Other Celenn OS users and its makers answer, on GitHub."
-msgstr "Outros usuários do Celenn OS e seus autores respondem, no GitHub."
-
 msgid "Report a problem"
 msgstr "Relatar um problema"
-
-msgid "Opens the bug report form with the details of this computer filled in. They hold no personal data. A GitHub account is needed."
-msgstr "Abre o formulário de relato de erro com os detalhes deste computador já preenchidos. Eles não contêm dados pessoais. É preciso uma conta do GitHub."
 
 msgid "Show the details"
 msgstr "Ver os detalhes"
@@ -285,8 +267,8 @@ msgstr "Cor de destaque, papel de parede, painel, dock, fontes…"
 msgid "Accept and install"
 msgstr "Aceitar e instalar"
 
-msgid "All COSMIC settings"
-msgstr "Todas as configurações do COSMIC"
+msgid "All desktop settings"
+msgstr "Todas as configurações da área de trabalho"
 
 msgid "Arial, Times New Roman, Verdana… for documents made on Windows."
 msgstr "Arial, Times New Roman, Verdana… para documentos feitos no Windows."
@@ -357,8 +339,8 @@ msgstr "A carga para em 80 %: a bateria dura mais quando o notebook fica na toma
 msgid "Dark theme"
 msgstr "Tema escuro"
 
-msgid "Every COSMIC setting goes back to the defaults. A copy is kept in your settings folder."
-msgstr "Todas as configurações do COSMIC voltam ao padrão. Uma cópia fica na sua pasta de configurações."
+msgid "Every desktop setting goes back to the defaults. A copy is kept in your settings folder."
+msgstr "Todas as configurações da área de trabalho voltam ao padrão. Uma cópia fica na sua pasta de configurações."
 
 msgid "Firmware settings (BIOS/UEFI)"
 msgstr "Configurações do firmware (BIOS/UEFI)"
@@ -510,9 +492,6 @@ msgstr "Seus aplicativos de jogos estão prontos."
 msgid "Allow"
 msgstr "Permitir"
 
-msgid "At the next restart, a blue screen asks for the password celennos: choose Enroll MOK, Continue, Yes, type celennos, then Reboot. The keyboard may be in QWERTY."
-msgstr "No próximo reinício, uma tela azul pede a senha celennos: escolha Enroll MOK, Continue, Yes, digite celennos e depois Reboot. O teclado pode estar no padrão americano."
-
 msgid "Close"
 msgstr "Fechar"
 
@@ -527,9 +506,6 @@ msgstr "Abrir o relatório"
 
 msgid "Report the problem"
 msgstr "Relatar o problema"
-
-msgid "Secure Boot does not let NVIDIA's driver load yet. Allow it once: at the next restart, a blue screen asks for the password celennos."
-msgstr "O Secure Boot ainda não deixa o driver da NVIDIA carregar. Permita uma vez: no próximo reinício, uma tela azul pede a senha celennos."
 
 msgid "Something unexpected went wrong. Nothing was changed."
 msgstr "Algo inesperado deu errado. Nada foi alterado."
@@ -552,9 +528,6 @@ msgstr "Tentar de novo"
 msgid "“{}” did not work"
 msgstr "“{}” não funcionou"
 
-msgid "Some changes ask for the password of a parent or an administrator."
-msgstr "Algumas mudanças pedem a senha de um responsável ou de um administrador."
-
 msgid "Passwords"
 msgstr "Senhas"
 
@@ -569,9 +542,6 @@ msgstr "Pronta ao reiniciar."
 
 msgid "Backups"
 msgstr "Backups"
-
-msgid "Not set up yet. A USB drive is enough: Déjà Dup keeps a copy of your home folder."
-msgstr "Ainda não configurado. Um pendrive basta: o Déjà Dup guarda uma cópia da sua pasta pessoal."
 
 msgid "Set up"
 msgstr "Configurar"
@@ -717,9 +687,6 @@ msgstr "Pronto em um clique. Em cada lista, os aplicativos mais usados no Linux 
 msgid "Printers and scanners"
 msgstr "Impressoras e scanners"
 
-msgid "No printer added yet. Recent printers on the network or plugged in by USB show up by themselves in the print window."
-msgstr "Nenhuma impressora adicionada ainda. Impressoras recentes na rede ou conectadas por USB aparecem sozinhas na janela de impressão."
-
 msgid "{} (default)"
 msgstr "{} (padrão)"
 
@@ -774,11 +741,11 @@ msgstr "celenn-configuracoes"
 msgid "Restore these settings"
 msgstr "Recuperar estas configurações"
 
-msgid "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use Déjà Dup or LocalSend for them."
-msgstr "Salvas em {} em “{}”. Marque o que deseja recuperar. Seus arquivos não estão neste arquivo: use o Déjà Dup ou o LocalSend para eles."
+msgid "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them."
+msgstr "Salvas em {} em “{}”. Marque o que deseja recuperar. Seus arquivos não estão neste arquivo: use o app Backups ou o LocalSend para eles."
 
-msgid "Saved on {}. Tick what you want back. Your files are not in this file: use Déjà Dup or LocalSend for them."
-msgstr "Salvas em {}. Marque o que deseja recuperar. Seus arquivos não estão neste arquivo: use o Déjà Dup ou o LocalSend para eles."
+msgid "Saved on {}. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them."
+msgstr "Salvas em {}. Marque o que deseja recuperar. Seus arquivos não estão neste arquivo: use o app Backups ou o LocalSend para eles."
 
 msgid "Look"
 msgstr "Aparência"
@@ -962,9 +929,6 @@ msgstr "Uma cópia dos seus arquivos"
 msgid "A copy of your files on a USB drive or another disk, made by itself every day."
 msgstr "Uma cópia dos seus arquivos num pendrive ou outro disco, feita sozinha todos os dias."
 
-msgid "All is well: Celenn OS looks after itself."
-msgstr "Tudo certo: o Celenn OS cuida de si mesmo."
-
 msgid "Apps, look, settings"
 msgstr "Apps, aparência, ajustes"
 
@@ -994,9 +958,6 @@ msgstr "Rever Primeiros passos"
 
 msgid "For experienced users"
 msgstr "Para usuários experientes"
-
-msgid "For experienced users…"
-msgstr "Para usuários experientes…"
 
 msgid "Get help"
 msgstr "Obter ajuda"
@@ -1031,9 +992,6 @@ msgstr "Ainda não configurado."
 msgid "Office, games, school…"
 msgstr "Escritório, jogos, escola…"
 
-msgid "One thing needs your attention: {}"
-msgstr "Uma coisa precisa da sua atenção: {}"
-
 msgid "Print and scan"
 msgstr "Imprimir e digitalizar"
 
@@ -1046,17 +1004,14 @@ msgstr "Nome, processador, memória"
 msgid "Protect your files"
 msgstr "Proteja seus arquivos"
 
-msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your COSMIC settings."
-msgstr "Recoloque o que falta: os aplicativos que vêm com o Celenn OS, a aparência do Celenn OS, suas configurações do COSMIC."
+msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your desktop settings."
+msgstr "Recoloque o que falta: os aplicativos que vêm com o Celenn OS, a aparência do Celenn OS, suas configurações da área de trabalho."
 
 msgid "Remove what nothing uses any more. Your files stay as they are."
 msgstr "Remova o que não é mais usado. Seus arquivos ficam como estão."
 
 msgid "Repair"
 msgstr "Reparar"
-
-msgid "Search a tool"
-msgstr "Procurar uma ferramenta"
 
 msgid "Something wrong since the last update? Go back to the previous version. Your files and settings stay as they are."
 msgstr "Algo errado desde a última atualização? Volte à versão anterior. Seus arquivos e configurações ficam como estão."
@@ -1091,14 +1046,14 @@ msgstr "Atualizado, versão {}"
 msgid "Update"
 msgstr "Atualizar"
 
-msgid "Useful when you know what you are doing. Each one is also a ujust command."
-msgstr "Útil quando você sabe o que está fazendo. Cada uma também é um comando ujust."
+msgid "Nothing here is needed day to day. Useful when you know what you are doing."
+msgstr "Nada aqui é necessário no dia a dia. Útil quando você sabe o que está fazendo."
 
 msgid "Version {}"
 msgstr "Versão {}"
 
-msgid "Its name, what it is made of, and how it starts."
-msgstr "O nome dele, do que ele é feito e como ele inicia."
+msgid "What it is made of, its name, and how it starts."
+msgstr "Do que ele é feito, o nome dele e como ele inicia."
 
 msgid "What's inside"
 msgstr "O que há dentro"
@@ -1112,9 +1067,6 @@ msgstr "Configurações, apps e arquivos"
 msgid "Celenn OS updates itself in the background. A new version starts at the next restart, without interrupting you."
 msgstr "O Celenn OS se atualiza em segundo plano. Uma nova versão inicia na próxima reinicialização, sem interromper você."
 
-msgid "{} things need your attention: {}"
-msgstr "{} coisas precisam da sua atenção: {}"
-
 msgid "Charging stops at 80 %."
 msgstr "A carga para em 80 %."
 
@@ -1127,8 +1079,8 @@ msgstr "Limpar o sistema"
 msgid "Its driver waits for your OK."
 msgstr "O driver aguarda seu OK."
 
-msgid "NVIDIA's own driver."
-msgstr "O driver da própria NVIDIA."
+msgid "Installed and in use."
+msgstr "Instalado e em uso."
 
 msgid "No previous version"
 msgstr "Nenhuma versão anterior"
@@ -1139,8 +1091,8 @@ msgstr "Nenhuma impressora adicionada."
 msgid "Off: charges to 100 %."
 msgstr "Desligado: carrega até 100 %."
 
-msgid "The open Linux driver."
-msgstr "O driver livre do Linux."
+msgid "The open driver is in use."
+msgstr "O driver livre está em uso."
 
 msgid "This computer has only ever run this version."
 msgstr "Este computador só usou esta versão até agora."
@@ -1342,3 +1294,579 @@ msgstr "Use pelo menos uma letra ou um número."
 
 msgid "Could not switch user: the screen could not be locked."
 msgstr "Não foi possível trocar de usuário: a tela não pôde ser bloqueada."
+
+msgid "Open the guide"
+msgstr "Abrir o guia"
+
+msgid "Up to date"
+msgstr "Atualizado"
+
+msgid "Last backup yesterday."
+msgstr "Último backup ontem."
+
+msgid "January"
+msgstr "janeiro"
+
+msgid "February"
+msgstr "fevereiro"
+
+msgid "March"
+msgstr "março"
+
+msgid "April"
+msgstr "abril"
+
+msgid "May"
+msgstr "maio"
+
+msgid "June"
+msgstr "junho"
+
+msgid "July"
+msgstr "julho"
+
+msgid "August"
+msgstr "agosto"
+
+msgid "September"
+msgstr "setembro"
+
+msgid "October"
+msgstr "outubro"
+
+msgid "November"
+msgstr "novembro"
+
+msgid "December"
+msgstr "dezembro"
+
+msgid "{month} {day}"
+msgstr "{day} de {month}"
+
+msgid "Version of {}"
+msgstr "Versão de {}"
+
+msgid "All is well."
+msgstr "Tudo certo."
+
+msgid "Celenn OS looks after itself."
+msgstr "O Celenn OS cuida de si mesmo."
+
+msgid "Later"
+msgstr "Mais tarde"
+
+msgid "Also: {}"
+msgstr "Também: {}"
+
+msgid "An update is ready"
+msgstr "Uma atualização está pronta"
+
+msgid "It starts at the next restart. Nothing urgent."
+msgstr "Ela começa na próxima reinicialização. Sem pressa."
+
+msgid "Your files are not protected yet"
+msgstr "Seus arquivos ainda não estão protegidos"
+
+msgid "A USB drive is enough to keep a copy of them, made again every day."
+msgstr "Um pendrive basta para guardar uma cópia, refeita todo dia."
+
+msgid "Your last backup is {} days old"
+msgstr "Seu último backup tem {} dias"
+
+msgid "Plug in the drive your copies go to."
+msgstr "Conecte o disco onde ficam suas cópias."
+
+msgid "The disk is almost full: {} free"
+msgstr "O disco está quase cheio: {} livres"
+
+msgid "Free up space removes what nothing uses any more, without touching your files."
+msgstr "Liberar espaço remove o que não é mais usado, sem mexer nos seus arquivos."
+
+msgid "This computer stays on the version you chose, without updates."
+msgstr "Este computador fica na versão escolhida, sem atualizações."
+
+msgid "Open Update to see why."
+msgstr "Abra Atualizar para saber por quê."
+
+msgid "An app that comes with Celenn OS was removed"
+msgstr "Um aplicativo que vem com o Celenn OS foi removido"
+
+msgid "{} apps that come with Celenn OS were removed"
+msgstr "{} aplicativos que vêm com o Celenn OS foram removidos"
+
+msgid "Repair puts them back in one click."
+msgstr "Reparar os traz de volta com um clique."
+
+msgid "NVIDIA's driver waits for your OK"
+msgstr "O driver da NVIDIA aguarda sua permissão"
+
+msgid "Allow it once, then follow the blue screen at the next restart."
+msgstr "Permita uma vez e siga a tela azul na próxima reinicialização."
+
+msgid "A disk did not open at startup"
+msgstr "Um disco não abriu na inicialização"
+
+msgid "Other disks tells which one, and why."
+msgstr "Outros discos diz qual e por quê."
+
+msgid "In {}"
+msgstr "Em “{}”"
+
+msgid "In Settings"
+msgstr "Em Configurações"
+
+msgid "Search “{}” in the guide"
+msgstr "Procurar “{}” no guia"
+
+msgid "Opens the Celenn OS guide"
+msgstr "Abre o guia do Celenn OS"
+
+msgid "Enter"
+msgstr "Enter"
+
+msgid "{} {} to choose, {} to open, {} to clear"
+msgstr "{} {} para escolher, {} para abrir, {} para limpar"
+
+msgid "update, updates, upgrade, new version, system, security, virus, antivirus, firmware, BIOS"
+msgstr "atualizar, atualização, atualizações, nova versão, sistema, segurança, vírus, antivírus, firmware, BIOS"
+
+msgid "app, apps, application, program, software, install, uninstall, remove, store, Word, Excel, PowerPoint"
+msgstr "aplicativo, aplicativos, app, programa, software, instalar, desinstalar, remover, loja, Word, Excel, PowerPoint"
+
+msgid "site, website, web page, shortcut, YouTube, Facebook, Instagram, Spotify, Outlook, Deezer"
+msgstr "site, página da web, atalho, YouTube, Facebook, Instagram, Spotify, Outlook, Deezer"
+
+msgid "disk, space, storage, full, clean, clean up, delete, trash, slow, cache"
+msgstr "disco, espaço, armazenamento, cheio, limpar, limpeza, apagar, excluir, lixeira, lento, cache"
+
+msgid "backup, back up, save, copy, USB, external drive, photos, documents, restore, lost files"
+msgstr "backup, cópia de segurança, salvar, cópia, copiar, pen drive, USB, disco externo, fotos, documentos, restaurar, arquivos perdidos"
+
+msgid "printer, print, scanner, scan, ink"
+msgstr "impressora, imprimir, scanner, digitalizar, escanear, tinta"
+
+msgid "new computer, old computer, move, migrate, export, import, LocalSend"
+msgstr "computador novo, computador antigo, mudar, migrar, exportar, importar, LocalSend"
+
+msgid "name, computer name, rename, processor, CPU, memory, RAM, model, about, system information"
+msgstr "nome, nome do computador, renomear, processador, CPU, memória, RAM, modelo, sobre, informações do sistema"
+
+msgid "battery, charge, charging, laptop, plugged in"
+msgstr "bateria, carga, carregar, notebook, laptop, na tomada"
+
+msgid "disk, drive, hard drive, partition, mount, USB, external drive"
+msgstr "disco, HD, disco rígido, unidade, partição, montar, USB, disco externo"
+
+msgid "theme, dark, light, layout, panel, dock, taskbar, wallpaper, background, colors, appearance"
+msgstr "tema, escuro, claro, layout, painel, dock, barra de tarefas, papel de parede, fundo, cores, aparência"
+
+msgid "graphics card, GPU, driver, games, NVIDIA"
+msgstr "placa de vídeo, GPU, driver, jogos, NVIDIA"
+
+msgid "font, fonts, Arial, Times New Roman, Word, Windows, documents"
+msgstr "fonte, fontes, Arial, Times New Roman, Word, Windows, documentos"
+
+msgid "child, children, kids, parental control, screen time, bedtime, family"
+msgstr "criança, crianças, filhos, controle parental, tempo de tela, hora de dormir, família"
+
+msgid "go back, previous version, undo, broken, problem after an update, restore"
+msgstr "voltar, versão anterior, desfazer, quebrado, problema depois de uma atualização, restaurar"
+
+msgid "repair, fix, broken, reset, missing, problem, restore"
+msgstr "reparar, consertar, quebrado, redefinir, faltando, problema, restaurar"
+
+msgid "help, question, problem, bug, crash, slow, support, guide, documentation, manual"
+msgstr "ajuda, pergunta, problema, erro, bug, travamento, lento, suporte, guia, documentação, manual"
+
+msgid "terminal, command, ujust, developer, advanced, beta, BIOS, UEFI, virtual machine"
+msgstr "terminal, comando, ujust, desenvolvedor, avançado, beta, BIOS, UEFI, máquina virtual"
+
+msgid "Word, Excel, PowerPoint, documents, spreadsheet, presentation, PDF, writing"
+msgstr "Word, Excel, PowerPoint, documentos, planilha, apresentação, PDF, editor de texto"
+
+msgid "email, mail, chat, messages, video call, Zoom, Skype, Teams, WhatsApp"
+msgstr "e-mail, email, correio, chat, mensagens, videochamada, Zoom, Skype, Teams, WhatsApp"
+
+msgid "browser, web, navigator, Firefox, Chromium"
+msgstr "navegador, web, Firefox, Chromium"
+
+msgid "password, password manager, safe"
+msgstr "senha, gerenciador de senhas, cofre"
+
+msgid "photo, photos, pictures, drawing, image editing, Photoshop"
+msgstr "foto, fotos, imagens, desenho, edição de imagens, Photoshop"
+
+msgid "video, videos, music, editing, recording, streaming, VLC"
+msgstr "vídeo, vídeos, música, edição, gravação, streaming, VLC"
+
+msgid "games, gaming, play, controller"
+msgstr "jogos, jogo, jogar, controle"
+
+msgid "school, homework, education, learning, math, science"
+msgstr "escola, lição de casa, educação, aprender, matemática, ciências"
+
+msgid "programming, code, developer, IDE, Git"
+msgstr "programação, código, desenvolvedor, IDE, Git"
+
+msgid "Wi-Fi"
+msgstr "Wi-Fi"
+
+msgid "wifi, wireless, internet, network, connection, hotspot"
+msgstr "wifi, sem fio, internet, rede, conexão, roteador"
+
+msgid "Network"
+msgstr "Rede"
+
+msgid "network, internet, ethernet, cable, wired, connection, proxy"
+msgstr "rede, internet, ethernet, cabo, conexão, proxy"
+
+msgid "VPN"
+msgstr "VPN"
+
+msgid "VPN, private network"
+msgstr "VPN, rede privada"
+
+msgid "Bluetooth"
+msgstr "Bluetooth"
+
+msgid "bluetooth, headphones, earbuds, speaker, wireless"
+msgstr "bluetooth, fone de ouvido, caixa de som, sem fio"
+
+msgid "Displays"
+msgstr "Telas"
+
+msgid "screen, display, monitor, resolution, brightness, night light, projector, second screen"
+msgstr "tela, monitor, resolução, brilho, luz noturna, projetor, segunda tela"
+
+msgid "sound, volume, speakers, headphones, microphone, audio"
+msgstr "som, volume, alto-falantes, fone de ouvido, microfone, áudio"
+
+msgid "Power and battery"
+msgstr "Energia e bateria"
+
+msgid "power, sleep, suspend, energy, battery, power saving"
+msgstr "energia, suspender, suspensão, bateria, economia de energia"
+
+msgid "Keyboard"
+msgstr "Teclado"
+
+msgid "keyboard, layout, typing, keys, shortcuts"
+msgstr "teclado, layout, digitar, teclas, atalhos"
+
+msgid "Mouse"
+msgstr "Mouse"
+
+msgid "mouse, pointer, cursor, scrolling, speed"
+msgstr "mouse, ponteiro, cursor, rolagem, velocidade"
+
+msgid "Touchpad"
+msgstr "Touchpad"
+
+msgid "touchpad, trackpad, tap, click, scrolling"
+msgstr "touchpad, trackpad, toque, clique, rolagem"
+
+msgid "Users"
+msgstr "Usuários"
+
+msgid "user, users, account, password, login, sign in, picture"
+msgstr "usuário, usuários, conta, senha, login, entrar, foto"
+
+msgid "Wallpaper"
+msgstr "Papel de parede"
+
+msgid "wallpaper, background, picture, desktop"
+msgstr "papel de parede, fundo, imagem, área de trabalho"
+
+msgid "Date and time"
+msgstr "Data e hora"
+
+msgid "date, time, clock, hour, time zone"
+msgstr "data, hora, relógio, fuso horário"
+
+msgid "Language and region"
+msgstr "Idioma e região"
+
+msgid "language, region, formats, translation"
+msgstr "idioma, língua, região, formatos, tradução"
+
+msgid "Accessibility"
+msgstr "Acessibilidade"
+
+msgid "accessibility, magnifier, zoom, contrast, screen reader, larger text"
+msgstr "acessibilidade, lupa, zoom, contraste, leitor de tela, texto maior"
+
+msgid "Notifications"
+msgstr "Notificações"
+
+msgid "notifications, do not disturb, alerts"
+msgstr "notificações, não perturbe, alertas"
+
+msgid "Default apps"
+msgstr "Aplicativos padrão"
+
+msgid "default apps, browser, email, mail, open with, PDF"
+msgstr "aplicativos padrão, navegador, e-mail, email, correio, abrir com, PDF"
+
+msgid "How it works"
+msgstr "Como funciona"
+
+msgid "Your files are protected"
+msgstr "Seus arquivos estão protegidos"
+
+msgid "Your documents and photos are only on this computer."
+msgstr "Seus documentos e fotos estão só neste computador."
+
+msgid "Add or set up"
+msgstr "Adicionar ou configurar"
+
+msgid "Most printers need nothing: turn yours on and print."
+msgstr "A maioria das impressoras não precisa de nada: ligue a sua e imprima."
+
+msgid "They show in the print window of every app."
+msgstr "Elas aparecem na janela de impressão de todos os apps."
+
+msgid "Not installed"
+msgstr "Não instaladas"
+
+msgid "Every app of your account can use them."
+msgstr "Todos os apps da sua conta podem usá-las."
+
+msgid "Other fonts stand in for them: documents made on Windows can look different."
+msgstr "Outras fontes as substituem: documentos feitos no Windows podem ficar diferentes."
+
+msgid "Secure Boot does not let it load yet."
+msgstr "O Secure Boot ainda não deixa ele carregar."
+
+msgid "Allowed at the next restart"
+msgstr "Permitido na próxima reinicialização"
+
+msgid "Follow the steps below on the blue screen."
+msgstr "Siga os passos abaixo na tela azul."
+
+msgid "Linux's own driver works with this card."
+msgstr "O driver do próprio Linux funciona com esta placa."
+
+msgid "No NVIDIA graphics card in this computer: its open driver is already the right one."
+msgstr "Nenhuma placa de vídeo NVIDIA neste computador: o driver livre dele já é o certo."
+
+msgid "Plug in a USB drive or an external disk"
+msgstr "Conecte um pendrive ou um disco externo"
+
+msgid "It keeps the copies: leave it plugged in, or plug it in again from time to time."
+msgstr "Ele guarda as cópias: deixe-o conectado ou conecte-o de novo de vez em quando."
+
+msgid "Choose it in Backups"
+msgstr "Escolha-o em Backups"
+
+msgid "The button above opens the Backups app, which guides you."
+msgstr "O botão acima abre o app Backups, que guia você."
+
+msgid "That's all"
+msgstr "É só isso"
+
+msgid "New copies are then made on their own. A lost or deleted file comes back from the Backups app."
+msgstr "Depois, novas cópias são feitas sozinhas. Um arquivo perdido ou apagado volta pelo app Backups."
+
+msgid "Turn the printer on"
+msgstr "Ligue a impressora"
+
+msgid "Plugged in by USB, or on the same Wi-Fi as this computer."
+msgstr "Conectada por USB ou na mesma rede Wi-Fi deste computador."
+
+msgid "Print from any app"
+msgstr "Imprima de qualquer app"
+
+msgid "It shows up by itself in the print window: most printers need no driver."
+msgstr "Ela aparece sozinha na janela de impressão: a maioria das impressoras não precisa de driver."
+
+msgid "Not there?"
+msgstr "Não aparece?"
+
+msgid "“Add or set up” adds it by hand, or changes its settings."
+msgstr "“Adicionar ou configurar” a adiciona manualmente ou muda as configurações dela."
+
+msgid "Leave it on when the laptop stays plugged in"
+msgstr "Deixe-o ligado quando o notebook fica na tomada"
+
+msgid "A battery kept full all day wears out sooner."
+msgstr "Uma bateria cheia o dia todo se desgasta mais rápido."
+
+msgid "Turn it off before a trip"
+msgstr "Desligue-o antes de uma viagem"
+
+msgid "The battery then charges fully. Turn it on again once back."
+msgstr "A bateria então carrega por completo. Ligue-o de novo na volta."
+
+msgid "It stays as you leave it"
+msgstr "Fica como você deixar"
+
+msgid "The change takes effect at once, and stays after a restart."
+msgstr "A mudança vale na hora e continua depois de reiniciar."
+
+msgid "Install them once"
+msgstr "Instale-as uma vez"
+
+msgid "They are downloaded from Microsoft's own files, for your account."
+msgstr "Elas são baixadas dos próprios arquivos da Microsoft, para a sua conta."
+
+msgid "Documents made on Windows look as they should"
+msgstr "Documentos feitos no Windows ficam como deveriam"
+
+msgid "In LibreOffice, the browser and every other app."
+msgstr "No LibreOffice, no navegador e em todos os outros apps."
+
+msgid "Restart the apps that were open"
+msgstr "Reinicie os apps que estavam abertos"
+
+msgid "They see the new fonts once started again."
+msgstr "Eles veem as novas fontes depois de abertos de novo."
+
+msgid "Click “Use it”"
+msgstr "Clique em “Usar”"
+
+msgid "Celenn OS downloads its NVIDIA edition in the background. Your files and apps stay as they are."
+msgstr "O Celenn OS baixa a edição NVIDIA em segundo plano. Seus arquivos e apps continuam como estão."
+
+msgid "Restart when it is ready"
+msgstr "Reinicie quando estiver pronta"
+
+msgid "The computer then starts with NVIDIA's own driver."
+msgstr "O computador então inicia com o driver da NVIDIA."
+
+msgid "Allow the driver once, if asked"
+msgstr "Permita o driver uma vez, se for pedido"
+
+msgid "With Secure Boot on, this page then shows how, step by step."
+msgstr "Com o Secure Boot ativado, esta página mostra como, passo a passo."
+
+msgid "Click “Allow”, then restart"
+msgstr "Clique em “Permitir” e reinicie"
+
+msgid "Your password is asked first."
+msgstr "Primeiro, sua senha é pedida."
+
+msgid "On the blue screen, choose Enroll MOK"
+msgstr "Na tela azul, escolha Enroll MOK"
+
+msgid "Then Continue and Yes. The keyboard may be in QWERTY."
+msgstr "Depois Continue e Yes. O teclado pode estar no padrão americano."
+
+msgid "Type celennos, then choose Reboot"
+msgstr "Digite celennos e escolha Reboot"
+
+msgid "The driver loads from then on. This is asked only once."
+msgstr "A partir daí o driver carrega. Isso só é pedido uma vez."
+
+msgid "Nothing to install"
+msgstr "Nada para instalar"
+
+msgid "NVIDIA's driver is part of Celenn OS: it comes with each new version."
+msgstr "O driver da NVIDIA faz parte do Celenn OS: ele vem com cada nova versão."
+
+msgid "Something wrong after an update?"
+msgstr "Algo errado depois de uma atualização?"
+
+msgid "“Go back” returns to the previous version, driver included."
+msgstr "“Voltar atrás” retorna à versão anterior, driver incluído."
+
+msgid "Click “Go back to it”"
+msgstr "Clique em “Voltar para esta”"
+
+msgid "The previous version is set to start at the next restart."
+msgstr "A versão anterior fica marcada para a próxima reinicialização."
+
+msgid "The computer starts as it was before the last update."
+msgstr "O computador inicia como estava antes da última atualização."
+
+msgid "Updates start again with the next version"
+msgstr "As atualizações voltam com a próxima versão"
+
+msgid "The one you left will not be installed again."
+msgstr "A que você deixou não será instalada de novo."
+
+msgid "Back to the version of {} at the next restart"
+msgstr "Volta para a versão de {} na próxima reinicialização"
+
+msgid "The version of {} is set aside"
+msgstr "A versão de {} foi deixada de lado"
+
+msgid "The one before the last update."
+msgstr "A de antes da última atualização."
+
+msgid "Your computer is up to date"
+msgstr "Seu computador está atualizado"
+
+msgid "Checked today at {}."
+msgstr "Verificado hoje às {}."
+
+msgid "Checked yesterday at {}."
+msgstr "Verificado ontem às {}."
+
+msgid "Last checked on {}."
+msgstr "Última verificação em {}."
+
+msgid "The latest changes, in a few lines."
+msgstr "As últimas mudanças, em poucas linhas."
+
+msgid "Read"
+msgstr "Ler"
+
+msgid "Your apps"
+msgstr "Seus aplicativos"
+
+msgid "Read the guide"
+msgstr "Ler o guia"
+
+msgid "Updates, software, tips: most answers are there."
+msgstr "Atualizações, programas, dicas: a maioria das respostas está lá."
+
+msgid "The guided tour of the first start."
+msgstr "O tour guiado do primeiro início."
+
+msgid "Talk to someone"
+msgstr "Falar com alguém"
+
+msgid "Other users and the makers of Celenn OS answer. Needs a free GitHub account."
+msgstr "Outros usuários e os autores do Celenn OS respondem. Precisa de uma conta gratuita do GitHub."
+
+msgid "Prepares a report with the details of this computer, without personal data. Needs a GitHub account."
+msgstr "Prepara um relatório com os detalhes deste computador, sem dados pessoais. Precisa de uma conta do GitHub."
+
+msgid "Open Files"
+msgstr "Abrir Arquivos"
+
+msgid "Storage"
+msgstr "Armazenamento"
+
+msgid "{}, {} free"
+msgstr "{}, {} livres"
+
+msgid "Development tools"
+msgstr "Ferramentas de desenvolvimento"
+
+msgid "Code editors, languages and containers, in Install apps."
+msgstr "Editores de código, linguagens e contêineres, em Instalar aplicativos."
+
+msgid "A padlock marks what asks for {}'s password."
+msgstr "Um cadeado indica o que pede a senha de {}."
+
+msgid "A padlock marks what asks for the password of a parent or an administrator."
+msgstr "Um cadeado indica o que pede a senha de um responsável ou de um administrador."
+
+msgid "Show technical details"
+msgstr "Mostrar os detalhes técnicos"
+
+msgid "The ujust commands, the exact versions and the update log."
+msgstr "Os comandos ujust, as versões exatas e o registro de atualizações."
+
+msgid "Exact version"
+msgstr "Versão exata"
+
+msgid "Update log"
+msgstr "Registro de atualizações"
+
+msgid "What the last checks for updates did, line by line."
+msgstr "O que as últimas verificações de atualização fizeram, linha por linha."
+
+msgid "Nothing in the log yet, or only an administrator can read it."
+msgstr "Ainda não há nada no registro, ou só um administrador pode lê-lo."

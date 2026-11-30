@@ -1,5 +1,6 @@
-// The "Other disks" tool (more.rs, disks.rs): one switch per disk, then
-// Apply. Apply asks for the administrator password once (pkexec,
+// The "Other disks" tool (more.rs, disks.rs): one checkbox per disk, then
+// Apply (checkboxes rather than switches, as nothing changes before
+// Apply). Apply asks for the administrator password once (pkexec,
 // celenn-tools-helper disks), then says what could not be done and why, in
 // the card of what did not work (failure.rs): what the helper told about a
 // disk (a file still open on it, Windows not shut down), or that the helper
@@ -19,11 +20,11 @@ use std::collections::BTreeSet;
 
 #[derive(Clone, Debug)]
 pub enum DisksMessage {
-    /// The tool was opened: the switches show what is set now
+    /// The tool was opened: the checkboxes show what is set now
     Open,
     Switch(String, bool),
     Apply,
-    /// The card's "Try again": the switches as they were asked, applied
+    /// The card's "Try again": the checkboxes as they were asked, applied
     /// again
     Again,
     /// What the helper said (None: the password prompt was dismissed)
@@ -35,7 +36,7 @@ pub enum DisksMessage {
 pub struct DisksView {
     on: BTreeSet<String>,
     applying: bool,
-    /// The switches as they were when Apply was pressed
+    /// The checkboxes as they were when Apply was pressed
     asked: BTreeSet<String>,
     /// What the card of a failure is called: the one disk to open, or the
     /// tool
@@ -199,7 +200,7 @@ impl Page {
         }
     }
 
-    /// The list of disks, each with its switch, then Apply
+    /// The list of disks, each with its checkbox, then Apply
     pub(super) fn disks_list<'a>(&'a self, disks: &'a [Disk]) -> Element<'a, Message> {
         let cosmic_theme::Spacing {
             space_xxs, space_s, ..
@@ -224,7 +225,7 @@ impl Page {
             };
             let control: Element<'a, Message> = if disk.switchable() {
                 let uuid = disk.uuid.clone();
-                widget::toggler(self.disks.on.contains(&disk.uuid))
+                widget::checkbox(self.disks.on.contains(&disk.uuid))
                     .on_toggle_maybe(idle.then_some(move |on| {
                         Message::Disks(DisksMessage::Switch(uuid.clone(), on))
                     }))
@@ -255,11 +256,14 @@ impl Page {
                 .push(text::body(tr("Working…")))
                 .into()
         } else {
-            widget::button::suggested(tr("Apply"))
-                .on_press_maybe(
-                    (changed && self.busy.is_none()).then_some(Message::Disks(DisksMessage::Apply)),
-                )
-                .into()
+            crate::common::admin_only(
+                widget::button::suggested(tr("Apply"))
+                    .on_press_maybe(
+                        (changed && self.busy.is_none())
+                            .then_some(Message::Disks(DisksMessage::Apply)),
+                    )
+                    .into(),
+            )
         };
         widget::column::with_capacity(3)
             .spacing(space_s)

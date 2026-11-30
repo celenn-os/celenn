@@ -14,7 +14,7 @@
 // site does not answer, no network, a full disk), for its card (tools.rs);
 // removing one asks first, in a dialog over the window.
 
-use crate::common::{ToastAsk, dim_caption, label, row_title, toast, tool_icon};
+use crate::common::{Back, ToastAsk, dim_caption, label, row_title, toast, tool_icon};
 use crate::failure::{self, Failed, Failure};
 use crate::i18n::{fill, tr};
 use crate::webapp_folder::{restart_app_library, update_folder};
@@ -374,6 +374,19 @@ impl Page {
             }
             // (tools.rs shows it)
             Message::Toast(_) => Task::none(),
+        }
+    }
+
+    /// What Escape or the back button does first (tools_view.rs): takes
+    /// the question back, then empties the address typed, then goes back to
+    /// the toolbox
+    pub fn back(&self) -> Back<Message> {
+        if self.asking.is_some() {
+            Back::Page(Message::Keep)
+        } else if !self.address.is_empty() {
+            Back::Page(Message::Address(String::new()))
+        } else {
+            Back::Leave
         }
     }
 

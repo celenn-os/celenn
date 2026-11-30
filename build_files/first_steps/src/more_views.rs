@@ -6,7 +6,8 @@
 use super::*;
 
 impl Page {
-    /// The computer's name, what it is made of, and how it starts
+    /// What the computer is made of, its version of Celenn OS, how it
+    /// starts, and its name
     pub(super) fn inside<'a>(&'a self, state: &'a State) -> Element<'a, Message> {
         let hw = crate::hardware::hardware();
         // What it is made of: always there, so the page is never empty
@@ -45,8 +46,20 @@ impl Page {
             Boot::Uefi(Some(false)) => "UEFI, Secure Boot off",
             Boot::Uefi(None) => "UEFI",
         };
+        // The disk the files are on: its size, and what is free
+        let storage = match &state.storage {
+            Some(disk) if disk.total > 0 => fill(
+                &fill(tr("{}, {} free"), &crate::units::size(disk.total)),
+                &crate::units::size(disk.free),
+            ),
+            _ => tr("Unknown").to_owned(),
+        };
+        let system = state
+            .version
+            .as_deref()
+            .map_or_else(|| tr("Unknown").to_owned(), crate::when::version);
+        // What it is made of first, then its name
         settings::section()
-            .add(self.name_row(&state.name))
             .add(info_row("computer-symbolic", "Model", model))
             .add(info_row(
                 "power-profile-performance-symbolic",
@@ -58,77 +71,131 @@ impl Page {
                 "Graphics card",
                 graphics,
             ))
+            .add(info_row("drive-harddisk-symbolic", "Storage", storage))
+            .add(
+                settings::item_row(vec![
+                    state_icon("celenn-logo-symbolic", false),
+                    two_lines(row_title("Celenn OS".to_owned()).into(), system),
+                ])
+                .spacing(theme::spacing().space_s),
+            )
             .add(info_row(
                 "system-shutdown-symbolic",
                 "Startup",
                 tr(startup).to_owned(),
             ))
+            .add(self.name_row(&state.name))
             .into()
     }
 
-    /// The battery charge limit, or why there is nothing to set
+    /// The battery charge limit and how it works, or why there is nothing
+    /// to set
     pub(super) fn battery<'a>(&self, state: &State) -> Element<'a, Message> {
         match state.battery_limit {
-            Some(on) => self.row(
-                "battery-good-symbolic",
-                "Battery charge limit",
-                "Charging stops at 80 %: the battery lasts longer when the laptop stays plugged in.",
-                self.toggler(on, Job::BatteryLimit),
+            Some(on) => with_steps(
+                state_row(
+                    Standing::Plain("battery-level-80-symbolic"),
+                    tr("Battery charge limit").to_owned(),
+                    tr(if on {
+                        "Charging stops at 80 %."
+                    } else {
+                        "Off: charges to 100 %."
+                    })
+                    .to_owned(),
+                    self.toggler(on, Job::BatteryLimit),
+                ),
+                crate::tool_steps::BATTERY,
             ),
-            None => self.row(
-                "battery-missing-symbolic",
-                "Battery charge limit",
-                "No battery on this computer: nothing to set.",
-                widget::space::horizontal().width(0).into(),
-            ),
+            None => settings::section()
+                .add(self.row(
+                    "battery-missing-symbolic",
+                    "Battery charge limit",
+                    "No battery on this computer: nothing to set.",
+                    widget::space::horizontal().width(0).into(),
+                ))
+                .into(),
         }
     }
 
-    /// The NVIDIA edition and its driver key
+    /// Microsoft fonts: installed or not, and how it works
+    pub(super) fn fonts<'a>(&self, state: &State) -> Element<'a, Message> {
+        let (title, caption) = if state.fonts {
+            (
+                tr("Installed.").trim_end_matches('.'),
+                "Every app of your account can use them.",
+            )
+        } else {
+            (
+                tr("Not installed"),
+                "Other fonts stand in for them: documents made on Windows can look different.",
+            )
+        };
+        with_steps(
+            state_row(
+                Standing::Plain("font-x-generic-symbolic"),
+                title.to_owned(),
+                tr(caption).to_owned(),
+                self.install(state.fonts, Job::Fonts),
+            ),
+            crate::tool_steps::FONTS,
+        )
+    }
+
+    /// The NVIDIA edition and its driver key: where things stand, and the
+    /// steps that go with it
     pub(super) fn nvidia<'a>(&'a self, state: &'a State) -> Element<'a, Message> {
-        let mut section = settings::section();
-        match state.nvidia {
-            Some(true) => {
-                section = section.add(match state.driver_key {
-                    None => self.row(
-                        "video-display-symbolic",
-                        "NVIDIA graphics card",
-                        "You use the NVIDIA edition, with NVIDIA's own driver.",
-                        widget::space::horizontal().width(0).into(),
-                    ),
-                    Some(DriverKey::Missing) => self.row(
-                        "video-display-symbolic",
-                        "NVIDIA graphics card",
-                        "Secure Boot does not let NVIDIA's driver load yet. Allow it once: at the next restart, a blue screen asks for the password celennos.",
-                        self.button(Job::DriverKey, "Allow", true),
-                    ),
-                    Some(DriverKey::Queued) => self.row(
-                        "video-display-symbolic",
-                        "NVIDIA graphics card",
-                        "At the next restart, a blue screen asks for the password celennos: choose Enroll MOK, Continue, Yes, type celennos, then Reboot. The keyboard may be in QWERTY.",
-                        widget::space::horizontal().width(0).into(),
-                    ),
-                });
-            }
-            Some(false) => {
-                section = section.add(self.row(
-                    "video-display-symbolic",
-                    "NVIDIA graphics card",
-                    "Use the NVIDIA edition of Celenn OS, with NVIDIA's own driver, for games and graphics apps.",
+        use crate::tool_steps::{NVIDIA_IN_USE, NVIDIA_KEY, NVIDIA_SWITCH};
+        let none = || widget::space::horizontal().width(0).into();
+        let trimmed = |text: &'static str| tr(text).trim_end_matches('.').to_owned();
+        let (row, steps) = match (state.nvidia, state.driver_key) {
+            (Some(true), None) => (
+                state_row(
+                    Standing::Good,
+                    trimmed("Installed and in use."),
+                    tr("You use the NVIDIA edition, with NVIDIA's own driver.").to_owned(),
+                    none(),
+                ),
+                NVIDIA_IN_USE,
+            ),
+            (Some(true), Some(DriverKey::Missing)) => (
+                state_row(
+                    Standing::Warns,
+                    tr("NVIDIA's driver waits for your OK").to_owned(),
+                    tr("Secure Boot does not let it load yet.").to_owned(),
+                    self.button(Job::DriverKey, "Allow", true),
+                ),
+                NVIDIA_KEY,
+            ),
+            (Some(true), Some(DriverKey::Queued)) => (
+                state_row(
+                    Standing::Plain("system-reboot-symbolic"),
+                    tr("Allowed at the next restart").to_owned(),
+                    tr("Follow the steps below on the blue screen.").to_owned(),
+                    none(),
+                ),
+                NVIDIA_KEY,
+            ),
+            (Some(false), _) => (
+                state_row(
+                    Standing::Plain("pci-card-symbolic"),
+                    trimmed("The open driver is in use."),
+                    tr("Linux's own driver works with this card.").to_owned(),
                     self.button(Job::Nvidia, "Use it", true),
-                ));
+                ),
+                NVIDIA_SWITCH,
+            ),
+            (None, _) => {
+                return settings::section()
+                    .add(self.row(
+                        "pci-card-symbolic",
+                        "NVIDIA graphics card",
+                        "No NVIDIA graphics card in this computer: its open driver is already the right one.",
+                        none(),
+                    ))
+                    .into();
             }
-            None => {}
-        }
-        if state.nvidia.is_none() {
-            section = section.add(self.row(
-                "video-display-symbolic",
-                "NVIDIA graphics card",
-                "No NVIDIA graphics card in this computer: its open driver is already the right one.",
-                widget::space::horizontal().width(0).into(),
-            ));
-        }
-        section.into()
+        };
+        with_steps(row, steps)
     }
 
     /// For experienced users: the firmware settings, virtual machines,
@@ -157,8 +224,18 @@ impl Page {
                 "virt-manager, to run Windows or another Linux in a window.",
                 self.install(state.vms, Job::Vms),
             ))
+            .add(
+                self.row(
+                    "utilities-terminal-symbolic",
+                    "Development tools",
+                    "Code editors, languages and containers, in Install apps.",
+                    widget::button::standard(tr("Show"))
+                        .on_press(Message::DevTools)
+                        .into(),
+                ),
+            )
             .add(self.row(
-                "system-software-install-symbolic",
+                "software-store-symbolic",
                 "FlatPark",
                 "More apps in COSMIC Store, from outside Flathub. Less checked.",
                 self.toggler(state.flatpark, Job::FlatPark),
@@ -218,11 +295,13 @@ impl Page {
                 .push(text::body(tr("Working…")))
                 .into()
         } else {
-            widget::button::suggested(tr("Apply"))
-                .on_press_maybe(
-                    (changed && self.busy.is_none() && idle).then_some(Message::ListApply(n)),
-                )
-                .into()
+            crate::common::admin_only(
+                widget::button::suggested(tr("Apply"))
+                    .on_press_maybe(
+                        (changed && self.busy.is_none() && idle).then_some(Message::ListApply(n)),
+                    )
+                    .into(),
+            )
         };
         let mut notes = vec![tr(apps::TICK_NOTE)];
         if category
@@ -333,7 +412,7 @@ impl Page {
             ))
             .add(self.row(
                 "document-revert-symbolic",
-                "All COSMIC settings",
+                "All desktop settings",
                 "Back to the Celenn OS defaults, for every setting. A copy of the current ones is kept.",
                 self.button(Job::ResetConfig, "Reset", false),
             ))

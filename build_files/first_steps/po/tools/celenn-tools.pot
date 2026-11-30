@@ -41,12 +41,6 @@ msgstr ""
 msgid "Restart"
 msgstr ""
 
-msgid "Previous version: {}"
-msgstr ""
-
-msgid "Something wrong since the last update? Go back to this version. Your files and settings stay as they are."
-msgstr ""
-
 msgid "Go back to it"
 msgstr ""
 
@@ -148,7 +142,7 @@ msgstr ""
 msgid "Free up space"
 msgstr ""
 
-msgid "Removes what nothing uses any more: leftover parts of removed apps, unused container images, old downloads of tools."
+msgid "Removes what nothing uses any more: what removed apps left behind, and old downloads."
 msgstr ""
 
 msgid "Clean up"
@@ -220,7 +214,7 @@ msgstr ""
 msgid "The apps are back."
 msgstr ""
 
-msgid "Firmware updates"
+msgid "Device updates"
 msgstr ""
 
 msgid "New versions of the BIOS, SSD, dock… from their makers."
@@ -232,22 +226,10 @@ msgstr ""
 msgid "Find answers, ask a question, or tell us what goes wrong."
 msgstr ""
 
-msgid "Documentation"
-msgstr ""
-
-msgid "Updates, software, commands and tips"
-msgstr ""
-
 msgid "Ask a question"
 msgstr ""
 
-msgid "Other Celenn OS users and its makers answer, on GitHub."
-msgstr ""
-
 msgid "Report a problem"
-msgstr ""
-
-msgid "Opens the bug report form with the details of this computer filled in. They hold no personal data. A GitHub account is needed."
 msgstr ""
 
 msgid "Show the details"
@@ -283,7 +265,7 @@ msgstr ""
 msgid "Accept and install"
 msgstr ""
 
-msgid "All COSMIC settings"
+msgid "All desktop settings"
 msgstr ""
 
 msgid "Arial, Times New Roman, Verdana… for documents made on Windows."
@@ -355,7 +337,7 @@ msgstr ""
 msgid "Dark theme"
 msgstr ""
 
-msgid "Every COSMIC setting goes back to the defaults. A copy is kept in your settings folder."
+msgid "Every desktop setting goes back to the defaults. A copy is kept in your settings folder."
 msgstr ""
 
 msgid "Firmware settings (BIOS/UEFI)"
@@ -508,9 +490,6 @@ msgstr ""
 msgid "Allow"
 msgstr ""
 
-msgid "At the next restart, a blue screen asks for the password celennos: choose Enroll MOK, Continue, Yes, type celennos, then Reboot. The keyboard may be in QWERTY."
-msgstr ""
-
 msgid "Close"
 msgstr ""
 
@@ -524,9 +503,6 @@ msgid "Open the report"
 msgstr ""
 
 msgid "Report the problem"
-msgstr ""
-
-msgid "Secure Boot does not let NVIDIA's driver load yet. Allow it once: at the next restart, a blue screen asks for the password celennos."
 msgstr ""
 
 msgid "Something unexpected went wrong. Nothing was changed."
@@ -550,9 +526,6 @@ msgstr ""
 msgid "“{}” did not work"
 msgstr ""
 
-msgid "Some changes ask for the password of a parent or an administrator."
-msgstr ""
-
 msgid "Passwords"
 msgstr ""
 
@@ -566,9 +539,6 @@ msgid "Ready at the next restart."
 msgstr ""
 
 msgid "Backups"
-msgstr ""
-
-msgid "Not set up yet. A USB drive is enough: Déjà Dup keeps a copy of your home folder."
 msgstr ""
 
 msgid "Set up"
@@ -715,9 +685,6 @@ msgstr ""
 msgid "Printers and scanners"
 msgstr ""
 
-msgid "No printer added yet. Recent printers on the network or plugged in by USB show up by themselves in the print window."
-msgstr ""
-
 msgid "{} (default)"
 msgstr ""
 
@@ -772,10 +739,10 @@ msgstr ""
 msgid "Restore these settings"
 msgstr ""
 
-msgid "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use Déjà Dup or LocalSend for them."
+msgid "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them."
 msgstr ""
 
-msgid "Saved on {}. Tick what you want back. Your files are not in this file: use Déjà Dup or LocalSend for them."
+msgid "Saved on {}. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them."
 msgstr ""
 
 msgid "Look"
@@ -960,9 +927,6 @@ msgstr ""
 msgid "A copy of your files on a USB drive or another disk, made by itself every day."
 msgstr ""
 
-msgid "All is well: Celenn OS looks after itself."
-msgstr ""
-
 msgid "Apps, look, settings"
 msgstr ""
 
@@ -991,9 +955,6 @@ msgid "First steps again"
 msgstr ""
 
 msgid "For experienced users"
-msgstr ""
-
-msgid "For experienced users…"
 msgstr ""
 
 msgid "Get help"
@@ -1029,9 +990,6 @@ msgstr ""
 msgid "Office, games, school…"
 msgstr ""
 
-msgid "One thing needs your attention: {}"
-msgstr ""
-
 msgid "Print and scan"
 msgstr ""
 
@@ -1044,16 +1002,13 @@ msgstr ""
 msgid "Protect your files"
 msgstr ""
 
-msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your COSMIC settings."
+msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your desktop settings."
 msgstr ""
 
 msgid "Remove what nothing uses any more. Your files stay as they are."
 msgstr ""
 
 msgid "Repair"
-msgstr ""
-
-msgid "Search a tool"
 msgstr ""
 
 msgid "Something wrong since the last update? Go back to the previous version. Your files and settings stay as they are."
@@ -1089,13 +1044,13 @@ msgstr ""
 msgid "Update"
 msgstr ""
 
-msgid "Useful when you know what you are doing. Each one is also a ujust command."
+msgid "Nothing here is needed day to day. Useful when you know what you are doing."
 msgstr ""
 
 msgid "Version {}"
 msgstr ""
 
-msgid "Its name, what it is made of, and how it starts."
+msgid "What it is made of, its name, and how it starts."
 msgstr ""
 
 msgid "What's inside"
@@ -1110,9 +1065,6 @@ msgstr ""
 msgid "Celenn OS updates itself in the background. A new version starts at the next restart, without interrupting you."
 msgstr ""
 
-msgid "{} things need your attention: {}"
-msgstr ""
-
 msgid "Charging stops at 80 %."
 msgstr ""
 
@@ -1125,7 +1077,7 @@ msgstr ""
 msgid "Its driver waits for your OK."
 msgstr ""
 
-msgid "NVIDIA's own driver."
+msgid "Installed and in use."
 msgstr ""
 
 msgid "No previous version"
@@ -1137,7 +1089,7 @@ msgstr ""
 msgid "Off: charges to 100 %."
 msgstr ""
 
-msgid "The open Linux driver."
+msgid "The open driver is in use."
 msgstr ""
 
 msgid "This computer has only ever run this version."
@@ -1339,4 +1291,580 @@ msgid "Use at least one letter or digit."
 msgstr ""
 
 msgid "Could not switch user: the screen could not be locked."
+msgstr ""
+
+msgid "Open the guide"
+msgstr ""
+
+msgid "Up to date"
+msgstr ""
+
+msgid "Last backup yesterday."
+msgstr ""
+
+msgid "January"
+msgstr ""
+
+msgid "February"
+msgstr ""
+
+msgid "March"
+msgstr ""
+
+msgid "April"
+msgstr ""
+
+msgid "May"
+msgstr ""
+
+msgid "June"
+msgstr ""
+
+msgid "July"
+msgstr ""
+
+msgid "August"
+msgstr ""
+
+msgid "September"
+msgstr ""
+
+msgid "October"
+msgstr ""
+
+msgid "November"
+msgstr ""
+
+msgid "December"
+msgstr ""
+
+msgid "{month} {day}"
+msgstr ""
+
+msgid "Version of {}"
+msgstr ""
+
+msgid "All is well."
+msgstr ""
+
+msgid "Celenn OS looks after itself."
+msgstr ""
+
+msgid "Later"
+msgstr ""
+
+msgid "Also: {}"
+msgstr ""
+
+msgid "An update is ready"
+msgstr ""
+
+msgid "It starts at the next restart. Nothing urgent."
+msgstr ""
+
+msgid "Your files are not protected yet"
+msgstr ""
+
+msgid "A USB drive is enough to keep a copy of them, made again every day."
+msgstr ""
+
+msgid "Your last backup is {} days old"
+msgstr ""
+
+msgid "Plug in the drive your copies go to."
+msgstr ""
+
+msgid "The disk is almost full: {} free"
+msgstr ""
+
+msgid "Free up space removes what nothing uses any more, without touching your files."
+msgstr ""
+
+msgid "This computer stays on the version you chose, without updates."
+msgstr ""
+
+msgid "Open Update to see why."
+msgstr ""
+
+msgid "An app that comes with Celenn OS was removed"
+msgstr ""
+
+msgid "{} apps that come with Celenn OS were removed"
+msgstr ""
+
+msgid "Repair puts them back in one click."
+msgstr ""
+
+msgid "NVIDIA's driver waits for your OK"
+msgstr ""
+
+msgid "Allow it once, then follow the blue screen at the next restart."
+msgstr ""
+
+msgid "A disk did not open at startup"
+msgstr ""
+
+msgid "Other disks tells which one, and why."
+msgstr ""
+
+msgid "In {}"
+msgstr ""
+
+msgid "In Settings"
+msgstr ""
+
+msgid "Search “{}” in the guide"
+msgstr ""
+
+msgid "Opens the Celenn OS guide"
+msgstr ""
+
+msgid "Enter"
+msgstr ""
+
+msgid "{} {} to choose, {} to open, {} to clear"
+msgstr ""
+
+msgid "update, updates, upgrade, new version, system, security, virus, antivirus, firmware, BIOS"
+msgstr ""
+
+msgid "app, apps, application, program, software, install, uninstall, remove, store, Word, Excel, PowerPoint"
+msgstr ""
+
+msgid "site, website, web page, shortcut, YouTube, Facebook, Instagram, Spotify, Outlook, Deezer"
+msgstr ""
+
+msgid "disk, space, storage, full, clean, clean up, delete, trash, slow, cache"
+msgstr ""
+
+msgid "backup, back up, save, copy, USB, external drive, photos, documents, restore, lost files"
+msgstr ""
+
+msgid "printer, print, scanner, scan, ink"
+msgstr ""
+
+msgid "new computer, old computer, move, migrate, export, import, LocalSend"
+msgstr ""
+
+msgid "name, computer name, rename, processor, CPU, memory, RAM, model, about, system information"
+msgstr ""
+
+msgid "battery, charge, charging, laptop, plugged in"
+msgstr ""
+
+msgid "disk, drive, hard drive, partition, mount, USB, external drive"
+msgstr ""
+
+msgid "theme, dark, light, layout, panel, dock, taskbar, wallpaper, background, colors, appearance"
+msgstr ""
+
+msgid "graphics card, GPU, driver, games, NVIDIA"
+msgstr ""
+
+msgid "font, fonts, Arial, Times New Roman, Word, Windows, documents"
+msgstr ""
+
+msgid "child, children, kids, parental control, screen time, bedtime, family"
+msgstr ""
+
+msgid "go back, previous version, undo, broken, problem after an update, restore"
+msgstr ""
+
+msgid "repair, fix, broken, reset, missing, problem, restore"
+msgstr ""
+
+msgid "help, question, problem, bug, crash, slow, support, guide, documentation, manual"
+msgstr ""
+
+msgid "terminal, command, ujust, developer, advanced, beta, BIOS, UEFI, virtual machine"
+msgstr ""
+
+msgid "Word, Excel, PowerPoint, documents, spreadsheet, presentation, PDF, writing"
+msgstr ""
+
+msgid "email, mail, chat, messages, video call, Zoom, Skype, Teams, WhatsApp"
+msgstr ""
+
+msgid "browser, web, navigator, Firefox, Chromium"
+msgstr ""
+
+msgid "password, password manager, safe"
+msgstr ""
+
+msgid "photo, photos, pictures, drawing, image editing, Photoshop"
+msgstr ""
+
+msgid "video, videos, music, editing, recording, streaming, VLC"
+msgstr ""
+
+msgid "games, gaming, play, controller"
+msgstr ""
+
+msgid "school, homework, education, learning, math, science"
+msgstr ""
+
+msgid "programming, code, developer, IDE, Git"
+msgstr ""
+
+msgid "Wi-Fi"
+msgstr ""
+
+msgid "wifi, wireless, internet, network, connection, hotspot"
+msgstr ""
+
+msgid "Network"
+msgstr ""
+
+msgid "network, internet, ethernet, cable, wired, connection, proxy"
+msgstr ""
+
+msgid "VPN"
+msgstr ""
+
+msgid "VPN, private network"
+msgstr ""
+
+msgid "Bluetooth"
+msgstr ""
+
+msgid "bluetooth, headphones, earbuds, speaker, wireless"
+msgstr ""
+
+msgid "Displays"
+msgstr ""
+
+msgid "screen, display, monitor, resolution, brightness, night light, projector, second screen"
+msgstr ""
+
+msgid "sound, volume, speakers, headphones, microphone, audio"
+msgstr ""
+
+msgid "Power and battery"
+msgstr ""
+
+msgid "power, sleep, suspend, energy, battery, power saving"
+msgstr ""
+
+msgid "Keyboard"
+msgstr ""
+
+msgid "keyboard, layout, typing, keys, shortcuts"
+msgstr ""
+
+msgid "Mouse"
+msgstr ""
+
+msgid "mouse, pointer, cursor, scrolling, speed"
+msgstr ""
+
+msgid "Touchpad"
+msgstr ""
+
+msgid "touchpad, trackpad, tap, click, scrolling"
+msgstr ""
+
+msgid "Users"
+msgstr ""
+
+msgid "user, users, account, password, login, sign in, picture"
+msgstr ""
+
+msgid "Wallpaper"
+msgstr ""
+
+msgid "wallpaper, background, picture, desktop"
+msgstr ""
+
+msgid "Date and time"
+msgstr ""
+
+msgid "date, time, clock, hour, time zone"
+msgstr ""
+
+msgid "Language and region"
+msgstr ""
+
+msgid "language, region, formats, translation"
+msgstr ""
+
+msgid "Accessibility"
+msgstr ""
+
+msgid "accessibility, magnifier, zoom, contrast, screen reader, larger text"
+msgstr ""
+
+msgid "Notifications"
+msgstr ""
+
+msgid "notifications, do not disturb, alerts"
+msgstr ""
+
+msgid "Default apps"
+msgstr ""
+
+msgid "default apps, browser, email, mail, open with, PDF"
+msgstr ""
+
+msgid "How it works"
+msgstr ""
+
+msgid "Your files are protected"
+msgstr ""
+
+msgid "Your documents and photos are only on this computer."
+msgstr ""
+
+msgid "Add or set up"
+msgstr ""
+
+msgid "Most printers need nothing: turn yours on and print."
+msgstr ""
+
+msgid "They show in the print window of every app."
+msgstr ""
+
+msgid "Not installed"
+msgstr ""
+
+msgid "Every app of your account can use them."
+msgstr ""
+
+msgid "Other fonts stand in for them: documents made on Windows can look different."
+msgstr ""
+
+msgid "Secure Boot does not let it load yet."
+msgstr ""
+
+msgid "Allowed at the next restart"
+msgstr ""
+
+msgid "Follow the steps below on the blue screen."
+msgstr ""
+
+msgid "Linux's own driver works with this card."
+msgstr ""
+
+msgid "No NVIDIA graphics card in this computer: its open driver is already the right one."
+msgstr ""
+
+msgid "Plug in a USB drive or an external disk"
+msgstr ""
+
+msgid "It keeps the copies: leave it plugged in, or plug it in again from time to time."
+msgstr ""
+
+msgid "Choose it in Backups"
+msgstr ""
+
+msgid "The button above opens the Backups app, which guides you."
+msgstr ""
+
+msgid "That's all"
+msgstr ""
+
+msgid "New copies are then made on their own. A lost or deleted file comes back from the Backups app."
+msgstr ""
+
+msgid "Turn the printer on"
+msgstr ""
+
+msgid "Plugged in by USB, or on the same Wi-Fi as this computer."
+msgstr ""
+
+msgid "Print from any app"
+msgstr ""
+
+msgid "It shows up by itself in the print window: most printers need no driver."
+msgstr ""
+
+msgid "Not there?"
+msgstr ""
+
+msgid "“Add or set up” adds it by hand, or changes its settings."
+msgstr ""
+
+msgid "Leave it on when the laptop stays plugged in"
+msgstr ""
+
+msgid "A battery kept full all day wears out sooner."
+msgstr ""
+
+msgid "Turn it off before a trip"
+msgstr ""
+
+msgid "The battery then charges fully. Turn it on again once back."
+msgstr ""
+
+msgid "It stays as you leave it"
+msgstr ""
+
+msgid "The change takes effect at once, and stays after a restart."
+msgstr ""
+
+msgid "Install them once"
+msgstr ""
+
+msgid "They are downloaded from Microsoft's own files, for your account."
+msgstr ""
+
+msgid "Documents made on Windows look as they should"
+msgstr ""
+
+msgid "In LibreOffice, the browser and every other app."
+msgstr ""
+
+msgid "Restart the apps that were open"
+msgstr ""
+
+msgid "They see the new fonts once started again."
+msgstr ""
+
+msgid "Click “Use it”"
+msgstr ""
+
+msgid "Celenn OS downloads its NVIDIA edition in the background. Your files and apps stay as they are."
+msgstr ""
+
+msgid "Restart when it is ready"
+msgstr ""
+
+msgid "The computer then starts with NVIDIA's own driver."
+msgstr ""
+
+msgid "Allow the driver once, if asked"
+msgstr ""
+
+msgid "With Secure Boot on, this page then shows how, step by step."
+msgstr ""
+
+msgid "Click “Allow”, then restart"
+msgstr ""
+
+msgid "Your password is asked first."
+msgstr ""
+
+msgid "On the blue screen, choose Enroll MOK"
+msgstr ""
+
+msgid "Then Continue and Yes. The keyboard may be in QWERTY."
+msgstr ""
+
+msgid "Type celennos, then choose Reboot"
+msgstr ""
+
+msgid "The driver loads from then on. This is asked only once."
+msgstr ""
+
+msgid "Nothing to install"
+msgstr ""
+
+msgid "NVIDIA's driver is part of Celenn OS: it comes with each new version."
+msgstr ""
+
+msgid "Something wrong after an update?"
+msgstr ""
+
+msgid "“Go back” returns to the previous version, driver included."
+msgstr ""
+
+msgid "Click “Go back to it”"
+msgstr ""
+
+msgid "The previous version is set to start at the next restart."
+msgstr ""
+
+msgid "The computer starts as it was before the last update."
+msgstr ""
+
+msgid "Updates start again with the next version"
+msgstr ""
+
+msgid "The one you left will not be installed again."
+msgstr ""
+
+msgid "Back to the version of {} at the next restart"
+msgstr ""
+
+msgid "The version of {} is set aside"
+msgstr ""
+
+msgid "The one before the last update."
+msgstr ""
+
+msgid "Your computer is up to date"
+msgstr ""
+
+msgid "Checked today at {}."
+msgstr ""
+
+msgid "Checked yesterday at {}."
+msgstr ""
+
+msgid "Last checked on {}."
+msgstr ""
+
+msgid "The latest changes, in a few lines."
+msgstr ""
+
+msgid "Read"
+msgstr ""
+
+msgid "Your apps"
+msgstr ""
+
+msgid "Read the guide"
+msgstr ""
+
+msgid "Updates, software, tips: most answers are there."
+msgstr ""
+
+msgid "The guided tour of the first start."
+msgstr ""
+
+msgid "Talk to someone"
+msgstr ""
+
+msgid "Other users and the makers of Celenn OS answer. Needs a free GitHub account."
+msgstr ""
+
+msgid "Prepares a report with the details of this computer, without personal data. Needs a GitHub account."
+msgstr ""
+
+msgid "Open Files"
+msgstr ""
+
+msgid "Storage"
+msgstr ""
+
+msgid "{}, {} free"
+msgstr ""
+
+msgid "Development tools"
+msgstr ""
+
+msgid "Code editors, languages and containers, in Install apps."
+msgstr ""
+
+msgid "A padlock marks what asks for {}'s password."
+msgstr ""
+
+msgid "A padlock marks what asks for the password of a parent or an administrator."
+msgstr ""
+
+msgid "Show technical details"
+msgstr ""
+
+msgid "The ujust commands, the exact versions and the update log."
+msgstr ""
+
+msgid "Exact version"
+msgstr ""
+
+msgid "Update log"
+msgstr ""
+
+msgid "What the last checks for updates did, line by line."
+msgstr ""
+
+msgid "Nothing in the log yet, or only an administrator can read it."
 msgstr ""

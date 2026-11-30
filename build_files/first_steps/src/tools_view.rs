@@ -1,11 +1,38 @@
 // Celenn OS Tools: a tool's page in the window (tools.rs). Its header (its
 // symbol, its name, what it does, the "?" of its guide), its rows, which
 // come from the pages that hold their state, then the way back to the
-// toolbox and the matching command.
+// toolbox and, with technical details shown (tools_details.rs), the
+// matching command.
 
 use super::*;
 
 impl App {
+    /// Escape (once the dialog of what did not work is closed), Alt + Left
+    /// and the mouse's back button: one step back. On a tool, what the tool
+    /// has open first (its question, its field, its list), then the toolbox;
+    /// on the toolbox, the search emptied.
+    pub(super) fn back(&mut self) -> Task<Message> {
+        let back = match self.tool {
+            None => self.overview.back().map(Message::Overview),
+            Some(Tool::WebApps) => self.webapps.back().map(Message::WebApps),
+            // (the other tools: only the questions of more.rs)
+            Some(tool) => {
+                let part = match tool {
+                    Tool::Inside => Some(more::Part::Inside),
+                    Tool::Apps => Some(more::Part::Apps),
+                    _ => None,
+                };
+                self.more.back(part).map(Message::More)
+            }
+        };
+        match back {
+            Back::Page(message) => self.handle(message),
+            Back::Wait => Task::none(),
+            Back::Leave if self.tool.is_some() => self.handle(Message::Open(None)),
+            Back::Leave => Task::none(),
+        }
+    }
+
     /// A tool's rows: the parts of the pages it shows
     pub(super) fn tool_view(&self, tool: Tool) -> Element<'_, Message> {
         let space_s = theme::spacing().space_s;
@@ -23,6 +50,11 @@ impl App {
                             .view(maintenance::Part::Firmware)
                             .map(Message::Maintenance),
                     );
+                }
+                if self.details
+                    && let Some(details) = self.updates.details_view()
+                {
+                    parts.push(details.map(Message::Updates));
                 }
                 parts
             }
@@ -46,9 +78,7 @@ impl App {
             Tool::Help => vec![self.help.view().map(Message::Help)],
             Tool::WebApps => vec![self.webapps.view().map(Message::WebApps)],
             Tool::Advanced => vec![
-                self.updates
-                    .view(updates_page::Part::Advanced)
-                    .map(Message::Updates),
+                self.updates.advanced(self.details_row(), Message::Updates),
                 more(more::Part::Advanced),
             ],
             _ => vec![more(more_part(tool))],
@@ -72,24 +102,41 @@ impl App {
             ..
         } = theme::spacing();
         let (title, lead, _) = tool.texts();
-        // A child or a standard account: the changes that need root ask for
-        // someone else's password, said once under the purpose of the tools
-        // that have such changes
-        let asks_root = !matches!(
+        // A child or a standard account: the controls that need root ask
+        // for someone else's password, and carry a padlock
+        // (common::admin_only), said under the purpose of the tools that
+        // have such controls
+        let asks_root = matches!(
             tool,
-            Tool::Backup | Tool::Transfer | Tool::Inside | Tool::Look | Tool::Help | Tool::WebApps
+            Tool::Update
+                | Tool::Apps
+                | Tool::Space
+                | Tool::Inside
+                | Tool::Disks
+                | Tool::Nvidia
+                | Tool::Rollback
+                | Tool::Repair
+                | Tool::Advanced
         );
-        let lead = if system::is_admin() || !asks_root {
-            tr(lead).to_owned()
-        } else {
-            format!(
-                "{}\n{}",
-                tr(lead),
-                tr("Some changes ask for the password of a parent or an administrator.")
-            )
-        };
+        // Whose password, by name when one person is the administrator,
+        // next to the padlock the controls that ask for it carry
+        // (common::admin_only)
+        let password = (!system::is_admin() && asks_root).then(|| {
+            let text = match system::admin_names() {
+                [name] => fill(tr("A padlock marks what asks for {}'s password."), name),
+                _ => tr(
+                    "A padlock marks what asks for the password of a parent or an administrator.",
+                )
+                .to_owned(),
+            };
+            widget::row::with_capacity(2)
+                .spacing(space_xxs)
+                .align_y(Alignment::Center)
+                .push(common::symbol("changes-prevent-symbolic", 14))
+                .push(dim_caption(text).wrapping(Wrapping::Word))
+        });
         let help = widget::tooltip(
-            widget::button::icon(common::symbol_handle("help-browser-symbolic", 0))
+            widget::button::icon(common::symbol_handle("dialog-question-symbolic", 0))
                 .name(tr("Help on this tool"))
                 .on_press(Message::Docs(Some(tool))),
             text::body(tr("Help on this tool")),
@@ -100,10 +147,11 @@ impl App {
             .align_y(Alignment::Center)
             .push(common::tool_icon(tool.icon(), 44))
             .push(
-                widget::column::with_capacity(2)
+                widget::column::with_capacity(3)
                     .spacing(2)
                     .push(text::title3(tr(title)))
-                    .push(dim_caption(lead).wrapping(Wrapping::Word))
+                    .push(dim_caption(tr(lead)).wrapping(Wrapping::Word))
+                    .push_maybe(password)
                     .width(Length::Fill),
             )
             .push(help);
@@ -113,11 +161,13 @@ impl App {
         } else {
             widget::space::vertical().height(Length::Shrink).into()
         };
+        // (nothing under the rows: the footer's own margin keeps them apart
+        // from it, and a page that fits in the window never scrolls for
+        // an empty space)
         let body = widget::column::with_capacity(3)
             .push(header)
             .push(widget::space::vertical().height(space_m))
-            .push(rows)
-            .push(widget::space::vertical().height(space_m));
+            .push(rows);
         let mut footer = widget::row::with_capacity(5)
             .spacing(space_xxs)
             .align_y(Alignment::Center)
@@ -127,7 +177,9 @@ impl App {
                     .on_press(Message::Open(None)),
             )
             .push(widget::space::horizontal().width(Length::Fill));
-        if let Some(command) = tool.command() {
+        if self.details
+            && let Some(command) = tool.command()
+        {
             footer = footer
                 .push(dim_caption(tr("In a terminal:")))
                 .push(text::monotext(command).size(13))

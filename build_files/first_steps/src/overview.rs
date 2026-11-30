@@ -12,7 +12,9 @@
 // what it tells changed, rather than going from its usual words to how
 // things are as each part is read.
 
-use crate::common::{Summary, dim_caption, fill, label, row_title, state_icon, tool_icon};
+use crate::common::{
+    Back, Standing, Summary, dim_caption, fill, row_title, standing_icon, tool_icon, two_lines,
+};
 use crate::failure::{self, Failed};
 use crate::i18n::tr;
 use crate::maintenance::{self, Disk};
@@ -34,13 +36,15 @@ pub use kept::{keep_tiles, kept_tiles, tile_shown};
 // The search through every tool and setting
 #[path = "overview_search.rs"]
 mod search;
+// Where things stand, at the top
+#[path = "overview_status.rs"]
+mod status;
 pub(crate) use search::fold;
-use search::search;
+pub use search::texts as search_texts;
+pub use status::{Alert, TEXTS as STATUS_TEXTS};
 
 pub const TEXTS: &[&str] = &[
-    "All is well: Celenn OS looks after itself.",
-    "One thing needs your attention: {}",
-    "{} things need your attention: {}",
+    "Up to date",
     "Up to date, version {}",
     "Ready at the next restart.",
     "Updates are paused",
@@ -49,15 +53,15 @@ pub const TEXTS: &[&str] = &[
     "{} devices have an update.",
     "Not set up yet.",
     "Last backup today.",
+    "Last backup yesterday.",
     "Last backup {} days ago.",
     "{} free",
     "Almost full: {} free.",
     "Backups",
-    "Not set up yet. A USB drive is enough: Déjà Dup keeps a copy of your home folder.",
+    "Your files are protected",
+    "Your documents and photos are only on this computer.",
     "Set up",
     "Open",
-    "Search a tool",
-    "Nothing found.",
     "Version {}",
 ];
 
@@ -65,10 +69,6 @@ pub const TEXTS: &[&str] = &[
 const BACKUP_DAYS: u64 = 14;
 
 const DEJA_DUP: &str = "deja-dup";
-
-/// The height of the line that says where things stand: a line of body
-/// text (libcosmic's text::body), the tallest of what it shows
-const STATUS_HEIGHT: f32 = 21.0;
 
 /// fwupd's list is asked for again when the toolbox is shown once the last
 /// answer is older than this: fwupd takes a moment, and its list changes
@@ -117,11 +117,23 @@ pub enum Message {
     /// Devices with a firmware update; None: fwupd did not answer
     Firmware(Option<usize>),
     Search(String),
+    /// Enter in the search: opens what it found first
+    Submit,
     /// Opens a tool (handled by the window, tools.rs)
     Go(Tool),
     Backups,
     /// The first steps tour again
     Tour,
+    /// Up or down among the search's results (the arrows, tools.rs)
+    Move(isize),
+    /// A page of COSMIC Settings the search found: its title, its name
+    Settings(&'static str, &'static str),
+    /// The guide, its search open on these words
+    Guide(String),
+    /// "Later" on a tool's warning (overview_status.rs)
+    Later(Tool),
+    /// Restart into the new version (the window asks Update, tools.rs)
+    Restart,
     /// The documentation
     Docs,
     /// A program a button starts did not start
@@ -140,6 +152,10 @@ pub struct Page {
     /// When fwupd was last asked
     firmware_at: Instant,
     query: String,
+    /// The search's result Enter opens
+    selected: usize,
+    /// The tools' warnings put aside with "Later" (overview_status.rs)
+    later: std::collections::BTreeMap<String, u64>,
     /// What did not work, until the window takes it for its dialog
     failed: Option<Failed<Message>>,
 }
@@ -228,6 +244,8 @@ impl Page {
                 deja_dup: crate::system::in_path(DEJA_DUP),
                 firmware_at: Instant::now(),
                 query: String::new(),
+                selected: 0,
+                later: status::read_later(),
                 failed: None,
             },
             Task::batch([
@@ -277,7 +295,34 @@ impl Page {
         match message {
             Message::Facts(facts) => self.facts = Some(*facts),
             Message::Firmware(devices) => self.firmware = Some(devices),
-            Message::Search(query) => self.query = query,
+            Message::Search(query) => {
+                self.query = query;
+                self.selected = 0;
+            }
+            Message::Move(step) => self.step(step),
+            Message::Submit => {
+                if let Some(message) = self.chosen() {
+                    return Task::done(cosmic::Action::App(message));
+                }
+            }
+            Message::Settings(title, page) => {
+                return failure::launch(
+                    "cosmic-settings",
+                    &[page],
+                    crate::common::open_title(tr(title)),
+                    Message::Settings(title, page),
+                    Message::Failed,
+                );
+            }
+            Message::Guide(query) => {
+                return failure::launch(
+                    "xdg-open",
+                    &[&search::guide_url(&query)],
+                    fill(tr("Search “{}” in the guide"), &query),
+                    Message::Guide(query.clone()),
+                    Message::Failed,
+                );
+            }
             Message::Backups => {
                 return failure::launch(
                     DEJA_DUP,
@@ -300,14 +345,15 @@ impl Page {
                 return failure::launch(
                     "xdg-open",
                     &[&crate::common::site_url("docs/")],
-                    tr("Help on this tool"),
+                    tr("Open the guide"),
                     Message::Docs,
                     Message::Failed,
                 );
             }
             Message::Failed(failed) => self.failed = Some(*failed),
-            // tools.rs opens the tool
-            Message::Go(_) => {}
+            Message::Later(tool) => self.put_aside(tool),
+            // tools.rs opens the tool, and asks Update to restart
+            Message::Go(_) | Message::Restart => {}
         }
         Task::none()
     }
@@ -317,10 +363,20 @@ impl Page {
         self.failed.take()
     }
 
+    /// What Escape or the back button does on the toolbox: empties the
+    /// search (tools_view.rs)
+    pub fn back(&self) -> Back<Message> {
+        if self.query.is_empty() {
+            Back::Leave
+        } else {
+            Back::Page(Message::Search(String::new()))
+        }
+    }
+
     /// What Update's tile says: the system (from the Update tool,
     /// updates_page.rs; None while it is read), and the devices with a
     /// firmware update
-    pub fn update_summary(&self, system: Option<Result<System, String>>) -> Summary {
+    pub fn update_summary(&self, system: Option<Result<System, String>>, details: bool) -> Summary {
         let firmware = self.firmware.flatten();
         match system {
             Some(Ok(System { paused: true, .. })) => {
@@ -334,10 +390,12 @@ impl Page {
                 Some(devices) if devices > 1 => {
                     Summary::Warns(fill(tr("{} devices have an update."), &devices.to_string()))
                 }
-                _ => Summary::Says(fill(
+                // (technical details shown: with the version's number)
+                _ if details => Summary::Says(fill(
                     tr("Up to date, version {}"),
                     &shown_version(&system.version),
                 )),
+                _ => Summary::Says(tr("Up to date").to_owned()),
             },
             Some(Err(_)) => Summary::Warns(tr("Could not read the version.").to_owned()),
             None => Summary::Unknown,
@@ -355,6 +413,11 @@ impl Page {
         self.firmware.is_some()
     }
 
+    /// The devices with a firmware update, once fwupd answered
+    pub fn firmware_devices(&self) -> Option<usize> {
+        self.firmware.flatten()
+    }
+
     /// What the tiles of Protect your files and Free up space say
     pub fn summary(&self, tool: Tool) -> Summary {
         let Some(facts) = &self.facts else {
@@ -369,6 +432,7 @@ impl Page {
                 None => Summary::Hidden,
                 Some(Backup::Never) => Summary::Warns(tr("Not set up yet.").to_owned()),
                 Some(Backup::Last(0)) => Summary::Says(tr("Last backup today.").to_owned()),
+                Some(Backup::Last(1)) => Summary::Says(tr("Last backup yesterday.").to_owned()),
                 Some(Backup::Last(days)) => {
                     let text = fill(tr("Last backup {} days ago."), &days.to_string());
                     if days > BACKUP_DAYS {
@@ -390,47 +454,69 @@ impl Page {
         }
     }
 
-    /// Protect your files: Déjà Dup, how recent the last backup is
+    /// Protect your files: where things stand (the Backups app, Déjà Dup,
+    /// and how recent the last backup is), then how it works
     pub fn backup_view(&self) -> Element<'_, Message> {
         let space_s = theme::spacing().space_s;
         let backup = self.facts.as_ref().and_then(|facts| facts.backup.clone());
-        let (caption, button) = match backup {
+        let protected = tr("Your files are protected").to_owned();
+        let (standing, title, caption, button) = match backup {
             None | Some(Backup::Never) => (
-                tr("Not set up yet. A USB drive is enough: Déjà Dup keeps a copy of your home folder.")
-                    .to_owned(),
+                Standing::Warns,
+                tr("Not set up yet.").trim_end_matches('.').to_owned(),
+                tr("Your documents and photos are only on this computer.").to_owned(),
                 widget::button::suggested(tr("Set up")),
             ),
+            Some(Backup::Last(days)) if days > BACKUP_DAYS => (
+                Standing::Warns,
+                fill(tr("Your last backup is {} days old"), &days.to_string()),
+                tr("Plug in the drive your copies go to.").to_owned(),
+                widget::button::suggested(tr("Open")),
+            ),
             Some(Backup::Last(0)) => (
+                Standing::Good,
+                protected,
                 tr("Last backup today.").to_owned(),
                 widget::button::standard(tr("Open")),
             ),
+            Some(Backup::Last(1)) => (
+                Standing::Good,
+                protected,
+                tr("Last backup yesterday.").to_owned(),
+                widget::button::standard(tr("Open")),
+            ),
             Some(Backup::Last(days)) => (
+                Standing::Good,
+                protected,
                 fill(tr("Last backup {} days ago."), &days.to_string()),
-                if days > BACKUP_DAYS {
-                    widget::button::suggested(tr("Open"))
-                } else {
-                    widget::button::standard(tr("Open"))
-                },
+                widget::button::standard(tr("Open")),
             ),
         };
-        settings::section()
-            .add(
-                settings::item_row(vec![
-                    state_icon("document-save-symbolic", false),
-                    label(tr("Backups"), caption),
-                    button.on_press(Message::Backups).into(),
-                ])
-                .spacing(space_s),
+        widget::column::with_capacity(2)
+            .spacing(space_s)
+            .push(
+                settings::section().add(
+                    settings::item_row(vec![
+                        standing_icon(standing),
+                        two_lines(row_title(title).into(), caption),
+                        button.on_press(Message::Backups).into(),
+                    ])
+                    .spacing(space_s),
+                ),
             )
+            .push(crate::tool_steps::view(crate::tool_steps::BACKUP))
             .into()
     }
 
     /// The toolbox: where things stand (once every tile shown says
-    /// something), the search, the tiles of the tools shown (in GROUPS'
-    /// order, with what each says); and its footer
+    /// something: what needs attention, said by the window, tools_status.rs,
+    /// or a new version waiting), the search, the tiles of the tools shown
+    /// (in GROUPS' order, with what each says); and its footer
     pub fn view<'a>(
         &'a self,
         tiles: &[(Tool, Summary)],
+        alerts: &[Alert],
+        staged: bool,
     ) -> (Element<'a, Message>, Element<'a, Message>) {
         let cosmic_theme::Spacing {
             space_xxs,
@@ -438,57 +524,26 @@ impl Page {
             space_s,
             ..
         } = theme::spacing();
-        let attention: Vec<&str> = tiles
-            .iter()
-            .filter(|(_, summary)| matches!(summary, Summary::Warns(_)))
-            .map(|(tool, _)| tr(tool.title()))
-            .collect();
         let settled = tiles
             .iter()
             .all(|(_, summary)| *summary != Summary::Pending);
-        let status: Element<'a, Message> = match attention.len() {
-            // (not "All is well" before it is known: an empty line)
-            _ if !settled => widget::space::horizontal().width(Length::Shrink).into(),
-            0 => dim_caption(tr("All is well: Celenn OS looks after itself.")).into(),
-            count => {
-                let names = attention.join(", ");
-                let line = if count == 1 {
-                    fill(tr("One thing needs your attention: {}"), &names)
-                } else {
-                    fill(
-                        &fill(tr("{} things need your attention: {}"), &count.to_string()),
-                        &names,
-                    )
-                };
-                widget::row::with_capacity(2)
-                    .spacing(space_xxs)
-                    .align_y(Alignment::Center)
-                    .push(warning(
-                        crate::common::symbol("dialog-warning-symbolic", 16).into(),
-                    ))
-                    .push(text::body(line))
-                    .into()
-            }
-        };
-        // The line keeps its height whatever it says, and when it says
-        // nothing yet, so that the search and the tiles never move
-        let status = widget::row::with_capacity(2)
-            .align_y(Alignment::Center)
-            .push(widget::space::vertical().height(STATUS_HEIGHT))
-            .push(status);
-        let search = widget::search_input(tr("Search a tool"), self.query.as_str())
+        // (its zone keeps its height whatever it shows, and when it shows
+        // nothing yet, so that the search and the tiles never move)
+        let status = self.status_view(alerts, staged, settled);
+        let search = widget::search_input(tr("What do you want to do?"), self.query.as_str())
+            .id(search_id())
             .on_input(Message::Search)
+            .on_submit(|_| Message::Submit)
             .on_clear(Message::Search(String::new()))
-            .width(Length::Fixed(360.0));
+            .width(Length::Fixed(440.0));
         // The group headings sit close to their tiles, so that every tile
         // fits without scrolling in the window COSMIC opens on a 1080p
         // screen (693 px high)
         let mut body = widget::column::with_capacity(8)
             .align_x(Alignment::Center)
             .push(text::title3(tr("Toolbox")))
-            .push(widget::space::vertical().height(space_xxs))
             .push(status)
-            .push(widget::space::vertical().height(space_s))
+            .push(widget::space::vertical().height(space_xxs))
             .push(search)
             .push(widget::space::vertical().height(space_xs));
         if self.query.trim().is_empty() {
@@ -534,40 +589,25 @@ impl Page {
             .spacing(space_xxs)
             .align_y(Alignment::Center)
             .push(
-                widget::button::standard(tr("For experienced users…"))
+                widget::button::standard(tr("For experienced users"))
                     .on_press(Message::Go(Tool::Advanced)),
             )
             .push(widget::space::horizontal().width(Length::Fill))
             .push(widget::button::standard(tr("First steps again")).on_press(Message::Tour))
             .push(widget::tooltip(
-                widget::button::icon(crate::common::symbol_handle("help-browser-symbolic", 0))
-                    .name(tr("Help on this tool"))
+                widget::button::icon(crate::common::symbol_handle("dialog-question-symbolic", 0))
+                    .name(tr("Open the guide"))
                     .on_press(Message::Docs),
-                text::body(tr("Help on this tool")),
+                text::body(tr("Open the guide")),
                 widget::tooltip::Position::Top,
             ));
         (body.into(), footer.into())
     }
+}
 
-    fn results(&self) -> Element<'_, Message> {
-        let found = search(&self.query);
-        if found.is_empty() {
-            return text::body(tr("Nothing found.")).into();
-        }
-        let mut section = settings::section();
-        for (title, tool) in found {
-            section = section.add(
-                settings::item_row(vec![
-                    label(tr(title), tr(tool.title()).to_owned()),
-                    widget::button::standard(tr("Open"))
-                        .on_press(Message::Go(tool))
-                        .into(),
-                ])
-                .align_y(Alignment::Center),
-            );
-        }
-        section.into()
-    }
+/// The search, focused by Ctrl + F (tools.rs)
+pub fn search_id() -> widget::Id {
+    widget::Id::new("toolbox-search")
 }
 
 /// In the warning color
@@ -601,19 +641,43 @@ const ROOMY_LINES: usize = 5;
 fn tile<'a>(tool: Tool, summary: &Summary, height: f32) -> Element<'a, Message> {
     let cosmic_theme::Spacing { space_s, .. } = theme::spacing();
     let (title, _, usual) = tool.texts();
+    // A label, as the title: without the final period of the sentences
+    // some captions share with the pages. Also what a screen reader says
+    // after the tile's name.
+    let said = match summary {
+        Summary::Warns(caption) | Summary::Says(caption) => caption.as_str(),
+        Summary::Unknown | Summary::Hidden => tr(usual),
+        Summary::Pending => "",
+    }
+    .trim_end_matches('.')
+    .to_owned();
     let caption: Element<'a, Message> = match summary {
-        Summary::Warns(caption) => {
-            warning(text::caption(caption.clone()).ellipsize(ONE_LINE).into())
+        Summary::Warns(_) => warning(text::caption(said.clone()).ellipsize(ONE_LINE).into()),
+        Summary::Says(_) | Summary::Unknown | Summary::Hidden => {
+            dim_caption(said.clone()).ellipsize(ONE_LINE).into()
         }
-        Summary::Says(caption) => dim_caption(caption.clone()).ellipsize(ONE_LINE).into(),
-        Summary::Unknown | Summary::Hidden => dim_caption(tr(usual)).ellipsize(ONE_LINE).into(),
         // (a line as high, empty, so that the title stays where it is)
         Summary::Pending => dim_caption(" ").into(),
+    };
+    // A warning: also a badge on the symbol, not the color alone
+    let icon = tool_icon(tool.icon(), 36);
+    let icon = if matches!(summary, Summary::Warns(_)) {
+        cosmic::iced::widget::Stack::new()
+            .push(icon)
+            .push(
+                badge()
+                    .apply(widget::container)
+                    .align_right(Length::Fixed(36.0))
+                    .align_top(Length::Fixed(36.0)),
+            )
+            .into()
+    } else {
+        icon
     };
     widget::row::with_capacity(2)
         .spacing(space_s)
         .align_y(Alignment::Center)
-        .push(tool_icon(tool.icon(), 36))
+        .push(icon)
         .push(
             widget::column::with_capacity(2)
                 .spacing(2)
@@ -629,7 +693,35 @@ fn tile<'a>(tool: Tool, summary: &Summary, height: f32) -> Element<'a, Message> 
         .padding(0)
         .width(Length::Fill)
         .height(Length::Fixed(height))
+        .name(tr(title))
+        .description(said)
         .on_press(Message::Go(tool))
+        .into()
+}
+
+/// The badge of a tile that needs attention: "!" in a small disk of the
+/// warning color, ringed with the tile's background so that it stands off
+/// the symbol
+fn badge<'a>() -> Element<'a, Message> {
+    text::caption("!")
+        .size(11)
+        .font(cosmic::font::bold())
+        .apply(widget::container)
+        .center(Length::Fixed(16.0))
+        .class(theme::Container::custom(|theme| {
+            let cosmic = theme.cosmic();
+            let component = &theme.current_container().component;
+            cosmic::iced::widget::container::Style {
+                text_color: Some(cosmic.bg_color().into()),
+                background: Some(cosmic::iced::Color::from(cosmic.warning_color()).into()),
+                border: cosmic::iced::Border {
+                    color: component.base.into(),
+                    width: 2.0,
+                    radius: 8.0.into(),
+                },
+                ..Default::default()
+            }
+        }))
         .into()
 }
 
@@ -803,7 +895,10 @@ mod tests {
             .map(|tool| (tool.texts().2, ""))
             .collect();
         captions.extend([
+            ("Up to date", ""),
             ("Up to date, version {}", "F45.20261128.1"),
+            ("Version of {}", "28 de fevereiro"),
+            ("Last backup yesterday.", ""),
             ("Ready at the next restart.", ""),
             ("Updates are paused", ""),
             ("One device has an update.", ""),
@@ -821,8 +916,8 @@ mod tests {
             ("Dark theme", ""),
             ("Light theme", ""),
             ("Its driver waits for your OK.", ""),
-            ("NVIDIA's own driver.", ""),
-            ("The open Linux driver.", ""),
+            ("Installed and in use.", ""),
+            ("The open driver is in use.", ""),
             ("Installed.", ""),
         ]);
         let po = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("po/tools");

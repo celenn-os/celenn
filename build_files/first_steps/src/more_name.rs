@@ -63,6 +63,16 @@ impl NameView {
             saving: false,
         }
     }
+
+    /// Whether the field is open (Rename pressed)
+    pub fn is_open(&self) -> bool {
+        self.typed.is_some()
+    }
+
+    /// Whether the new name is being saved (the password prompt)
+    pub fn is_saving(&self) -> bool {
+        self.saving
+    }
 }
 
 fn field_id() -> widget::Id {
@@ -270,26 +280,29 @@ impl Page {
                 .on_input(|typed| Message::Name(NameMessage::Input(typed)))
                 .on_submit(|_| Message::Name(NameMessage::Save));
         }
-        let buttons: Element<'a, Message> =
-            if self.name.saving {
-                widget::row::with_capacity(2)
-                    .spacing(space_xxs)
-                    .align_y(Alignment::Center)
-                    .push(widget::progress_bar::indeterminate_circular().size(20.0))
-                    .push(text::body(tr("Working…")))
-                    .into()
-            } else {
-                widget::row::with_capacity(2)
-                    .spacing(space_xxs)
-                    .push(
-                        widget::button::standard(tr("Cancel"))
-                            .on_press(Message::Name(NameMessage::Cancel)),
-                    )
-                    .push(widget::button::suggested(tr("Save")).on_press_maybe(
-                        (!name.is_empty()).then_some(Message::Name(NameMessage::Save)),
-                    ))
-                    .into()
-            };
+        let buttons: Element<'a, Message> = if self.name.saving {
+            widget::row::with_capacity(2)
+                .spacing(space_xxs)
+                .align_y(Alignment::Center)
+                .push(widget::progress_bar::indeterminate_circular().size(20.0))
+                .push(text::body(tr("Working…")))
+                .into()
+        } else {
+            widget::row::with_capacity(2)
+                .spacing(space_xxs)
+                .push(
+                    widget::button::standard(tr("Cancel"))
+                        .on_press(Message::Name(NameMessage::Cancel)),
+                )
+                .push(crate::common::admin_only(
+                    widget::button::suggested(tr("Save"))
+                        .on_press_maybe(
+                            (!name.is_empty()).then_some(Message::Name(NameMessage::Save)),
+                        )
+                        .into(),
+                ))
+                .into()
+        };
         name_layout(field.into(), note, buttons)
     }
 }

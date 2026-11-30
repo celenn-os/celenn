@@ -25,12 +25,7 @@ struct Remembered {
 /// (os-release), and whether a new one waits for the next restart (ostree's
 /// file for it, in /run)
 fn system_now() -> String {
-    let version = std::fs::read_to_string("/usr/lib/os-release")
-        .unwrap_or_default()
-        .lines()
-        .find_map(|line| line.strip_prefix("IMAGE_VERSION="))
-        .map(|version| version.trim_matches('"').to_owned())
-        .unwrap_or_default();
+    let version = crate::edition::image_version().unwrap_or_default();
     if Path::new("/run/ostree/staged-deployment").exists() {
         format!("{version} staged")
     } else {
@@ -177,7 +172,7 @@ mod tests {
         );
         // Not on this computer, whatever was kept
         assert_eq!(
-            tile_shown(Summary::Hidden, false, Some(&says("NVIDIA's own driver."))),
+            tile_shown(Summary::Hidden, false, Some(&says("Installed and in use."))),
             Summary::Hidden
         );
     }

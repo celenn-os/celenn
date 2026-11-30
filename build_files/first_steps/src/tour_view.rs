@@ -491,7 +491,7 @@ impl<T: Tour> App<T> {
         if let Some(on) = computer.battery_limit {
             rows.push(
                 settings::item_row(vec![
-                    row_icon("battery-good-symbolic"),
+                    row_icon("battery-level-80-symbolic"),
                     two_lines(
                         text::heading(tr("Take care of the battery")).into(),
                         tr("Stop charging at 80 % when the laptop stays plugged in: the battery lasts longer."),

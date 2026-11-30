@@ -146,7 +146,7 @@ impl Tool {
             ),
             Tool::Inside => (
                 "What's inside",
-                "Its name, what it is made of, and how it starts.",
+                "What it is made of, its name, and how it starts.",
                 "Name, processor, memory",
             ),
             Tool::Battery => (
@@ -186,7 +186,7 @@ impl Tool {
             ),
             Tool::Repair => (
                 "Repair",
-                "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your COSMIC settings.",
+                "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your desktop settings.",
                 "Apps, look, settings",
             ),
             Tool::Help => (
@@ -196,7 +196,7 @@ impl Tool {
             ),
             Tool::Advanced => (
                 "For experienced users",
-                "Useful when you know what you are doing. Each one is also a ujust command.",
+                "Nothing here is needed day to day. Useful when you know what you are doing.",
                 "Channel, versions, firmware, virtual machines",
             ),
         }
@@ -210,22 +210,24 @@ impl Tool {
     pub fn icon(self) -> &'static str {
         match self {
             Tool::Update => "software-update-available-symbolic",
-            Tool::Apps => "system-software-install-symbolic",
+            Tool::Apps => "software-store-symbolic",
             Tool::WebApps => "web-browser-symbolic",
-            Tool::Space => "edit-clear-all-symbolic",
-            Tool::Backup => "document-save-symbolic",
+            Tool::Space => "tool-brush-symbolic",
+            Tool::Backup => "security-high-symbolic",
             Tool::Print => "printer-symbolic",
             // Drawn for Celenn OS (branding/icons/build.py)
             Tool::Transfer => "celenn-tools-transfer-symbolic",
             Tool::Inside => "computer-symbolic",
-            Tool::Battery => "battery-symbolic",
+            Tool::Battery => "battery-level-80-symbolic",
             Tool::Disks => "drive-multidisk-symbolic",
             Tool::Look => "preferences-appearance-symbolic",
-            Tool::Nvidia => "video-display-symbolic",
+            Tool::Nvidia => "pci-card-symbolic",
             Tool::Fonts => "font-symbolic",
             Tool::Parental => "preferences-system-parental-controls-symbolic",
             Tool::Rollback => "edit-undo-symbolic",
-            Tool::Repair => "emblem-system-symbolic",
+            // The wrench and screwdriver, drawn for Celenn OS too (a gear
+            // says "settings" everywhere else)
+            Tool::Repair => "celenn-tools-maintenance-symbolic",
             Tool::Help => "help-browser-symbolic",
             Tool::Advanced => "preferences-other-symbolic",
         }
@@ -252,6 +254,8 @@ impl Tool {
     /// The command that does the same, for experienced users
     pub fn command(self) -> Option<&'static str> {
         match self {
+            // The same update as Check now (see the guide's updates)
+            Tool::Update => Some("ujust update"),
             Tool::Space => Some("ujust clean-system"),
             Tool::Battery => Some("ujust toggle-battery-limit"),
             Tool::Look => Some("ujust toggle-dark-mode"),

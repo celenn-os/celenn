@@ -37,6 +37,10 @@ pub struct State {
     /// The apps of each category installed (numbers of Category::tools())
     pub(super) installed: Vec<BTreeSet<usize>>,
     pub(super) brew: bool,
+    /// The disk the files are on (What's inside)
+    pub(super) storage: Option<crate::maintenance::Disk>,
+    /// The version of Celenn OS that runs (os-release)
+    pub(super) version: Option<String>,
 }
 
 /// The tools whose tile depends on the computer, known before the first
@@ -251,6 +255,8 @@ pub fn read_state() -> State {
             })
             .collect(),
         brew: Path::new(devtools::BREW).exists(),
+        storage: crate::maintenance::disk(),
+        version: crate::edition::image_version(),
     }
 }
 

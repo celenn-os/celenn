@@ -15,7 +15,9 @@
 //     installed them.
 //   - Firmware updates: opens GNOME Firmware.
 
-use crate::common::{ToastAsk, dim_caption, fill, label, row_title, state_icon, two_lines};
+use crate::common::{
+    Standing, ToastAsk, dim_caption, fill, label, row_title, standing_icon, state_icon, two_lines,
+};
 use crate::failure::{self, Failed, Outcome};
 use crate::housekeeping;
 use crate::i18n::tr;
@@ -37,7 +39,7 @@ pub const TEXTS: &[&str] = &[
     "{} free",
     "See what takes space",
     "Free up space",
-    "Removes what nothing uses any more: leftover parts of removed apps, unused container images, old downloads of tools.",
+    "Removes what nothing uses any more: what removed apps left behind, and old downloads.",
     "Clean up",
     "Cleaning up…",
     "{} freed",
@@ -59,7 +61,7 @@ pub const TEXTS: &[&str] = &[
     "Reinstall",
     "Installing…",
     "The apps are back.",
-    "Firmware updates",
+    "Device updates",
     "New versions of the BIOS, SSD, dock… from their makers.",
     "Open",
     "Clean up the system",
@@ -321,7 +323,7 @@ impl Page {
             }
             Message::Open(app) => {
                 let title = if app == FIRMWARE {
-                    crate::common::open_title(tr("Firmware updates"))
+                    crate::common::open_title(tr("Device updates"))
                 } else {
                     tr("See what takes space").to_owned()
                 };
@@ -421,16 +423,18 @@ impl Page {
                 .push(text::body(tr("Cleaning up…")))
                 .into()
         } else {
-            widget::button::suggested(tr("Clean up"))
-                .on_press_maybe(idle.then_some(Message::CleanUp))
-                .into()
+            crate::common::admin_only(
+                widget::button::suggested(tr("Clean up"))
+                    .on_press_maybe(idle.then_some(Message::CleanUp))
+                    .into(),
+            )
         };
         disk = disk.add(
             settings::item_row(vec![
-                state_icon("edit-clear-all-symbolic", false),
+                state_icon("tool-brush-symbolic", false),
                 label(
                     tr("Clean up the system"),
-                    tr("Removes what nothing uses any more: leftover parts of removed apps, unused container images, old downloads of tools.").to_owned(),
+                    tr("Removes what nothing uses any more: what removed apps left behind, and old downloads.").to_owned(),
                 ),
                 clean,
             ])
@@ -516,8 +520,13 @@ impl Page {
                 ),
             }
         };
+        // All there: a green tick
         let mut apps_row = vec![
-            state_icon("view-app-grid-symbolic", false),
+            standing_icon(if state.missing.is_empty() {
+                Standing::Good
+            } else {
+                Standing::Plain("view-app-grid-symbolic")
+            }),
             label(tr("Apps that come with Celenn OS"), caption),
         ];
         if self.busy == Some(Busy::Reinstalling) {
@@ -530,11 +539,11 @@ impl Page {
                     .into(),
             );
         } else if !state.missing.is_empty() {
-            apps_row.push(
+            apps_row.push(crate::common::admin_only(
                 widget::button::standard(tr("Reinstall"))
                     .on_press_maybe(idle.then_some(Message::Reinstall))
                     .into(),
-            );
+            ));
         }
         settings::section()
             .add(settings::item_row(apps_row).spacing(space_s))
@@ -551,7 +560,7 @@ impl Page {
                 settings::item_row(vec![
                     state_icon("application-x-firmware-symbolic", false),
                     two_lines(
-                        row_title(tr("Firmware updates")).into(),
+                        row_title(tr("Device updates")).into(),
                         tr("New versions of the BIOS, SSD, dock… from their makers.").to_owned(),
                     ),
                     widget::button::standard(tr("Open"))

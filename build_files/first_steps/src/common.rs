@@ -41,6 +41,28 @@ pub enum Summary {
     Pending,
 }
 
+/// What Escape, Alt + Left or the mouse's back button does on a tool's page
+/// (tools_view.rs): something of the page first (a question taken back, a
+/// field closed, a list of apps closed), nothing while a change runs in a
+/// dialog, else back to the toolbox
+#[derive(Clone, Debug)]
+pub enum Back<M> {
+    Page(M),
+    Wait,
+    Leave,
+}
+
+impl<M> Back<M> {
+    /// The page's message wrapped in the window's
+    pub fn map<N>(self, wrap: impl FnOnce(M) -> N) -> Back<N> {
+        match self {
+            Back::Page(message) => Back::Page(wrap(message)),
+            Back::Wait => Back::Wait,
+            Back::Leave => Back::Leave,
+        }
+    }
+}
+
 /// A tool's symbol in a round accent-colored button shape, as the dock's
 /// icons of Celenn OS: on the toolbox's tiles and at the top of a tool
 pub fn tool_icon<'a, M: 'static>(name: &'static str, size: u16) -> Element<'a, M> {
@@ -78,6 +100,57 @@ pub fn state_icon<'a, M: 'static>(name: &'static str, accent: bool) -> Element<'
     } else {
         icon.into()
     }
+}
+
+/// A control that asks for an administrator's password: a padlock in
+/// front of it on an account that is not one (the tool's header says whose
+/// password, tools_view.rs); the control alone for an administrator
+pub fn admin_only<'a, M: 'static>(control: Element<'a, M>) -> Element<'a, M> {
+    if crate::system::is_admin() {
+        return control;
+    }
+    widget::row::with_capacity(2)
+        .spacing(theme::spacing().space_xxs)
+        .align_y(cosmic::iced::Alignment::Center)
+        .push(symbol("changes-prevent-symbolic", 16))
+        .push(control)
+        .into()
+}
+
+/// Where things stand, in front of a tool's first row: all well, something
+/// to do, or nothing to judge (the row's own symbol)
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Standing {
+    Good,
+    Warns,
+    Plain(&'static str),
+}
+
+/// The symbol of a row that says where things stand: a green tick, the
+/// warning sign in the warning color, or the row's own symbol
+pub fn standing_icon<'a, M: 'static>(standing: Standing) -> Element<'a, M> {
+    let (name, warns) = match standing {
+        Standing::Good => ("emblem-default-symbolic", false),
+        Standing::Warns => ("dialog-warning-symbolic", true),
+        Standing::Plain(name) => return state_icon(name, false),
+    };
+    symbol(name, 24)
+        .apply(widget::container)
+        .class(theme::Container::custom(move |theme| {
+            let cosmic = theme.cosmic();
+            cosmic::iced::widget::container::Style {
+                icon_color: Some(
+                    if warns {
+                        cosmic.warning_color()
+                    } else {
+                        cosmic.success_color()
+                    }
+                    .into(),
+                ),
+                ..Default::default()
+            }
+        }))
+        .into()
 }
 
 pub use crate::style::{dim_caption, row_title, symbol, symbol_handle};
