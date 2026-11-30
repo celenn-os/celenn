@@ -189,8 +189,12 @@ THEME_BUNDLES_COMMIT="792870f4adbe13eb5c178f530f7e5b7aedfc6bb6"
 bundles_src=/tmp/cosmic-theme-bundles
 bundles_base="${THEME_BUNDLES_REPO%.git}"
 mkdir -p "${bundles_src}"
-curl -fsSL --retry 3 "${bundles_base}/archive/${THEME_BUNDLES_COMMIT}.tar.gz" \
-    | tar -xz -C "${bundles_src}" --strip-components=1
+# Downloads retry on any error, GitHub included (it sometimes answers 618),
+# and go to a file first so that a retry never repeats data in a pipe
+curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o /tmp/cosmic-theme-bundles.tar.gz \
+    "${bundles_base}/archive/${THEME_BUNDLES_COMMIT}.tar.gz"
+tar -xzf /tmp/cosmic-theme-bundles.tar.gz -C "${bundles_src}" --strip-components=1
+rm -f /tmp/cosmic-theme-bundles.tar.gz
 bundle_wallpapers=()
 bundles_media="https://media.githubusercontent.com/media/${bundles_base#https://github.com/}/${THEME_BUNDLES_COMMIT}"
 while IFS= read -r -d '' image; do
@@ -198,7 +202,7 @@ while IFS= read -r -d '' image; do
     if head -c 40 "${image}" | grep -q '^version https://git-lfs'; then
         oid="$(sed -n 's/^oid sha256:\([0-9a-f]\{64\}\)$/\1/p' "${image}")"
         test -n "${oid}"
-        curl -fsSL --retry 3 -o "${image}" "${bundles_media}/resources/backgrounds/${name}"
+        curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o "${image}" "${bundles_media}/resources/backgrounds/${name}"
         echo "${oid}  ${image}" | sha256sum -c -
     fi
     # The same image as one already there (cosmic-wallpapers): no duplicate
