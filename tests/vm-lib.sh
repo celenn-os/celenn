@@ -1495,6 +1495,8 @@ name_checks() {
 }
 
 PARENTAL_CHILD=lea
+# Python scripts of the system that the checks run as the child
+PROBES=/usr/local/share/celenn-tests
 # A child's session that only says it is locked (logind's LockedHint, which
 # the session's owner can set: busctl ... SetLockedHint) is locked for real by
 # the service, and its time still counts while its lock screen does not run
@@ -1583,16 +1585,37 @@ parental_checks() {
         || problem "no nftables rules for the web filter"
     wait_for 30 'systemctl is-active celenn-family-dns.service' \
         || problem "celenn-family-dns.service did not start"
+    # The probes below are Python scripts of the system (root's, outside the
+    # child's folders): the child may run those, not its own (Applications
+    # validated by a parent, below)
+    vm "install -d -m 0755 ${PROBES} && cat > ${PROBES}/resolve.py" <<'PROBE'
+import socket
+import sys
+try:
+    socket.getaddrinfo(sys.argv[1], 443)
+    print("resolved")
+except socket.gaierror as error:
+    print("noname" if error.errno == socket.EAI_NONAME else error)
+PROBE
+    vm "cat > ${PROBES}/connect.py" <<'PROBE'
+import socket
+import sys
+s = socket.socket()
+s.settimeout(10)
+try:
+    s.connect((sys.argv[1], int(sys.argv[2])))
+    print("open")
+except ConnectionRefusedError:
+    print("refused")
+except OSError as error:
+    print(error)
+PROBE
     # The filter answers this name itself (Firefox's DNS-over-HTTPS canary):
     # "no such name" for the child shows that its queries reach the filter,
     # without needing the family DNS servers on the internet
     local child_answer root_answer canary
-    canary="$(vm "runuser -u ${PARENTAL_CHILD} -- python3 -c 'import socket
-try:
-    socket.getaddrinfo(\"use-application-dns.net\", 443)
-    print(\"resolved\")
-except socket.gaierror as error:
-    print(\"noname\" if error.errno == socket.EAI_NONAME else error)'" 2>&1)" || true
+    canary="$(vm "runuser -u ${PARENTAL_CHILD} -- python3 ${PROBES}/resolve.py use-application-dns.net" 2>&1)" || true
+    [[ -n "${canary}" ]] || problem "a Python script of the system does not run on the child's account"
     echo "DNS-over-HTTPS canary for the child: ${canary}"
     [[ "${canary}" == noname ]] \
         || problem "the child's DNS queries do not reach the family filter (${canary})"
@@ -1620,6 +1643,40 @@ except socket.gaierror as error:
     fi
     vm "journalctl -b --no-pager -u celenn-parental-controls.service -g 'stopped .*home/${PARENTAL_CHILD}/game'" >/dev/null \
         || echo "::warning::Parental controls: the service did not log the downloaded program it stopped"
+    # ... and so are its scripts, code it types, a program it starts through
+    # the system's loader, and a program file of its own outside its folders
+    # (as a container's programs are: /usr/bin/... in the container), each as
+    # it starts
+    vm "printf '#!/usr/bin/bash\nsleep 300\n' > /home/${PARENTAL_CHILD}/game.sh \
+        && printf 'import time\ntime.sleep(300)\n' > /home/${PARENTAL_CHILD}/game.py \
+        && chown ${PARENTAL_CHILD}: /home/${PARENTAL_CHILD}/game.sh /home/${PARENTAL_CHILD}/game.py \
+        && chmod 0755 /home/${PARENTAL_CHILD}/game.sh \
+        && install -o ${PARENTAL_CHILD} -m 0755 /usr/bin/sleep ${PROBES}/nap" \
+        || problem "could not write the child's scripts"
+    local loader
+    loader="$(vm 'ls /lib64/ld-linux-*.so.* /lib/ld-linux-*.so.* 2>/dev/null | head -n 1')" || loader=""
+    stopped() { # <what> <pgrep -f pattern> <command, run as the child>
+        vm "runuser -u ${PARENTAL_CHILD} -- setsid -f $3 >/dev/null 2>&1 </dev/null" \
+            || { problem "could not start $1 as the child"; return; }
+        sleep 3
+        if vm "pgrep -u ${PARENTAL_CHILD} -f -- '$2'" >/dev/null; then
+            problem "$1 still runs on the child's account"
+            vm "pkill -KILL -u ${PARENTAL_CHILD} -f -- '$2'" || true
+        fi
+    }
+    stopped "a shell script of the child" 'game\.sh' "/home/${PARENTAL_CHILD}/game.sh"
+    stopped "a Python script of the child" 'game\.py' "python3 /home/${PARENTAL_CHILD}/game.py"
+    stopped "Python code the child typed" 'time\.sleep' "python3 -c 'import time; time.sleep(300)'"
+    stopped "a program the child owns, outside its folders" 'nap 300' "${PROBES}/nap 300"
+    if [[ -n "${loader}" ]]; then
+        stopped "a downloaded program started through the loader" 'game 301' "${loader} /home/${PARENTAL_CHILD}/game 301"
+    else
+        problem "no dynamic loader found in /lib64 or /lib"
+    fi
+    vm "journalctl -b --no-pager -u celenn-parental-controls.service -g 'stopped .*, at its start\\)'" >/dev/null \
+        || problem "the service stopped nothing as it started (the kernel's exec events)"
+    vm "journalctl -b --no-pager -u celenn-parental-controls.service -g 'stopped '" | tail -n 8 || true
+    vm "rm -f /home/${PARENTAL_CHILD}/game.sh /home/${PARENTAL_CHILD}/game.py ${PROBES}/nap" || true
 
     # What would go around the filter is refused to the child: DNS to another
     # server, DNS over HTTPS to a public resolver, a VPN port, and
@@ -1628,16 +1685,7 @@ except socket.gaierror as error:
     local probe target host port
     for target in "8.8.8.8 53 DNS to another server" "1.1.1.1 443 DNS over HTTPS" "9.9.9.9 1194 OpenVPN"; do
         read -r host port _ <<<"${target}"
-        probe="$(vm "runuser -u ${PARENTAL_CHILD} -- python3 -c 'import socket
-s = socket.socket()
-s.settimeout(10)
-try:
-    s.connect((\"${host}\", ${port}))
-    print(\"open\")
-except ConnectionRefusedError:
-    print(\"refused\")
-except OSError as error:
-    print(error)'" 2>&1)" || true
+        probe="$(vm "runuser -u ${PARENTAL_CHILD} -- python3 ${PROBES}/connect.py ${host} ${port}" 2>&1)" || true
         echo "${target#* * } for the child: ${probe}"
         [[ "${probe}" == refused ]] || problem "${target#* * } is not refused to the child (${probe})"
     done

@@ -313,7 +313,7 @@ const TEXTS: &[&str] = &[
     "Allowed applications",
     "{} of {}",
     "Choose…",
-    "Downloaded programs (AppImages, executable files) do not run on this account.",
+    "Downloaded programs (AppImages, executable files) and scripts do not run on this account.",
     "Applications of {}",
     "Search for an application",
     "Today",
@@ -336,6 +336,7 @@ const TEXTS: &[&str] = &[
     "A parent must allow it first in Parental controls.",
     "Program blocked",
     "«{}» cannot run on this account: downloaded programs are not allowed.",
+    "«{}» cannot run on this account: scripts are not allowed.",
     // The - and + buttons of times (their tooltip and name for screen readers)
     "Less time",
     "More time",

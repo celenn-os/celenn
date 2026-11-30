@@ -248,8 +248,8 @@ msgstr "{} su {}"
 msgid "Choose…"
 msgstr "Scegli…"
 
-msgid "Downloaded programs (AppImages, executable files) do not run on this account."
-msgstr "I programmi scaricati (AppImage, file eseguibili) non si avviano su questo account."
+msgid "Downloaded programs (AppImages, executable files) and scripts do not run on this account."
+msgstr "I programmi scaricati (AppImage, file eseguibili) e gli script non si avviano su questo account."
 
 msgid "Applications of {}"
 msgstr "Applicazioni di {}"
@@ -277,6 +277,9 @@ msgstr "Programma bloccato"
 
 msgid "«{}» cannot run on this account: downloaded programs are not allowed."
 msgstr "«{}» non può avviarsi su questo account: i programmi scaricati non sono consentiti."
+
+msgid "«{}» cannot run on this account: scripts are not allowed."
+msgstr "«{}» non può avviarsi su questo account: gli script non sono consentiti."
 
 msgid "Allow all"
 msgstr "Consenti tutte"
