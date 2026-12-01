@@ -63,7 +63,7 @@ adds on screen. All sources are in `src/`; a lint keeps each file under
 | Package | Builds | Role |
 | --- | --- | --- |
 | root (`sterenn-tour`) | `sterenn-tour`, `sterenn-tools`, `sterenn-parental-controls`, library `sterenn_apps` (`lib.rs`) | The three apps with a window and what they share: the look (`style.rs`), the failure card (`failure.rs`), what is read from the system (`system.rs`) |
-| `core/` | library `sterenn_core` (`core.rs`), `sterenn-parental-daemon` | What needs no window: translations (`i18n.rs`), the parental rules, the service that applies them. Built without libcosmic |
+| `core/` | library `sterenn_core` (`core.rs`), `sterenn-parental-daemon`, `sterenn-family-folder` | What needs no window: translations (`i18n.rs`), the parental rules, the service that applies them, the Family folder. Built without libcosmic |
 | `pam/` | `pam_sterenn_parental.so` | The login screen's check |
 
 The apps use libcosmic at the commit of COSMIC's own first-run assistant,
@@ -74,7 +74,7 @@ COSMIC version.
 
 | Command | Window |
 | --- | --- |
-| `sterenn-tour` | "First steps", opened once at a new account's first login |
+| `sterenn-tour` | "First steps", opened once at a new account's first login. A child's account gets three pages of its own: its picture, its rules, its apps (`tour_child.rs`) |
 | `sterenn-tour --live` | The live ISO's welcome, with the button that starts the installer |
 | `sterenn-tour --open FILE` | What a downloaded `.exe`, `.msi`, `.deb` or `.rpm` opens: why it does not install, and a search in COSMIC Store |
 | `sterenn-tour --shortcuts` | The "Keyboard shortcuts" app |
@@ -94,7 +94,7 @@ state live in a few pages, and a tool may show parts of several.
 | | Free up space | `maintenance.rs`, `housekeeping.rs` |
 | | Protect your files | `overview.rs` |
 | | Print and scan | `more.rs` |
-| My computer | What's inside, Spare the battery, Make it yours, NVIDIA driver, Microsoft fonts | `more.rs`, `more_name.rs`, `hardware.rs` |
+| My computer | What's inside, Spare the battery, Make it yours, NVIDIA driver, Microsoft fonts | `more.rs`, `more_name.rs`, `hardware.rs`, `display_size.rs` |
 | | Other disks | `more_disks.rs`, `disks.rs` |
 | | Change computers | `more_transfer.rs`, `transfer.rs` |
 | | Parental controls | Opens the Parental controls app |
@@ -120,6 +120,9 @@ the same card, in a dialog over the window (`failure.rs`).
 | Piece | Runs as | Role |
 | --- | --- | --- |
 | `sterenn-parental-controls` | The parent | The window: child accounts, their rules, their week |
+| `sterenn-parental-controls --user NAME` | The parent | The window on a child's page (`--history`: on its History tab) |
+| `sterenn-parental-controls --family` | The parent | "Who uses this computer?": the adults and the children in one list, a button to add each (`parental_family.rs`) |
+| `sterenn-parental-controls --panel` | Every session (COSMIC's panel) | The time left as a disc in a child's panel (`parental_panel.rs`); nothing shows for an account without time rules |
 | `sterenn-parental-controls --agent` | The child (autostart) | Warns before the session closes, tells the service which app is in front |
 | `sterenn-parental-controls --more-time` | The child, with a parent's password | Gives more time there and then |
 | `sterenn-parental-daemon run` | root (`sterenn-parental-controls.service`) | Counts screen time, closes sessions, sets up each child's web filter, stops apps that are not allowed |
@@ -128,7 +131,25 @@ the same card, in a dialog over the window (`failure.rs`).
 Rules are JSON files in `/etc/sterenn/parental-controls/<user>.json`; what
 the service keeps (screen time, more time, sites refused) is in
 `/var/lib/sterenn/parental-controls/`. A child can read its own screen
-time, not another child's.
+time, not another child's. A year of days is kept for the History tab, one
+file a month in `<user>.history/`, which only the adults read.
+
+### The Family folder (`family_folder.rs`)
+
+`/var/home/Family` is one folder that every account sees. The accounts of
+the `sterenn-family` group add and change files there; a child whose parent
+turned "Family folder" off in Parental controls is left out of the group
+and can only open them.
+
+| Piece | Runs as | Role |
+| --- | --- | --- |
+| `sterenn-family-folder sync` | root (`sterenn-family-folder.service`) | Makes the folder and sets the group's members, at startup and when an account or a child's rules change (`sterenn-family-folder.path`) |
+| `sterenn-family-folder session` | Each person (`sterenn-family-folder-session.service`, at login) | Adds the folder to the file manager's places once the computer has two accounts, and keeps the person's files there writable by the group |
+
+A file moved into the folder keeps the rights it had, so each session gives
+its own files the group and its rights as they arrive: nothing runs as root
+on anyone's files. COSMIC Files shows the folder with its own icon and name
+(`build_files/filemanager/patch.py`).
 
 ### Every app's texts
 

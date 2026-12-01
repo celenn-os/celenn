@@ -2,16 +2,13 @@
 // empties, like a kitchen timer, and on a click, how long is left, when the
 // session closes, bedtime and "Ask for more time".
 //
-// The disc: full when no limit applies today (a parent removed it), a
-// crescent when bedtime closes the session before the screen time runs out,
-// in the theme's warning color for the last 10 minutes (the agent's
-// warnings, parental_agent.rs). Nothing shows for rules without screen time
-// or bedtime.
+// The disc is full when no limit applies today, a crescent when bedtime
+// closes the session before the screen time runs out, and in the warning
+// color, with the minutes beside it, for the last 10 minutes.
 //
-// COSMIC's panel starts this applet (PANEL_ID, listed in the panel's
-// settings: 20-cosmic.sh, layout.rs) in every session. For an account
-// without rules (adults, who cannot have any) it never opens a surface:
-// it waits, so the panel shows nothing and has nothing to start again.
+// COSMIC's panel starts the applet in every session (PANEL_ID in the
+// panel's settings: 20-cosmic.sh, layout.rs). It shows only for an account
+// whose rules limit the time or set a bedtime.
 
 use super::*;
 use cosmic::applet::token::subscription::{

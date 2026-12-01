@@ -1,27 +1,14 @@
-// The Family folder: one folder that every account of the computer sees,
-// /var/home/Family, next to the homes. Its group, sterenn-family
-// (/usr/lib/sysusers.d/sterenn-family.conf), holds the accounts that
-// may add and change files there: every person's account, but a child
-// whose parent turned "Family folder" off in Parental controls (the rules'
-// family_folder), who can only open them (the read rights of the others).
+// The Family folder: /var/home/Family, which every account of the computer
+// sees. The accounts of its group, sterenn-family, add and change files
+// there: everyone but a child whose parent turned "Family folder" off in
+// Parental controls, who can only open them.
 //
-// Two commands:
-// - sync, as root (sterenn-family-folder.service, at startup and when an
-//   account or a child's rules change, sterenn-family-folder.path): makes
-//   the folder and sets the group's members. A change reaches a session at
-//   its next login.
-// - session, as each person, at login (sterenn-family-folder-session
-//   .service): once the computer has two accounts, puts the folder in COSMIC
-//   Files' sidebar, after the home, in the user's language, and in GTK's
-//   bookmarks (the file dialogs of other apps), once: a place the user
-//   removes stays removed. Then it keeps the user's files there writable by
-//   the group: a file moved in keeps its rights (rw-r--r--, the user's own
-//   group) and a copy gets those of the original, so each session gives its
-//   own files, and only those, the group and its rights as they arrive
-//   (inotify). Nothing runs as root on the users' files.
+// sterenn-family-folder sync     as root: the folder, the group's members
+// sterenn-family-folder session  as each person, at login: the folder among
+//                                the file manager's places, the person's
+//                                files there kept writable by the group
 //
-// COSMIC Files shows the folder with its icon and name, as a place of its
-// own (build_files/filemanager/patch.py).
+// What starts them and how the rights work: docs/architecture.md.
 
 use std::collections::{BTreeSet, HashMap};
 use std::ffi::{CString, OsStr};
@@ -83,6 +70,9 @@ fn main() -> ExitCode {
 // The folder and its group (root)
 // ---------------------------------------------------------------------------
 
+/// Makes the folder and sets the group's members: at startup, and when an
+/// account or a child's rules change (sterenn-family-folder.path). A change
+/// reaches a session at its next login.
 fn sync() -> io::Result<()> {
     let (gid, members) = group(&getent(&["group", GROUP])?)
         .ok_or_else(|| io::Error::other(format!("no {GROUP} group (systemd-sysusers)")))?;
@@ -188,6 +178,12 @@ fn group(text: &str) -> Option<(u32, BTreeSet<String>)> {
 // Each session
 // ---------------------------------------------------------------------------
 
+/// Once the computer has two accounts, puts the folder in COSMIC Files'
+/// sidebar and in GTK's bookmarks, once: a place the user removes stays
+/// removed. Then gives the user's files there the group and its rights as
+/// they arrive: a file moved in keeps its own (rw-r--r--, the user's
+/// group), a copy those of the original. Each session sees to its own
+/// files, so nothing runs as root on them.
 fn session() -> io::Result<()> {
     let folder = Path::new(FOLDER);
     let Ok(metadata) = fs::metadata(folder) else {
