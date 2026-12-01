@@ -1,18 +1,15 @@
 #!/usr/bin/bash
 # Boot smoke test: installs the image to a virtual disk with `bootc install`,
 # boots it in QEMU (UEFI with Secure Boot, KVM) and checks over SSH that the
-# system starts cleanly, that the first-boot apps are installed and that the
-# COSMIC login screen is up. Then logs in a test user
-# and takes screenshots of the desktop (desktop_tour in vm-lib.sh), checks that
-# the screen follows the size of the virtual machine's window, that no COSMIC
-# program crashed, and runs the user's ujust recipes.
+# system starts cleanly, with the first-boot apps and the login screen. Then
+# logs in a test user, takes the screenshots of the desktop (desktop_tour in
+# vm-lib.sh), runs the user's ujust recipes and checks that no COSMIC program
+# crashed.
 #
 # Usage: tests/vm-boot-test.sh <image> <output dir>
 #   <image> must be in the root (sudo) podman storage.
-#   BOOT_TEST=short: stops once the test user has a session, without the
-#   desktop tour and the checks after it. For sterenn-nvidia (build.yml): the
-#   same system with a driver added, whose tour would repeat the one of
-#   sterenn.
+#   BOOT_TEST=short stops once the test user has a session: for
+#   sterenn-nvidia, the same system with a driver added (build.yml).
 # Needs: podman, qemu-system-x86_64, OVMF, socat, openssh-client, jq, KVM.
 set -euo pipefail
 trap 'echo "::error::Command failed at line ${LINENO}: ${BASH_COMMAND}"' ERR
@@ -129,7 +126,7 @@ grep -qE '^Free disk space: [0-9.,]+[KMGT]' <<<"${bug_report}" \
     || { echo "::error::ujust report-bug does not show the free disk space"; errors=1; }
 
 # `ujust switch-channel` reads the channel this system follows (the tag of
-# TARGET_IMGREF, as installed above; latest is testing's old name); switching
+# TARGET_IMGREF, as installed above; latest is another name of testing); switching
 # itself would download the published image
 channel="$(vm "ujust switch-channel status" 2>&1)" || channel=""
 echo "${channel}"
@@ -247,10 +244,9 @@ elif (( errors == 0 )); then
         parental_checks || errors=1
     fi
     # The screen follows the virtual machine's window. Once the screenshots
-    # are taken: after the resizes, COSMIC's dock kept a piece of itself
-    # where it was drawn at 1600x900 (in the Parental controls screenshots,
-    # on the website, 2026-12-01). Before the crash check: a resize must not
-    # crash COSMIC.
+    # are taken: after the resizes, COSMIC's dock keeps a piece of itself
+    # where it was drawn at 1600x900, which would show in them. Before the
+    # crash check: a resize must not crash COSMIC.
     if vm "pgrep -u ${DEMO_USER} -x cosmic-panel" >/dev/null 2>&1; then
         window_size_checks || errors=1
     fi

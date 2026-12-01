@@ -1,64 +1,12 @@
-// Sterenn OS Tools: what people would otherwise do with commands (`ujust`,
-// bootc...), as a toolbox. The first page shows where things stand in one
-// line, a search, and the tools as tiles named after what people want to
-// do, each saying how things are (overview.rs). A tile opens its tool: a
-// short header (its symbol, its name, what it does, a "?" that opens its
-// part of the documentation), its rows, then at the bottom the way back to
-// the toolbox and, with technical details shown, the matching command. The
-// tools follow the first steps tour's words: what the tour shows once, the
-// toolbox keeps, under the same name.
+// Sterenn OS Tools: what people would otherwise do with commands (ujust,
+// bootc…), as a toolbox of tiles named after what they want to do. This
+// file is the window: it owns the pages, one toaster and the failure
+// dialog, and hands each tool to the page that holds its code.
 //
-//   Every day              Update, Install apps, Web apps (webapps.rs),
-//                          Free up space, Protect your files, Print and
-//                          scan
-//   My computer            What's inside, Change computers, Spare the
-//                          battery, Other disks, Make it yours, NVIDIA
-//                          driver, Microsoft fonts
-//   When something is wrong  Go back, Repair, Get help
-//   For experienced users  (a button under the tiles) technical details
-//                          (tools_details.rs), the update channel, an older
-//                          version, the firmware settings, virtual
-//                          machines, FlatPark
-//
-// The tools are listed in tool_list.rs, and tools_view.rs draws a tool's
-// page. They come from the pages that hold their code and state:
-// updates_page.rs, maintenance.rs, more.rs (more_disks.rs,
-// more_transfer.rs), help.rs and overview.rs; a tool may show parts of
-// several. The window keeps one toaster for all of them, and shows what
-// did not work, whatever the tool, the same way: the failure card, in a
-// dialog over the window (failure.rs).
-// Each button runs the same program as the matching `ujust` command, so the
-// terminal and the window do the same thing. Changes that need root go
-// through small helpers run with pkexec (an administrator password).
-// From the keyboard: Tab goes through the tiles (each one named, with what
-// it says, for screen readers), Enter in the search opens what it found
-// first, Ctrl + F goes to the search, and Escape, Alt + Left or the mouse's
-// back button step back (tools_view.rs).
-// No notifications about updates: the system looks after itself, this is
-// for when people want to look or act. The one notification is a disk almost
-// full (housekeeping.rs), which people have to act on.
-//
-//   sterenn-tools               the window, on the toolbox
-//   sterenn-tools --tool NAME   the window, on a tool (Tool::name)
-//   sterenn-tools --updates     the window, on Update (also when run as
-//                                   /usr/libexec/sterenn-updates)
-//   sterenn-tools --maintenance / --computer / --software /
-//                     --appearance / --help-page   the tools that replace
-//                                   the pages of the same names
-//   sterenn-tools --quick       the quick menu (quick.rs; Super + Alt +
-//                                   Space): what people do most, and the
-//                                   toolbox one click away
-//   sterenn-tools --restore     the window, on Change computers,
-//                                   choosing a settings file to take back
-//                                   (transfer.rs)
-//   sterenn-tools --housekeeping  empties the old trash, warns when the
-//                                   disk is almost full (no window; run by
-//                                   sterenn-housekeeping.timer)
-//   sterenn-tools --status / --older   see updates_status.rs (tests)
-//   sterenn-tools --check       image build test: every text has its
-//                                   translations (no window)
-//
-// Text is in English, translated from the PO files of po/tools/.
+// Each button runs the same program as the matching ujust command, so the
+// terminal and the window do the same thing. No notification about
+// updates: the system looks after itself. The tools, their pages and the
+// command line are in docs/architecture.md.
 
 use common::{Back, Summary, ToastAsk, dim_caption, fill};
 use cosmic::app::{Core, Settings, Task};

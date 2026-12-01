@@ -123,7 +123,7 @@ dnf5 -y install --enablerepo=tailscale-stable tailscale
 # uupd (Universal Blue's update tool), built from its source at a pinned
 # release in Containerfile.helpers, "uupd" stage (see build_files/uupd/build.sh),
 # rather than from the ublue-os/packages COPR: the build does not depend on
-# the COPR servers (down on 2026-11-26). Its units are enabled in 50-services.sh.
+# the COPR servers being up. Its units are enabled in 50-services.sh.
 cp -a /ctx/uupd/. /
 
 # Nerd Font symbols (icons of fastfetch and Starship), the official

@@ -1,18 +1,16 @@
 #!/usr/bin/bash
 # Parental controls: in a child's session, a parent's password is asked
 # again for each change. polkit remembers an administrator's password for a
-# few minutes for the actions whose default is auth_admin_keep (installing
-# from the Store, Tools, COSMIC Settings' Users, Disks...): a parent who typed
-# theirs in the child's session would leave the child those minutes, to
-# install another app or change its own rules. A polkit rule cannot read an
-# action's defaults, so the list of those actions is taken here, from this
-# image's polkit actions, once every package is installed (after
-# 30-packages.sh and 35-nvidia.sh).
+# few minutes for the actions whose default is auth_admin_keep (the Store,
+# Tools, COSMIC Settings' Users, Disks...): a parent who typed theirs there
+# would leave the child those minutes to install an app or change its rules.
+# A polkit rule cannot read an action's defaults, so the list of those
+# actions is taken here, from this image's polkit actions, once every
+# package is installed (after 30-packages.sh and 35-nvidia.sh).
 #
 # Left out: org.freedesktop.systemd1.manage-units, which other rules let
-# anyone use for one unit (20-sterenn-switch-user.rules: "Switch user";
-# uupd.rules: "Check now" in Updates). A rule returning AUTH_ADMIN first
-# would ask a child for a parent's password there.
+# anyone use for one unit ("Switch user", "Check now" in Updates): a rule
+# returning AUTH_ADMIN first would ask a child for a parent's password there.
 set -euox pipefail
 
 RULES=/usr/share/polkit-1/rules.d/11-sterenn-parental-ask-again.rules

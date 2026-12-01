@@ -1,16 +1,13 @@
-// The kinds of apps that Sterenn OS offers to install without a terminal,
-// the same in the first steps tour ("Your apps", main.rs) and in Sterenn OS
-// Tools (Install apps, more.rs): the same categories in the same order,
-// shown as tiles in two columns. A tile opens its list of apps to tick, with
-// the recommended ones already ticked the first time: in every category, the
-// apps most used on Linux for that need, all free, so that a beginner sees
-// which ones Linux people reach for. Everything comes from
-// Flathub, for everyone, except the developer tools (Homebrew, devtools.rs).
+// The kinds of apps Sterenn OS offers to install without a terminal, the
+// same in the first steps tour and in Sterenn OS Tools (Install apps): the
+// same categories in the same order, as tiles that open a list to tick.
+// The recommended apps are ticked the first time: for each need, the ones
+// most used on Linux, all free. Everything comes from Flathub, except the
+// developer tools (Homebrew, devtools.rs).
 //
 // The order goes from everyday use to the more specialised: office,
-// messaging, then the web apps tile (not a category: it opens the Web apps
-// tool of Sterenn OS Tools) and the browsers, passwords, then creating
-// (graphics, videos), then games and school, then development.
+// messaging, the web apps tile and the browsers, passwords, creating,
+// games and school, then development.
 
 use crate::devtools::{self, BITWARDEN, DEV_TOOLS, DevTool, ToolKind};
 use crate::i18n::{fill, tr};

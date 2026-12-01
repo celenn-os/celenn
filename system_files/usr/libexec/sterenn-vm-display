@@ -4,19 +4,13 @@
 # (/etc/xdg/autostart/io.github.sterenn_os.VmDisplay.desktop).
 #
 # When the window is resized, the virtual graphics card (virtio-gpu, QXL)
-# offers the new size as its preferred mode and signals a display change.
-# GNOME switches to it; COSMIC 1.12 does not (it reads the modes of a screen
-# only when the screen is plugged in: cosmic-epoch issue 1351), so this sets
-# the screen to the offered size with wlr-randr. With SPICE (Boxes,
-# virt-manager), the window size reaches the virtual machine through
-# spice-vdagent (build_files/20-cosmic.sh). tests/vm-boot-test.sh resizes the
-# test virtual machine and checks that the screen follows, and tells when
-# COSMIC follows on its own (this can then go).
+# offers the new size as its preferred mode. COSMIC 1.12 does not switch to
+# it (cosmic-epoch issue 1351), so this sets it with wlr-randr, until
+# tests/vm-boot-test.sh tells that COSMIC follows on its own.
 #
-# Like GNOME, a size picked in COSMIC Settings stays until the window is
-# resized again. Does nothing on a real computer, nor for real screens (a
-# graphics card given to the virtual machine): only the virtual screens of
-# the virtual graphics card follow the window.
+# A size picked in COSMIC Settings stays until the window is resized again.
+# Does nothing on a real computer, nor for the real screens of a graphics
+# card given to the virtual machine.
 set -euo pipefail
 
 systemd-detect-virt --vm --quiet || exit 0

@@ -1,20 +1,14 @@
 ---
 name: Build container image
-# Channels (tags installed systems follow), as in Fedora CoreOS:
-#   - dev: every change merged to main (tags dev and dev-<commit>, no version
-#     number: the image shows e.g. 44.20261119-dev.abc1234),
-#   - testing: one build a day with Fedora's package updates (tags testing,
-#     latest for the systems installed before testing existed, the version
-#     44.YYYYMMDD and the date YYYYMMDD),
-#   - stable: a testing build a week old (promote-stable.yml).
-# Triggers, without duplicate builds:
-#   - pull requests: build and boot-test, nothing is published,
-#   - pushes to main (merged pull requests, Renovate base image updates):
-#     build and publish to dev,
-#   - every day: build and publish to testing, unless testing was already
-#     built by hand in the last hours,
-#   - by hand (workflow_dispatch): testing by default, or dev
-#     (check-cosmic-version.yml, after its merge).
+# Builds the image, boot-tests it and publishes it. Channels (tags installed
+# systems follow), as in Fedora CoreOS: dev gets every change merged to main,
+# testing one build a day with Fedora's package updates, stable a testing
+# build a week old (promote-stable.yml). Triggers, without duplicate builds:
+#   - pull requests: build and boot test, nothing is published,
+#   - pushes to main (merged pull requests, Renovate base image updates): dev,
+#   - every day: testing, unless it was built by hand in the last hours,
+#   - by hand: testing by default, or dev (check-cosmic-version.yml, after
+#     its merge).
 # Changes that do not end up in the image (website, docs, other workflows,
 # Renovate config) do not start a build.
 on:
@@ -57,8 +51,8 @@ on:
   schedule:
     # Every day at 06:17 UTC (07:17 in Paris in winter, 08:17 in summer):
     # ublue-os/base-main is rebuilt around 01:10 and 04:10 UTC, this leaves
-    # a margin for a late upstream build. Not on the hour: GitHub delays
-    # scheduled runs most at the top of the hour (up to 9 hours on 2026-11-17).
+    # a margin for a late upstream build. Not on the hour, when GitHub delays
+    # scheduled runs most (by hours at times).
     - cron: '17 6 * * *'
   push:
     branches:
@@ -86,9 +80,8 @@ env:
 # skips itself while a testing build started by hand runs or waits
 # (recent_build), and the version tag push refuses a version another build
 # already took. Builds started by hand have a group of their own for the
-# same reason: a testing build waiting behind a dev build cancelled the
-# pending dev build of #149 (2026-11-19), and a merge could cancel a pending
-# testing build the same way.
+# same reason: a testing build waiting behind a dev build would cancel the
+# pending dev build, and a merge a pending testing build.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'daily' || github.event_name == 'workflow_dispatch' && format('manual-{0}', github.ref) || github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

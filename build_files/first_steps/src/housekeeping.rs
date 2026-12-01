@@ -1,23 +1,12 @@
-// Housekeeping, like Windows' Storage Sense and the Mac's "Optimize
-// storage": what Sterenn OS Tools does on its own, a few times a day, in
-// each person's session (sterenn-housekeeping.timer, a systemd user
-// timer, runs `sterenn-tools --housekeeping`, with no window).
-//
-//   - Files that stayed in the trash for more than 30 days are deleted. The
-//     trash of the home folder only, not those of USB drives.
-//   - When the disk is almost full, one notification says so, with a button
-//     that opens the Free up space tool. Again a week later if it still is,
-//     or at once when it gets critical. Never in a child's session (Parental
-//     controls): the parent sees it in theirs.
-//
-//   - Web apps made by an older version are brought up to date
-//     (webapps::update_older), once, and the popular sites' logos are
-//     fetched into the cache when missing, so the Web apps page shows them
-//     at once.
+// Housekeeping: what Sterenn OS Tools does on its own in each person's
+// session, a few times a day (sterenn-housekeeping.timer runs
+// `sterenn-tools --housekeeping`, with no window). Files in the trash for
+// more than 30 days are deleted, and one notification warns when the disk
+// is almost full, never in a child's session: the parent sees it in
+// theirs. It also keeps the web apps and their sites' logos up to date.
 //
 // Both are on by default; the Free up space tool turns them off. Off is a
-// file in ~/.config/sterenn/ (keep-trash, no-disk-warning), so nothing
-// is written while they stay on.
+// file in ~/.config/sterenn/, so nothing is written while they stay on.
 
 use crate::common::{fill, spawn};
 use crate::i18n::tr;

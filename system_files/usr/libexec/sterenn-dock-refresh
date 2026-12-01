@@ -1,20 +1,16 @@
 #!/usr/bin/bash
-# Shows the right icon in the dock for an app pinned to it that is installed
-# after the session started.
+# Shows the right icon in the dock for a pinned app installed after the
+# session started: Firefox and Thunderbird, flatpaks installed during the
+# first boot, most often while the first session opens.
 #
-# The dock's app list (COSMIC's cosmic-app-list applet) reads the launchers
-# once, when it starts. An app pinned to the dock whose launcher is not there
-# yet gets a blank icon that opens nothing, and keeps it until the next
-# login. Firefox and Thunderbird, pinned by default, are flatpaks installed on
-# the first boot (flatpak-preinstall.service), most often while the first
-# session opens. Once such a launcher appears, the applet is stopped: COSMIC's
-# panel starts it again at once, and it reads the launchers anew.
+# The dock's app list (cosmic-app-list) reads the launchers once, when it
+# starts: a pinned app whose launcher is not there yet keeps a blank icon
+# that opens nothing until the next login. Once such a launcher appears, the
+# applet is stopped; COSMIC's panel starts it again at once, and it reads
+# the launchers anew.
 #
 # Runs at every login (/etc/xdg/autostart/io.github.sterenn_os.DockRefresh.desktop)
-# and ends at once when every pinned app is installed, as on any login but the
-# first. Otherwise it looks again every 10 seconds while the first boot
-# installs apps (and for 10 minutes), then every minute (a pinned app the
-# person removed), until none is missing.
+# and ends at once when no pinned app is missing.
 set -euo pipefail
 
 APPLET=cosmic-app-list
@@ -104,6 +100,8 @@ if (( ${#late[@]} > 0 )); then
     restart_applet "${late[*]}" || exit 1
 fi
 
+# Looks again every 10 seconds while the first boot installs apps (and for
+# 10 minutes), then every minute: a pinned app the person removed
 begin="${SECONDS}"
 while (( ${#missing[@]} > 0 )); do
     if first_boot_installs || (( SECONDS - begin < 600 )); then

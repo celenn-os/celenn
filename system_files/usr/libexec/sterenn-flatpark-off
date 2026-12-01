@@ -1,7 +1,7 @@
 #!/usr/bin/bash
-# Runs once per system. Sterenn OS images before this change added the
-# FlatPark Flatpak remote on their own; it is now off by default and turned
-# on with `ujust toggle-flatpark`.
+# FlatPark, a Flatpak remote, is off unless `ujust toggle-flatpark` turns it
+# on. A system that has it from an earlier image is brought to that default,
+# once:
 # - FlatPark on, no app installed from it: the remote is removed.
 # - Apps installed from FlatPark: the remote stays, so they keep getting
 #   updates, but at the lowest priority, after Flathub and COSMIC.

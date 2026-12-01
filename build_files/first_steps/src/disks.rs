@@ -1,17 +1,14 @@
-// "Other disks" on the Computer page of Sterenn OS Tools: the internal
-// data disks (a second disk, Windows' D:, a games disk) that can open at
-// every startup, so Files, Steam and other apps always find them at the
-// same place. Reading is done here, without root: lsblk, /etc/fstab. The
-// change is made by /usr/libexec/sterenn-tools-helper `disks UUID=on`
-// through pkexec, which checks everything again and has the last word (an
-// fstab line marked x-sterenn-disk, at /var/mnt/<name>, nofail).
+// "Other disks" in Sterenn OS Tools: the internal data disks (a second
+// disk, Windows' D:, a games disk) that can open at every startup, so
+// Files, Steam and other apps always find them at the same place. Reading
+// is done here, without root (lsblk, /etc/fstab); the change is made by
+// /usr/libexec/sterenn-tools-helper through pkexec, which checks
+// everything again and has the last word.
 //
-// Never offered: the system's own partitions, removable and USB disks,
-// partitions that are not data (EFI, Microsoft reserved, recovery). Shown
-// without a switch: encrypted disks (BitLocker, LUKS: they need a key),
-// the partition Windows runs from (the helper refuses it; remembered in
-// ~/.local/state/sterenn/windows-disks), and disks set up by hand in
-// /etc/fstab.
+// Never offered: the system's partitions, removable disks, partitions that
+// are not data. Shown without a switch: encrypted disks, the partition
+// Windows runs from (remembered in ~/.local/state/sterenn/windows-disks),
+// and disks set up by hand in /etc/fstab.
 
 use crate::i18n::{fill, tr};
 use std::collections::{BTreeMap, BTreeSet};

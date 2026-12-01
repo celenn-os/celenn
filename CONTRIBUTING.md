@@ -32,6 +32,15 @@ Where things are:
   that contains it (see [docs/maintaining.md](docs/maintaining.md)).
 - `branding/`: the logo, wallpapers and icons, and how to regenerate them.
 
+[docs/architecture.md](docs/architecture.md) is the full map: the apps, the
+helpers that run as root, what runs on its own and the tests.
+
+Comments are written for the next person who reads the file. A header says
+in a few lines what the file is for; a comment says why the code is the way
+it is, not what it does, and describes it as it is now (history is in git).
+A script's options go in its `--help`, the overall picture in
+`docs/architecture.md`.
+
 ## Build and test locally
 
 The apps (the tours, Sterenn OS Tools with Updates, Parental controls and

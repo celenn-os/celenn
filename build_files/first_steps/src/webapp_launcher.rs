@@ -1,18 +1,14 @@
 // Web apps (webapps.rs): what makes one. A web app is Firefox (the Flatpak
-// that comes with Sterenn OS) with a profile of its own and without its
-// toolbars:
+// that comes with Sterenn OS) with a profile of its own and no toolbars:
 //   ~/.local/share/applications/io.github.sterenn_os.WebApp_<host>.desktop
-//       the launcher: `flatpak run org.mozilla.firefox --name <id>
-//       --profile <profile> <address>`; --name gives the window the
-//       launcher's id (its Wayland app_id), so the dock shows it as its own
-//       app with its own icon
+//       the launcher; `--name <id>` gives the window the launcher's id, so
+//       the dock shows it as its own app with its own icon
 //   ~/.local/share/icons/hicolor/{256x256,scalable}/apps/<id>.{png,svg}
 //       its icon (webapp_icons.rs)
 //   ~/.var/app/org.mozilla.firefox/data/sterenn-web-apps/<host>/
-//       the profile (Firefox's folder, so the Flatpak can use it): its
-//       user.js hides the tabs and the address bar (chrome/userChrome.css),
-//       and opens what would be a new tab in a new window instead
-// "Also add to the dock" pins it to the dock's favorites.
+//       the profile, in Firefox's folder so the Flatpak can use it: its
+//       user.js hides the tabs and the address bar, and opens what would
+//       be a new tab in a new window
 
 use std::path::{Path, PathBuf};
 
@@ -338,7 +334,7 @@ mod tests {
             app_id("https://netflix.com/fr/")
         );
         assert_eq!(app_id("https://LaPoste.fr/"), app_id("https://laposte.fr/"));
-        // Hosts that used to share an id
+        // Two hosts never share an id
         assert_ne!(app_id("https://a-b.com/"), app_id("https://a.b.com/"));
         assert_eq!(
             app_id("https://a-b.com/").as_deref(),

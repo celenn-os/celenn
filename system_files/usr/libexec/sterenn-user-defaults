@@ -3,15 +3,14 @@
 #
 # Anaconda stores them system-wide (/etc/X11/xorg.conf.d/00-keyboard.conf,
 # /etc/vconsole.conf, /etc/locale.conf), but cosmic-greeter and cosmic-comp
-# only read each user's COSMIC settings, which cosmic-initial-setup would
-# normally write. Without them the login screen and the session use a US
-# QWERTY layout and a 12-hour clock.
+# only read each user's COSMIC settings: without them the login screen and
+# the session use a US QWERTY layout and a 12-hour clock.
 #
-# Runs before the login screen at every boot. For users it only creates
-# settings that are missing, so a user's own choices are never overwritten.
-# Each account's settings are written by the account itself (--user, through
-# runuser), never by root: a home directory is the user's to arrange, and
-# root following a symbolic link planted there could write anywhere.
+# Runs before the login screen at every boot, and only creates settings that
+# are missing: a user's own choices are never overwritten. Each account's
+# settings are written by the account itself (--user, through runuser),
+# never by root, which a symbolic link planted in a home directory could
+# lead anywhere.
 set -euo pipefail
 
 XKB_KEY=com.system76.CosmicComp/v1/xkb_config

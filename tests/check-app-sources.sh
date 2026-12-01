@@ -1,15 +1,12 @@
 #!/usr/bin/bash
 # Checks that the apps and tools the image installs on request still exist
-# where they come from. The install-* ujust recipes download too much to run
-# in the boot test, so an app renamed or removed from Flathub, or a Homebrew
-# formula or cask gone, would only show when a person runs the command.
+# on Flathub and Homebrew: the install-* ujust recipes download too much to
+# run in the boot test, so an app gone would only show when a person runs one.
 #
-# Reads the image's files (not this checkout's: most install recipes and
-# Brewfiles come from projectbluefin/common and ublue-os/brew):
-#   - Flatpak (end-of-life apps are only warnings): first-boot apps (preinstall.d), Brewfile `flatpak` lines, and
-#     the app ids on the flatpak lines and app lists of the ujust recipes
-#   - Homebrew: Brewfile `brew`, `cask` and `tap` lines, and the formulas and
-#     casks of the install-dev-tools list (60-custom.just)
+# Reads the image's files, not this checkout's (most install recipes and
+# Brewfiles come from projectbluefin/common and ublue-os/brew): the
+# first-boot apps, the Brewfiles, and the app ids, formulas and casks of the
+# ujust recipes. A Flatpak at its end of life is only a warning.
 #
 # Usage: tests/check-app-sources.sh <folder with the image's /usr/share>
 # Needs: flatpak with the flathub remote (--user), brew.

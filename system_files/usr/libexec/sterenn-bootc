@@ -1,20 +1,16 @@
 #!/usr/bin/bash
 # bootc as uupd runs it (UUPD_BOOTC_BINARY, set in uupd.service.d and
-# uupd-manual.service.d): the same, except that the automatic updates do not
-# install again a version left behind with "Go back" in the Updates app.
+# uupd-manual.service.d). Every command goes straight to bootc, with two
+# differences:
 #
-# When the Updates app goes back to the previous version, its helper
-# (sterenn-updates-helper) writes the digest and version of the version
-# left behind to /var/lib/sterenn/update-hold. While the registry still
-# serves that same image, `upgrade` reports no update; once a newer image is
-# out, the note is removed and updates go on as usual. Every other command
-# goes straight to bootc.
-#
-# Downloads (`upgrade` without --check, `switch`, also run by
-# sterenn-updates-helper) copy bootc's progress, JSON lines written to
-# --progress-fd, to /run/sterenn/update-progress.jsonl, readable by
-# everyone, while bootc runs: the Updates app shows a progress bar from it. uupd reads that
-# progress itself on fd 3: it gets the same lines.
+# - Automatic updates do not install again a version left with "Go back".
+#   sterenn-updates-helper notes its digest in /var/lib/sterenn/update-hold,
+#   and `upgrade` reports no update while the registry still serves that
+#   image. A newer image removes the note.
+# - Downloads (`upgrade` without --check, `switch`) copy bootc's progress
+#   (JSON lines on --progress-fd) to /run/sterenn/update-progress.jsonl,
+#   which the Updates app reads for its progress bar. uupd reads the progress
+#   itself on fd 3 and gets the same lines.
 set -euo pipefail
 
 BOOTC=/usr/bin/bootc

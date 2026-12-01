@@ -1,18 +1,12 @@
-// Web apps, a tool of Sterenn OS Tools (tools.rs): a site in its own
-// window, with its icon in the app list and in the dock, as on a phone.
-// This file is the page; the rest is in four modules:
+// Web apps, a tool of Sterenn OS Tools: a site in its own window, with its
+// icon in the app list and in the dock, as on a phone. This file is the
+// page; the rest is in four modules:
 //   webapp_launcher.rs  ids, launcher, Firefox profile, dock pin
 //   webapp_folder.rs    the "Web apps" folder of the app list
 //   webapp_icons.rs     icons: fetched, framed, or a round letter
 //   webapp_site.rs      reading a site: its page, name and icons
-// Firefox's system policies (/usr/share/sterenn/firefox: uBlock Origin,
-// no telemetry, HTTPS-Only...) apply to every profile, and so do the
-// parental controls (the DNS filter, Firefox allowed or not for a child).
-// People sign in once in each web app: each has its own cookies.
-// "Also add to the dock" (off by default) pins it to the dock's favorites.
-// A web app that could not be made is handed to the window with why (the
-// site does not answer, no network, a full disk), for its card (tools.rs);
-// removing one asks first, in a dialog over the window.
+// Firefox's system policies and the parental controls apply to every
+// profile. People sign in once in each web app: each has its own cookies.
 
 use crate::common::{Back, ToastAsk, dim_caption, label, row_title, toast, tool_icon};
 use crate::failure::{self, Failed, Failure};

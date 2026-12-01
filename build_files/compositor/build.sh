@@ -7,12 +7,9 @@
 #
 # Why: until the wallpaper is drawn, cosmic-comp fills the screen with a
 # fixed dark gray (CLEAR_COLOR in src/backend/render/mod.rs, "TODO use a
-# theme neutral color" upstream). At startup and at each login that gray
-# showed for about a second between black screens (boot screen, session
-# switch) and the blue wallpaper. Black continues the boot screen instead.
-# The replacement must match exactly once: when a new cosmic-comp changes
-# that line, this build fails and the COSMIC update pull request waits for
-# the "before" text to be updated.
+# theme neutral color" upstream), a gray flash between the black boot screen
+# and the wallpaper at startup and at each login. Black continues the boot
+# screen instead.
 set -euox pipefail
 
 TOPDIR=/rpmbuild
@@ -38,6 +35,8 @@ while IFS= read -r manifest; do
 done < <(find "${TOPDIR}/BUILD" -name Cargo.toml -not -path '*/vendor/*')
 test -n "${src}"
 
+# The line must be found once: when a new cosmic-comp changes it, this build
+# fails and the COSMIC update pull request waits for the "before" text
 python3 - "${src}/src/backend/render/mod.rs" <<'PY'
 import sys
 path = sys.argv[1]

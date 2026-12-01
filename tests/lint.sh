@@ -1,17 +1,8 @@
 #!/usr/bin/bash
 # Static checks, run on pull requests (.github/workflows/lint.yml) and by
-# `just lint`: shellcheck on every shell script of the repository and the
-# image (warnings and errors only), rustfmt on the Rust programs and the
-# length of their source files (1,000 lines at most), the apps'
-# translatable texts (tests/check-translations.py), the texts added to
-# packaged apps' translations (build_files/app_translations), the developer tools
-# lists (tests/check-dev-tools.py), the COSMIC settings versions
-# (tests/check-cosmic-config.sh), the root helpers (tests/check-helpers.sh),
-# the session's scripts (tests/check-scripts.sh),
-# the links of the website and the pages of it the apps open
-# (tests/check-site-links.py), actionlint and zizmor on the workflows and
-# cargo deny on the Rust dependencies when they are installed (the workflow
-# runs them separately).
+# `just lint`; each one below says what it guards. actionlint, zizmor and
+# cargo deny only run when they are installed (the workflow runs them
+# separately).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

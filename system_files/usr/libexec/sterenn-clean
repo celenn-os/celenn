@@ -1,16 +1,13 @@
 #!/usr/bin/bash
-# Free disk space without touching anyone's files: what nothing uses any
+# Frees disk space without touching anyone's files: what nothing uses any
 # more. Run by `ujust clean-system` and by the "Clean up" button of Sterenn OS
-# Tools (Maintenance page), as the person using the computer:
-#
-#   - their own Flatpak runtimes and extensions that no app needs any more
-#   - their Podman and Docker images that nothing refers to (dangling: older
-#     versions of rebuilt or updated images). Named images, containers and
-#     volumes stay: they may hold work (Distrobox, databases)
+# Tools, as the person using the computer:
+#   - their Flatpak runtimes and extensions that no app needs any more
+#   - their Podman and Docker images that nothing refers to. Named images,
+#     containers and volumes stay: they may hold work (Distrobox, databases)
 #   - Homebrew's old versions and download cache
 #   - then, with an administrator password, the same for everyone's Flatpak
 #     apps and the system's update caches (sterenn-tools-helper clean)
-#
 # Prints the space freed. Exits with pkexec's code (126) when the password
 # prompt is dismissed, so that the app says nothing.
 # No -e: a step that fails does not stop the next ones

@@ -1,20 +1,12 @@
-//! Writes the Sterenn OS default COSMIC themes (dark and light) with the
-//! frosted glass effect turned on, to $XDG_CONFIG_HOME/cosmic.
+//! Writes the Sterenn OS default COSMIC themes (dark and light), frosted
+//! glass on, to $XDG_CONFIG_HOME/cosmic; the image ships them as system
+//! defaults in /usr/share/cosmic.
 //!
-//! COSMIC apps read the computed theme (com.system76.CosmicTheme.*), not the
-//! builder that COSMIC Settings edits, and the frosted glass switches change
-//! the computed colors (transparency). So both are generated with the same
-//! code as COSMIC Settings, and shipped as system defaults in /usr/share/cosmic.
-//!
-//! The colors revolve around the "cosmic" blue of the logo and wallpaper:
-//! - the accent is a blue from the logo instead of COSMIC's default teal;
-//! - the window background is a deep night blue instead of neutral gray, and
-//!   the controls get a slight tint of the same hue (COSMIC derives every
-//!   surface from these, keeping hue and chroma, so they stay discreet).
-//!
-//! The window hint (the outline of the active window) is left unset, so it
-//! follows the accent, also when the user picks another accent in COSMIC
-//! Settings. Every color can still be changed there (Appearance).
+//! COSMIC apps read the computed theme, not the builder COSMIC Settings
+//! edits, so both are generated here with the same code as COSMIC Settings.
+//! The colors come from the logo and the wallpaper: a blue accent, a deep
+//! night blue for windows. The window hint is left unset so that it follows
+//! the accent, also one the user picks later.
 
 use cosmic_config::{ConfigSet, CosmicConfigEntry};
 use cosmic_theme::palette::{Srgb, Srgba};
@@ -58,25 +50,22 @@ fn frosted(mut builder: ThemeBuilder) -> ThemeBuilder {
 
 /// Frosted glass settings of COSMIC Settings (Appearance > Frosted glass).
 ///
-/// The default wallpaper is a fairly even blue with thin bright arcs, close
-/// to the night blue of windows. With COSMIC's defaults (Thickness Medium,
-/// Glass opacity 0.5, about 75 % opaque) the blur erases the arcs and the
-/// surface looks plain, not like glass. So:
+/// With COSMIC's defaults (Thickness Medium, Glass opacity 0.5) the blur
+/// erases the thin arcs of the default wallpaper and the surface looks
+/// plain, not like glass. So:
 /// - "Thickness" Low: the arcs stay visible as soft lines behind windows,
-///   the panel and the dock, which is what makes the glass readable;
-/// - "Glass opacity" 0.2 in the dark theme (surfaces about 45 % opaque,
-///   headers and cards about 75 %), 0.35 in the light theme (about 63 %),
-///   which keeps dark text readable over the dark wallpaper.
+///   the panel and the dock;
+/// - "Glass opacity" 0.2 in the dark theme (surfaces about 45 % opaque),
+///   0.35 in the light theme (about 63 %), which keeps dark text readable.
 ///
-/// The panel and the dock use the theme's background, so the same values
-/// give windows, panel and dock the same glass.
+/// The panel and the dock use the theme's background: the same glass.
 const THICKNESS: BlurStrength = BlurStrength::Low;
 const GLASS_OPACITY_DARK: f32 = 0.2;
 const GLASS_OPACITY_LIGHT: f32 = 0.35;
 
 /// Frosted glass of earlier images: (thickness, glass opacity)
-const GLASS_0_8: (BlurStrength, f32) = (BlurStrength::High, 0.8); // until 2026-11-19
-const GLASS_0_65: (BlurStrength, f32) = (BlurStrength::High, 0.65); // until 2026-11-21
+const GLASS_0_8: (BlurStrength, f32) = (BlurStrength::High, 0.8);
+const GLASS_0_65: (BlurStrength, f32) = (BlurStrength::High, 0.65);
 
 /// The alpha map COSMIC Settings writes for a "Glass opacity" value (same
 /// formula as cosmic-settings 1.11.0 and 1.12.0, appearance/mod.rs,

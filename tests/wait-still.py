@@ -2,15 +2,15 @@
 """Waits until a window has opened on the virtual machine's screen and the
 screen stands still.
 
-The desktop tour waited a fixed 12 seconds between starting a program and
-its screenshot. A window shows within a second or two and most pages are
-filled soon after, so this waits for that instead:
+For the desktop tour, between starting a program and its screenshot. A
+window shows within a second or two and most pages are filled soon after, so
+this waits for that rather than for a fixed time:
 - for a window to show: a large change since the first frame, taken as the
   program starts;
 - then for the screen to stand still for <still> seconds;
 - and for <least> seconds in all, for what a page reads a little late.
-After <most> seconds (the fixed wait it replaces) it stops waiting: a screen
-that keeps moving, or a window that did not show, costs no more than before.
+After <most> seconds it stops waiting, for a screen that keeps moving or a
+window that did not show.
 
 Changes are looked for between the top panel (its clock) and the dock (the
 app's running dot). A change of NOISE pixels or less does not count: a

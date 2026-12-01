@@ -1,17 +1,13 @@
 ---
 # Firefox installs only add-ons signed by Mozilla, themes included. When a
 # branch changes the Sterenn theme (branding/firefox-theme/build.py), this
-# builds it, has Mozilla sign it as an unlisted add-on (signed, with no
-# public page on addons.mozilla.org) and pushes the signed file to the
-# "firefox-theme-signed" branch (one commit, replaced each time). Take it
-# into the branch with:
-#   git fetch origin firefox-theme-signed
-#   git checkout FETCH_HEAD -- system_files/usr/share/sterenn/firefox/sterenn-theme.xpi
-# A commit pushed by this workflow would not start the pull request's checks,
-# hence the separate branch. Lint checks that the committed file is signed
-# and matches build.py.
+# builds it, has Mozilla sign it as an unlisted add-on and pushes the signed
+# file to the "firefox-theme-signed" branch: a commit pushed to the pull
+# request's branch from here would not start its checks. The run's summary
+# gives the two commands that take the file into the branch; lint checks
+# that the committed file is signed and matches build.py.
 #
-# Needs the repository secrets AMO_JWT_ISSUER and AMO_JWT_SECRET: an API key
+# Needs the repository secrets AMO_JWT_ISSUER and AMO_JWT_SECRET, an API key
 # of the Mozilla account that owns the theme
 # (https://addons.mozilla.org/developers/addon/api/key/). Mozilla signs each
 # version once: raise VERSION in build.py with every change.

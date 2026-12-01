@@ -1,43 +1,14 @@
 #!/usr/bin/bash
-# Rebuilds Fedora's cosmic-greeter package with the Sterenn OS wallpaper as
-# its built-in background, from the same source package and build flags as
-# Fedora. Runs in a Fedora container of the same release as the image; the
-# binary is written to /out and installed by build_files/23-greeter.sh.
+# Rebuilds Fedora's cosmic-greeter package (the login and lock screens) from
+# the same source package and build flags as Fedora, with two changes: the
+# Sterenn OS wallpaper as its built-in background, and user-switch.patch
+# (docs/maintaining.md lists what it changes). Runs in a Fedora container of
+# the same release as the image; the binary is written to /out and installed
+# by build_files/23-greeter.sh.
 #
-# Why: the login screen shows the wallpaper that cosmic-bg last saved for the
-# selected user and for each screen (~/.local/state/cosmic/
-# com.system76.CosmicBackground). Until a user has opened a session once, and
-# on any screen that user never used, cosmic-greeter falls back to the image
-# compiled into it (res/background.jpg up to COSMIC 1.11, res/background.png
-# after it: the upstream COSMIC wallpaper). The
-# lock screen is the same program and uses the same fallback.
-#
-# user-switch.patch also shows the accounts as rows of avatars under the
-# password field when there are 2 to 8 of them (the users menu stays), and
-# clears the error of a refused login when another user is selected. A login
-# message (wrong password, login refused by parental controls) shows in a
-# light box with an icon instead of red text, on the login and lock screens.
-# On both screens, every account picture is a square with rounded corners (21 %
-# of its side, as in the tour and parental controls) and a smooth edge, and an
-# account without one gets COSMIC's default picture (pop-robot.png, our
-# planet). Picking another account shows the wallpapers already decoded
-# (they were decoded again at each switch) and does not apply again display
-# settings the screens already have (applied twice at each switch before).
-# The password field, the avatars and a message stay in place when another
-# account is picked, while a password is checked and once it is refused:
-# they went away a moment (greetd's login started again, or the password
-# was being checked), which moved the whole panel. Enter pressed before the
-# new account's login asks for the password answers it when it does. The
-# lock screen keeps its "Switch user" button while the password is checked.
-# The keyboard layout button only shows with a layout to name: upstream
-# shows it empty for an account that keeps the system's keyboard.
-# It also adds "Switch user" (src/switch_user.rs): a button on the lock
-# screen, the lock screen's logind LockedHint, and on the login screen a mark
-# on the accounts whose session is open, which their password unlocks and
-# shows instead of starting a second session (see
-# /usr/libexec/sterenn-switch-user). It is applied with no fuzz: when a new
-# cosmic-greeter no longer takes it, this build fails and the COSMIC update
-# pull request waits for the patch to be adapted.
+# The background: until a user has opened a session once, and on a screen
+# that user never used, the login screen has no saved wallpaper to show and
+# falls back to the image compiled into it.
 # Usage: build.sh <wallpaper.jpg>
 set -euox pipefail
 
@@ -82,6 +53,8 @@ if grep -rqiE 'switch[-_ ]?user|user[-_ ]?switch|fast[-_ ]?user' "${src}/src" "$
     exit 1
 fi
 
+# No fuzz: when a new cosmic-greeter no longer takes the patch, this build
+# fails and the COSMIC update pull request waits for it to be adapted
 patch --directory="${src}" --strip=1 --forward --fuzz=0 \
     < "$(dirname "$0")/user-switch.patch"
 grep -q 'Sterenn OS: with 2 to 8 accounts' "${src}/src/greeter.rs"

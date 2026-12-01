@@ -1,19 +1,15 @@
 ---
-# Publishes the release notes of a stable image as a GitHub Release: the
-# Sterenn OS commits between the two builds (sorted by what they change),
-# the main packages and every package change since the previous stable
-# image, and how to get it. No file is attached (the live
-# ISO is too big for a release). It then updates the "Versions" block of
-# README.md (Fedora, kernel, COSMIC, Mesa, NVIDIA driver of `stable`) with a
-# commit on the default branch.
+# Publishes the release notes of a stable image as a GitHub Release (the
+# Sterenn OS commits and the package changes since the previous stable
+# image, no file attached), then updates the "Versions" block of README.md
+# with a commit on the default branch.
 #
-# Called by promote-stable.yml each time `stable` moves. On a pull request
-# that changes it, it only previews the notes of `testing` against `stable`
-# and the README block in the run summary, without publishing anything.
-# Run by hand, it only refreshes the README block from the current `stable`
-# (e.g. after rolling stable back), without a release. Run by hand with
-# `rewrite` set to an existing release tag, it only writes the notes of that
-# release again (current layout, compared with the stable release before it).
+# - Called by promote-stable.yml each time `stable` moves.
+# - On a pull request that changes it: only a preview in the run summary (the
+#   notes of `testing` against `stable`, the README block).
+# - By hand: only refreshes the README block from the current `stable` (after
+#   rolling stable back), or, with `rewrite` set to an existing release tag,
+#   writes the notes of that release again.
 name: Release notes
 
 on:
@@ -110,8 +106,8 @@ jobs:
           }
 
           # Git commit an image was built from, empty if unknown: its
-          # revision label, or for the images built before 2026-11-14 the end
-          # of its version label (e.g. latest.20261110-abc1234)
+          # revision label, or for an image without one the end of its
+          # version label (e.g. latest.20261110-abc1234)
           commit_of() {
             skopeo inspect "docker://$1" \
               | jq -r '.Labels["org.opencontainers.image.revision"]

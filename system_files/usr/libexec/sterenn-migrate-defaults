@@ -1,49 +1,21 @@
 #!/usr/bin/bash
 # Brings existing accounts to the current Sterenn OS defaults after an image
-# update, without touching what users chose themselves.
+# update, without touching what users chose themselves (--help for the ways
+# to run it).
 #
-# COSMIC reads each setting from ~/.config/cosmic first and falls back to the
-# image default in /usr/share/cosmic. Many settings end up copied into the
-# account although the user never chose them: COSMIC's first-run assistant
-# writes the whole theme, and COSMIC Settings writes the values of a page when
-# it is used. Such a copy pins the account to an old default, so a new default
-# of the image (icons, colors, wallpaper, dock...) never reaches it.
-#
-# The rule: when the image default of a setting has changed since the last
-# run for this account, the account's copy is removed if it holds a default
-# (the current one, the one the account had at the last run, or one from
-# /usr/share/sterenn/previous-defaults.list: Fedora's packaged defaults
-# and older Sterenn OS defaults). The account then follows the image again.
-# A copy with any other value is the user's own choice and is never touched.
-# A setting whose default did not change is not looked at, so picking an old
-# default again later is kept too.
-#
-# A COSMIC theme (the colors, frosted glass...) is one choice spread over many
-# files (the builder edited by COSMIC Settings and the theme computed from
-# it): it is only reset when every file of it holds a default.
-#
-# The same applies to the GTK icon and cursor themes (GSettings).
-#
-# A wallpaper taken out of the image is replaced by the one that took its
-# place, for the accounts that had picked it (REPLACED_WALLPAPERS).
-#
-# An app the image moved in the dock moves there too, once, in an account
-# that had pinned it itself (MOVED_FAVORITES).
-#
-# Usage:
-#   sterenn-migrate-defaults            as root, at boot: every account
-#   sterenn-migrate-defaults --user     the current account ($HOME)
-#   sterenn-migrate-defaults --manifest prints the defaults list (build)
-#   sterenn-migrate-defaults --replaced-wallpapers
-#                                           prints "old new" for each wallpaper
-#                                           taken out of the image (build test)
-#   sterenn-migrate-defaults --hash-tree DIR
-#                                           prints "hash path" for each file
-#                                           of DIR, for previous-defaults.list
+# COSMIC reads each setting from ~/.config/cosmic first, then the image
+# default. Many settings are copied into the account although the user never
+# chose them (the first-run assistant writes the whole theme, COSMIC Settings
+# the values of a page it shows): such a copy pins the account to an old
+# default. So when the image default of a setting changed since the last run,
+# the account's copy is removed if it holds a default (the current one, the
+# one of the last run, or one of previous-defaults.list). Any other value is
+# the user's choice and is never touched.
 set -euo pipefail
 
 DEFAULTS_DIR="${STERENN_DEFAULTS_DIR:-/usr/share/cosmic}"
 MANIFEST="${STERENN_MANIFEST:-/usr/share/sterenn/defaults.list}"
+# Fedora's packaged defaults and older Sterenn OS defaults
 PREVIOUS="${STERENN_PREVIOUS:-/usr/share/sterenn/previous-defaults.list}"
 # A setting written from the installer choices (sterenn-user-defaults),
 # not an image default
@@ -111,7 +83,10 @@ hash_tree() {
     done < <(find "$1" -type f -printf '%P\0' | sort -z)
 }
 
-# Theme files belong to one group per theme; any other setting is its own group
+# A COSMIC theme is one choice spread over many files (the builder COSMIC
+# Settings edits and the theme computed from it): they form one group, reset
+# only when every file of it holds a default. Any other setting is its own
+# group.
 group_of() {
     if [[ "$1" =~ ^com\.system76\.CosmicTheme\.(Dark|Light)(\.Builder)?/ ]]; then
         printf 'theme-%s' "${BASH_REMATCH[1]}"
@@ -190,6 +165,9 @@ move_favorites() {
     done
 }
 
+# A setting whose default did not change is not looked at, so an old default
+# picked again later is kept. The GTK icon and cursor themes (GSettings)
+# follow the same rule.
 migrate_user() {
     local config="${XDG_CONFIG_HOME:-${HOME}/.config}/cosmic"
     local state_dir="${XDG_STATE_HOME:-${HOME}/.local/state}/sterenn"
@@ -291,6 +269,18 @@ migrate_user() {
 }
 
 case "${1:-}" in
+--help)
+    cat <<EOF
+Usage: $0 [OPTION]
+  (nothing)              as root, at boot: every account
+  --user                 the current account (\$HOME)
+  --manifest             prints the list of the image's defaults (image build)
+  --replaced-wallpapers  prints "old new" for each wallpaper taken out of the
+                         image (image build test)
+  --hash-tree DIR        prints "hash path" for each file of DIR, to add a
+                         release's defaults to previous-defaults.list
+EOF
+    ;;
 --manifest)
     print_manifest
     ;;

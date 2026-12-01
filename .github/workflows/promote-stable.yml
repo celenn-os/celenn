@@ -1,29 +1,14 @@
 ---
-# Promotes an already published image to the `stable` tag.
+# Moves the `stable` tag to an image already published and tested: once a
+# week, to the daily build from 7 days earlier, so every stable image has
+# spent a week on `testing`. Run by hand with a known good tag, it points
+# `stable` back to it (docs/maintaining.md).
 #
-# Every image on GHCR has passed the CI boot test (build.yml does not push or
-# sign an image that fails it). `testing` gets each daily build (`dev` each
-# merged change, never promoted); `stable` moves once a week to the daily
-# build from 7 days earlier, so every `stable` image has spent a week on
-# `testing` first. If a regression shows up during that
-# week, run this workflow by hand with a known good tag (e.g. 20261105) to
-# point `stable` back to it, or disable the workflow to freeze `stable`.
-# A date tag is the last build of that day; each build also has its own
-# version tag (e.g. 44.20261105.1, see `just version`).
-#
-# Before stable moves, an update test installs the current stable image in a
-# virtual machine, updates it to the new one, reboots and checks it, then
-# rolls back (tests/vm-update-test.sh, also runnable alone with
-# test-update.yml). If it fails, stable stays where it is; the logs and
-# screenshots are linked from the run summary.
-#
-# The tag is copied by digest, so the cosign signature made by build.yml stays
-# valid: nothing is rebuilt or re-signed here.
-#
-# Each promotion then publishes release notes (release-notes.yml): a GitHub
-# Release named after the dated stable tag, listing the package changes since
-# the previous stable image.
-# It also starts the live ISO build (build-live-iso.yml), which embeds `stable`.
+# Before stable moves, tests/vm-update-test.sh updates a virtual machine from
+# the current stable to the new image and rolls back; if it fails, stable
+# stays where it is. The tag is copied by digest, so the signature made by
+# build.yml stays valid. Each promotion then starts the release notes
+# (release-notes.yml) and the live ISO build (build-live-iso.yml).
 name: Promote stable image
 
 on:

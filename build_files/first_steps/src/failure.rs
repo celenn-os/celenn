@@ -1,23 +1,14 @@
 // When a change made by a button does not work: a card in a dialog over the
-// window, until it is answered (a toast goes away before it is read, and a
-// card in the page would push its rows down). It says what did not work and
-// why, in plain words, and what to do: retry, open the network settings, or
-// report the problem. The same in the welcome tour, Sterenn OS Tools and
-// Parental controls: a failure is never silent, and never shown another
-// way. (One screen shows the card as its content: Update, when the system
-// version cannot be read and there is nothing else to show.)
+// window, until it is answered (a toast goes away before it is read). It
+// says what did not work and why, in plain words, and what to do: retry,
+// open the network settings or report the problem. The same in the tours,
+// Sterenn OS Tools and Parental controls: a failure is never silent, and
+// never shown another way.
 //
-// The cause is guessed from what the command wrote on its error output
-// (the technical details, shown folded in the card) and from the state of
-// the computer: no network, a full disk, a server that does not answer.
-// A program started from a button (another app, the browser) is watched
-// for a moment: one that is not there, or ends at once with an error, is a
-// failure too.
-//
-// "Report a problem" first says what the report holds, in the card, then
-// runs /usr/libexec/sterenn-report-bug (the script of `ujust
-// report-bug`) with the error added to the system details: the form opens in
-// the browser, filled in, and nothing is sent until it is submitted there.
+// The cause is guessed from what the command wrote on its error output and
+// from the state of the computer (no network, a full disk, a server that
+// does not answer). A program started from a button is watched a moment:
+// one that ends at once with an error is a failure too.
 
 use crate::i18n::tr;
 use crate::process::{spawn, spawn_with};

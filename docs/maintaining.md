@@ -2,7 +2,8 @@
 
 The steps that keep Sterenn OS going: what runs on its own, what needs a
 person, and what to do when something breaks. For changes and translations,
-see [CONTRIBUTING.md](../CONTRIBUTING.md).
+see [CONTRIBUTING.md](../CONTRIBUTING.md); for how the repository is put
+together, [architecture.md](architecture.md).
 
 ## What runs on its own
 
@@ -79,7 +80,29 @@ When that pull request fails, the cause is usually one of Sterenn OS's
 changes to COSMIC no longer fitting the new code:
 
 - **Login screen** (`build_files/greeter/user-switch.patch`, applied with no
-  fuzz). Regenerate it against the new release:
+  fuzz). What it changes on the login and lock screens, to check again after
+  regenerating it:
+  - With 2 to 8 accounts, a row of account pictures under the password field
+    (the users menu stays). Every picture is a rounded square (21 % of its
+    side, as in the tour and Parental controls), and an account without one
+    gets COSMIC's default picture.
+  - A login message (wrong password, login refused by parental controls)
+    shows in a light box with an icon instead of red text, and is cleared
+    when another account is selected.
+  - Nothing moves when another account is picked, while a password is checked
+    or once it is refused: the password field, the pictures and the message
+    stay in place, wallpapers are decoded once, display settings the screens
+    already have are not applied again, and Enter pressed before the new
+    account's login asks for the password answers it when it does.
+  - The keyboard layout button only shows with a layout to name (an account
+    that keeps the system's keyboard has none).
+  - "Switch user" (`src/switch_user.rs`): a button on the lock screen, kept
+    while the password is checked, the lock screen's logind LockedHint, and
+    on the login screen a mark on the accounts whose session is open, which
+    their password unlocks instead of starting a second session (see
+    `/usr/libexec/sterenn-switch-user`).
+
+  To regenerate it against the new release:
   1. Clone `pop-os/cosmic-greeter` and check out the new release tag (for
      example `epoch-1.12.0`).
   2. Apply the old patch with fuzz (`patch -p1 --fuzz=3 <

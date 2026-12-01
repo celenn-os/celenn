@@ -4,16 +4,13 @@
 # sterenn-switch-user.service.
 #
 # The login screen of the boot console (greetd, cosmic-greeter.service) only
-# ever runs one session: once someone is logged in there, it is gone. So:
-# - a login screen already running is shown again: one left in the
-#   background after an open session was resumed from it, or the boot
-#   console's, back after its session ended;
-# - otherwise a new one starts (sterenn-login-screen@N.service, another greetd
-#   with the same login checks, parental controls included) on the first
-#   free console from 7: consoles 1 to 6 are the boot console and the text
-#   consoles of Ctrl+Alt+F2 to F6, where logind starts a text login when they
-#   are shown. It ends by itself once the session started from it ends
-#   while another console is on screen (see sterenn-other-login-screen).
+# ever runs one session: once someone is logged in there, it is gone. So a
+# login screen already running is shown again: one left in the background
+# after an open session was resumed from it, or the boot console's, back
+# after its session ended. Otherwise a new one starts
+# (sterenn-login-screen@N.service, another greetd with the same login checks,
+# parental controls included), which ends by itself once its session ends
+# while another console is on screen (see sterenn-other-login-screen).
 set -euo pipefail
 
 prop() {
@@ -34,6 +31,9 @@ used=" "
 for id in ${sessions}; do
     used+="$(prop "${id}" VTNr) "
 done
+# The first free console from 7: 1 to 6 are the boot console and the text
+# consoles of Ctrl+Alt+F2 to F6, where logind starts a text login when they
+# are shown
 for vt in $(seq 7 63); do
     [[ "${used}" == *" ${vt} "* ]] && continue
     systemctl -q is-active "sterenn-login-screen@${vt}.service" && continue

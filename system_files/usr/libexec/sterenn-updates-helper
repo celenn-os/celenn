@@ -1,30 +1,9 @@
 #!/usr/bin/bash
-# The changes the Updates app (/usr/libexec/sterenn-updates) makes to the
-# system, run as root through pkexec after an administrator password (polkit
-# action io.github.sterenn_os.updates.manage). Only these:
-#
-#   rollback          start the previous version at the next restart
-#                     (bootc rollback), and set aside the version left behind
-#                     so that the automatic updates do not install it again
-#                     (see /usr/libexec/sterenn-bootc)
-#   channel <name>    follow the stable (weekly) or testing (daily) image of
-#                     the same Sterenn OS image, signature checked; the new
-#                     image starts at the next restart. Asked again for the
-#                     image this system runs before that restart (the switch
-#                     turned back), the version waiting for the restart is
-#                     dropped instead: nothing to download, nothing changes
-#   pin stable-YYYYMMDD
-#                     stay on the stable image of a past week (its dated tag,
-#                     which never moves: no updates until `channel stable`)
-#   edition nvidia    follow the NVIDIA image of the same channel (asked by the
-#                     first steps tour when an NVIDIA graphics card is found);
-#                     with Secure Boot on, the driver key is queued for
-#                     enrollment (password "sterennos", see
-#                     `ujust enroll-secure-boot-key`)
-#
-# dev and pinned versions stay with `ujust switch-channel` and bootc.
-# Switches go through sterenn-bootc, which records the download progress
-# for the app's progress bar.
+# The changes the Updates app makes to the system, run as root through
+# pkexec after an administrator's password (polkit action
+# io.github.sterenn_os.updates.manage). Only the changes of --help; dev and
+# pinned versions stay with `ujust switch-channel` and bootc. Switches go
+# through sterenn-bootc, which records the download progress for the app.
 set -euo pipefail
 
 VENDOR="ghcr.io/sterenn-os/"
@@ -34,6 +13,21 @@ usage() {
     echo "Usage: ${0##*/} rollback | channel stable|testing | pin stable-YYYYMMDD | edition nvidia" >&2
     exit 2
 }
+
+if [[ "${1:-}" == --help ]]; then
+    cat <<EOF
+Usage: ${0##*/} rollback | channel stable|testing | pin stable-YYYYMMDD | edition nvidia
+  rollback             start the previous version at the next restart; the
+                       version left is not installed again by the updates
+  channel stable|testing
+                       follow the weekly or the daily image, from the next
+                       restart
+  pin stable-YYYYMMDD  stay on the stable image of a past week: no updates
+                       until "channel stable"
+  edition nvidia       follow the NVIDIA image of the same channel
+EOF
+    exit 0
+fi
 
 case "${1:-} ${2:-} $#" in
     "rollback  1" | "channel stable 2" | "channel testing 2" | "edition nvidia 2") ;;
@@ -52,6 +46,8 @@ case "$1" in
             echo "There is no previous version to go back to." >&2
             exit 1
         fi
+        # The version left behind is set aside, so that the automatic
+        # updates do not install it again (/usr/libexec/sterenn-bootc)
         digest="$(jq -r '.status.booted.image.imageDigest // empty' <<<"${status}")"
         version="$(jq -r '.status.booted.image.version // "unknown"' <<<"${status}")"
         bootc rollback
@@ -62,6 +58,8 @@ case "$1" in
         fi
         ;;
     channel | pin)
+        # The same Sterenn OS image at another tag, signature checked. A
+        # dated tag never moves: no updates until `channel stable`.
         tag="$2"
         image="$(jq -r '.spec.image.image // empty' <<<"${status}")"
         repo="${image%:*}"
@@ -73,7 +71,8 @@ case "$1" in
         staged="$(jq -r '.status.staged.image.image.image // empty' <<<"${status}")"
         if [[ "${booted}" == "${repo}:${tag}" && -n "${staged}" && "${staged}" != "${booted}" ]]; then
             # Back to the image this system runs, before the restart that
-            # would have left it
+            # would have left it (the switch turned back): nothing to
+            # download, the version waiting for the restart is dropped
             rpm-ostree cleanup --pending
             echo "Back to ${booted}: the version waiting for the next restart is dropped."
         else
@@ -83,6 +82,8 @@ case "$1" in
         rm -f "${HOLD}"
         ;;
     edition)
+        # Asked by the first steps tour and by Tools when an NVIDIA graphics
+        # card is found
         image="$(jq -r '.spec.image.image // empty' <<<"${status}")"
         repo="${image%:*}"
         tag="${image##*:}"

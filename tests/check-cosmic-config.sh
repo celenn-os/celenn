@@ -1,22 +1,16 @@
 #!/usr/bin/bash
-# COSMIC keeps each program's settings in ~/.config/cosmic/<id>/v<N>/ and
-# reads the system's defaults from /usr/share/cosmic/<id>/v<N>/, where N is
-# the version of that program's settings. Sterenn OS ships defaults there
-# (system_files, build_files/theme), and its apps and ujust recipes read and
-# write some of these settings, at the versions of the table below. A COSMIC
-# that moves one of them to another version would silently ignore them.
+# Checks the versions of the COSMIC settings Sterenn OS ships (system_files,
+# build_files/theme) and that its apps and ujust recipes read and write.
+# COSMIC keeps each program's settings in <id>/v<N>/ folders, N being the
+# version of that program's settings: a COSMIC that moves one of them to
+# another version would silently ignore ours.
 #
-#   tests/check-cosmic-config.sh
-#       the repository against the table: every folder of defaults in
-#       system_files is in it, at its version, and the apps' list of
-#       settings at version 2 is the table's (tests/lint.sh)
-#   tests/check-cosmic-config.sh <COSMIC version>      (e.g. 1.12.0)
-#       the same, then the version each COSMIC program declares in its
-#       source for that release: public files of github.com/pop-os at the
-#       release's tag (epoch-<version>), libcosmic at the revision that
-#       cosmic-settings locks for it. Run by check-cosmic-version.yml before
-#       an update to a new COSMIC: a version that moved stops the update
-#       until the apps and the table are adapted.
+#   tests/check-cosmic-config.sh          the repository against the table
+#                                         below (tests/lint.sh)
+#   tests/check-cosmic-config.sh 1.12.0   then the table against the source
+#                                         of that COSMIC release: a version
+#                                         that moved stops the update
+#                                         (check-cosmic-version.yml)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -91,7 +85,9 @@ if (($# == 0)); then
     exit "${errors}"
 fi
 
-# The versions in COSMIC's source for the release given
+# The version each COSMIC program declares in its source for the release
+# given: public files of github.com/pop-os at the release's tag, libcosmic at
+# the revision that cosmic-settings locks for it
 tag="epoch-${1//\~/-}"
 sources="$(mktemp -d)"
 trap 'rm -rf "${sources}"' EXIT

@@ -1,39 +1,11 @@
-// Sterenn OS Updates: the system version in one window, without jargon.
+// Update, the first tool of Sterenn OS Tools: the system version in one
+// page, without jargon. It shows the current version, the one waiting for
+// a restart and the previous one, and lets people check now, go back,
+// get new features early (the testing channel) or stay on an older week.
 //
-//   - the current version, a "Check now" button (uupd-manual.service, the
-//     same update as the daily timer: system, flatpaks, Homebrew), a
-//     progress bar while a new version downloads (update_progress.rs, also
-//     for the automatic updates), and the version waiting for the next
-//     restart, if any;
-//   - the previous version, with a button that goes back to it (bootc
-//     rollback), then offers to restart;
-//   - one switch, "Get new features early": off follows the stable channel
-//     (one tested image a week, the default), on follows testing (every
-//     day). dev stays a ujust command for testers. Once moved, the switch
-//     stays where it was put while the other image downloads, with the
-//     progress under it, then says that the change takes effect at the next
-//     restart, with a Restart button;
-//   - last, in its own quieter row, "An older version": the stable image of
-//     a past week (stable-YYYYMMDD tags), which pauses updates until
-//     "Resume updates". The previous version above stays the one to go
-//     back to.
-//
-// Changing the version needs root: the app runs
-// /usr/libexec/sterenn-updates-helper through pkexec, which asks for an
-// administrator password (polkit action io.github.sterenn_os.updates.manage)
-// and only accepts those changes. After going back, that helper records
-// the version left behind (/var/lib/sterenn/update-hold), so that the
-// automatic updates do not install it again (/usr/libexec/sterenn-bootc);
-// they start again with the next version.
-// No notifications: the system updates by itself, this is for when people
-// want to look or act.
-//
-// This is the first page of Sterenn OS Tools (tools.rs), which the Updates
-// launcher opens directly (`sterenn-tools --updates`, and
-// /usr/libexec/sterenn-updates, a link to it). The versions on the disk are
-// read by updates_status.rs.
-//
-// The look is the tours' (main.rs): same banner, title, rows and buttons.
+// Every change of version goes through /usr/libexec/sterenn-updates-helper
+// (pkexec, an administrator's password). The versions on the disk are read
+// by updates_status.rs. No notifications: the system updates by itself.
 
 use crate::common::{Standing, ToastAsk, fill, row_title, standing_icon, state_icon, two_lines};
 use crate::failure::{self, Card, CardAction, CardMessage, Failed, Outcome};

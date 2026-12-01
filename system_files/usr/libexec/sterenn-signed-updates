@@ -2,16 +2,14 @@
 # Turns on the signature check of Sterenn OS updates on systems that follow
 # a Sterenn OS image without it.
 #
-# `bootc switch ghcr.io/sterenn-os/sterenn:stable` (from Bluefin,
-# Aurora, Silverblue...) records the image without signature verification
-# unless --enforce-container-sigpolicy is given, and every later update
-# (uupd, `ujust update`, `bootc upgrade`) then installs whatever the registry
-# serves. Once the system runs Sterenn OS, its policy
-# (/etc/containers/policy.json) knows the Sterenn OS key: this switches to the
-# same image again, this time with the policy enforced. The image is
-# downloaded and checked like an update and applies at the next reboot.
-# Systems installed from the ISO already check signatures: nothing to do.
-#
+# `bootc switch ghcr.io/sterenn-os/sterenn:stable` (from Bluefin, Aurora,
+# Silverblue...) records the image without signature verification unless
+# --enforce-container-sigpolicy is given: every later update then installs
+# whatever the registry serves. Once the system runs Sterenn OS, its policy
+# (/etc/containers/policy.json) knows the Sterenn OS key, and this switches
+# to the same image again with the policy enforced (downloaded and checked
+# like an update, applied at the next reboot). Systems installed from the
+# ISO already check signatures.
 # Usage: sterenn-signed-updates [--dry-run]
 set -euo pipefail
 

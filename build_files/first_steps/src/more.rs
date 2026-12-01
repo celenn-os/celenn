@@ -1,36 +1,12 @@
-// Tools of Sterenn OS Tools (tools.rs) that turn `ujust` commands into
-// buttons. Each button runs the matching command (`ujust <recipe>`, without
-// a terminal: the recipes then skip their questions), so the terminal and
-// the window do exactly the same thing. Each part is one tool:
+// The tools of Sterenn OS Tools that turn ujust commands into buttons:
+// printing, what's inside, the battery, other disks, the look, the NVIDIA
+// driver, fonts, apps, changing computers, repairs, and the tools for
+// experienced users. Each button runs `ujust <recipe>` without a terminal
+// (the recipes then skip their questions), so both do exactly the same.
 //
-//   Print       the printers added, Print Settings and Document Scanner
-//               (COSMIC Settings has no printer page)
-//   Inside      the computer's name, to change (more_name.rs), and what
-//               it is made of (hardware.rs)
-//   Battery     the battery charge limit (toggle-battery-limit)
-//   Disks       the other disks to open at every startup (more_disks.rs,
-//               disks.rs)
-//   Look        dark or light, the layout, the dock
-//   Nvidia      the NVIDIA edition for NVIDIA graphics cards (the Updates
-//               helper, as the first steps tour) and, with Secure Boot, its
-//               driver key (Tools helper, as `ujust enroll-secure-boot-key`)
-//   Fonts       Microsoft fonts
-//   Apps        the kinds of apps of the first steps tour, as tiles that
-//               open a list to tick (apps.rs)
-//   Transfer    settings and apps taken to another computer
-//               (more_transfer.rs, transfer.rs)
-//   Repair      the Sterenn OS look back, every COSMIC setting back to the
-//               defaults
-//   Advanced    restarting into the firmware settings (reboot-to-bios),
-//               virtual machines, the FlatPark app source
-//
-// What the rows show is read by more_state.rs, and more_jobs.rs lists the
-// changes the buttons make.
-// Changes that cannot be undone in one click (restart, reset, the NVIDIA
-// edition, a license) ask first, in a dialog over the window (a question in
-// the row pushed the rows after it down). A change that does not
-// work, or a program that does not start, is handed to the window, which
-// shows its card in a dialog (failure.rs, tools.rs).
+// What cannot be undone in one click (a restart, a reset, the NVIDIA
+// edition, a license) asks first, in a dialog. more_state.rs reads what the
+// rows show, more_jobs.rs lists the changes the buttons make.
 
 use crate::apps::{self, CATEGORIES, DEVELOPMENT, PASSWORDS};
 use crate::common::{

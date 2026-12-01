@@ -887,7 +887,7 @@ switch-channel channel="status":
             echo "Switch with: ujust switch-channel stable, testing or dev"
             exit 0
             ;;
-        # The old name of testing
+        # Another name of testing
         latest) channel=testing ;;
         stable|testing|dev) ;;
         *)

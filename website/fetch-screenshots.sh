@@ -1,12 +1,10 @@
 #!/usr/bin/env bash
 # Downloads the desktop screenshots of the stable image for the website.
-# The boot test of build.yml (tests/vm-boot-test.sh) logs a test user in and
-# takes them; each published testing build keeps them for 90 days in the
-# artifact site-screenshots-<version>. stable is one of these builds,
-# promoted later (promote-stable.yml), so its version names its screenshots.
-#
-# Fails when the screenshots of the stable image cannot be downloaded, so
-# the site is never built with the screenshots of another image.
+# The boot test of build.yml takes them, and each published testing build
+# keeps them for 90 days in the artifact site-screenshots-<version>: stable
+# is one of these builds, so its version names its screenshots. Fails when
+# they cannot be downloaded: the site is never built with the screenshots of
+# another image.
 #
 # Usage: website/fetch-screenshots.sh <output directory>
 # Writes the screenshots (PNG) and info.env (date, version, commit, run URL).

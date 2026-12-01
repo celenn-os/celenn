@@ -1,19 +1,7 @@
-// The Maintenance page of Sterenn OS Tools (tools.rs): what `ujust` offers
-// to keep the computer in shape, as buttons.
-//
-//   - Disk space: how full the disk is (the Disk Usage Analyzer shows the
-//     details) and "Clean up", which runs /usr/libexec/sterenn-clean, the
-//     same script as `ujust clean-system`: app parts no app uses any more,
-//     unused container images, old Homebrew downloads, then (administrator
-//     password) the same for everyone's apps and the system's caches. The
-//     space it freed shows when it ends.
-//   - The trash: how much it holds, "Empty". Files in it for more than 30
-//     days go by themselves, and a notification warns when the disk is
-//     almost full (housekeeping.rs); two switches turn these off.
-//   - The apps that come with Sterenn OS (/usr/share/flatpak/preinstall.d):
-//     when some were removed, "Reinstall" puts them back, as the first boot
-//     installed them.
-//   - Firmware updates: opens GNOME Firmware.
+// "Free up space" in Sterenn OS Tools and what goes with it: how full the
+// disk is, "Clean up" (/usr/libexec/sterenn-clean, the script of `ujust
+// clean-system`), the trash, the apps that come with Sterenn OS when some
+// were removed, and firmware updates (GNOME Firmware).
 
 use crate::common::{
     Standing, ToastAsk, dim_caption, fill, label, row_title, standing_icon, state_icon, two_lines,

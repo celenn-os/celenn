@@ -1,51 +1,29 @@
 #!/usr/bin/bash
-# The changes Sterenn OS Tools (/usr/libexec/sterenn-tools) makes to the
-# system, run as root through pkexec after an administrator password (one
-# polkit action per change, picked from the first argument: tools.manage for
-# clean, tools.disks, tools.driver-key, tools.hostname). Only these:
-#
-#   clean    remove the Flatpak runtimes and extensions that no app installed
-#            for everyone needs any more, and the system's update caches
-#            (rpm-ostree cleanup --base --repomd: the deployments, so the
-#            previous version, stay). Run by /usr/libexec/sterenn-clean.
-#   driver-key
-#            queue the key that signs NVIDIA's driver for enrollment with
-#            Secure Boot: at the next restart the firmware's MOK manager (a
-#            blue screen) asks for the password "sterennos". Not a secret:
-#            it only confirms, at the machine itself, that the key was
-#            queued on purpose. Also run by `ujust enroll-secure-boot-key`.
-#   disks UUID=on|off...
-#            open an internal data disk at every startup, or stop doing so
-#            (Tools, Other disks). "on" adds a line to /etc/fstab
-#            (kept by updates): the disk by its UUID, at /var/mnt/<its name>
-#            (also /mnt/<its name>), never in the way of the startup
-#            (nofail), shown in Files (x-gvfs-show), marked as ours
-#            (x-sterenn-disk), then opens it now. Only internal disks
-#            with a data file system (ext4, btrfs, XFS, NTFS, exFAT, FAT),
-#            never one the system uses, a removable one, an encrypted one,
-#            or the partition Windows itself runs from. A Linux disk that is
-#            still empty becomes the user's (PKEXEC_UID), so they can write
-#            to it; NTFS, exFAT and FAT disks are mounted as theirs. The game
-#            launchers of Tools' Games list (Flatpaks, which only see what
-#            they are given) may use the folder: a Steam library there.
-#            "off"
-#            removes our line and closes the disk (at the next restart if a
-#            file on it is open); files on the disk are never touched.
-#            Exit status 0, or 1 with one line per disk that was not
-#            changed: "<UUID> <reason>" (see DISK_REASONS in disks.rs).
-#   hostname NAME
-#            rename the computer (Tools, What's inside): NAME as its static
-#            hostname, which systemd-hostnamed also gives the running
-#            system, and no "pretty" name, as COSMIC Settings' "Device name"
-#            does, so that both show the same name. NAME is what Tools makes
-#            of the name typed (more_name.rs): letters, digits and dashes,
-#            no dash first or last, at most 63 characters.
+# The changes Sterenn OS Tools makes to the system, run as root through
+# pkexec after an administrator's password (one polkit action per change,
+# picked from the first argument). Only the changes of --help, and every
+# argument is checked again here: the helper has the last word, not the app.
 set -euo pipefail
 
 usage() {
     echo "Usage: ${0##*/} clean | driver-key | disks UUID=on|off... | hostname NAME" >&2
     exit 2
 }
+
+if [[ "${1:-}" == --help ]]; then
+    cat <<EOF
+Usage: ${0##*/} clean | driver-key | disks UUID=on|off... | hostname NAME
+  clean         remove the Flatpak runtimes that no app installed for everyone
+                needs any more, and the system's update caches
+  driver-key    queue the key that signs NVIDIA's driver for enrollment with
+                Secure Boot, confirmed at the next restart
+  disks UUID=on|off...
+                open an internal data disk at every startup, or stop doing
+                so; prints "<UUID> <reason>" for each disk left as it was
+  hostname NAME rename the computer
+EOF
+    exit 0
+fi
 
 case "${1:-} $#" in
     "clean 1" | "driver-key 1") ;;
@@ -161,6 +139,14 @@ mount_name() { # label uuid
     printf '%s' "${candidate}"
 }
 
+# Opens an internal data disk at every startup: a line in /etc/fstab (kept
+# by updates) with its UUID, at /var/mnt/<its name>, never in the way of the
+# startup (nofail), shown in Files (x-gvfs-show) and marked as ours; then
+# opens it now. Only internal disks with a data file system, never one the
+# system uses, a removable or an encrypted one, or the partition Windows
+# runs from. A Linux disk that is still empty becomes the user's
+# (PKEXEC_UID); NTFS, exFAT and FAT disks are mounted as theirs. A disk left
+# as it was prints "<UUID> <reason>" (DISK_REASONS in disks.rs).
 disk_on() { # uuid
     local uuid="$1" dev fstype parttype type mounted disk tran options pass mp unit probe
     if [[ -n "$(our_line "${uuid}")" ]]; then
@@ -253,6 +239,8 @@ disk_on() { # uuid
     esac
 }
 
+# Removes our line and closes the disk (at the next restart if a file on it
+# is open). Files on the disk are never touched.
 disk_off() { # uuid
     local uuid="$1" mp
     mp="$(our_line "${uuid}" | awk '{ print $2 }')"
@@ -269,10 +257,15 @@ disk_off() { # uuid
 
 case "$1" in
     clean)
+        # Run by sterenn-clean. The deployments stay, so the
+        # previous version too.
         flatpak uninstall --system --unused --noninteractive -y
         rpm-ostree cleanup --base --repomd
         ;;
     driver-key)
+        # Also run by `ujust enroll-secure-boot-key`. The password is not a
+        # secret: typed at the machine itself, in the firmware's MOK manager,
+        # it only confirms that the key was queued on purpose.
         key=/etc/pki/akmods/certs/akmods-ublue.der
         if mokutil --test-key "${key}" 2>/dev/null | grep -q 'already enrolled'; then
             echo "The driver key is already enrolled."
@@ -284,7 +277,10 @@ case "$1" in
         echo "choose \"Enroll MOK\", then \"Continue\", and type the password \"sterennos\"."
         ;;
     hostname)
-        # A valid hostname: static and running name, "pretty" name cleared
+        # The static name, which systemd-hostnamed also gives the running
+        # system, and no "pretty" name: as COSMIC Settings' "Device name", so
+        # that both show the same. NAME is what Tools made of the name typed
+        # (more_name.rs).
         hostnamectl hostname "$2"
         ;;
     disks)

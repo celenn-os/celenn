@@ -1,22 +1,14 @@
-// "Change computers" (a tool of Sterenn OS Tools): the settings people choose and
-// the list of their apps, saved to a JSON file, then taken back on another
-// Sterenn OS computer.
+// "Change computers", a tool of Sterenn OS Tools: the settings people chose
+// and the list of their apps, saved to a JSON file, then taken back on
+// another Sterenn OS computer. Never a personal file, a password, an
+// account or browser history, nor what belongs to the machine (screens,
+// scale, hardware).
 //
-// What travels: the COSMIC settings of SETTINGS (theme, wallpaper of
-// Sterenn OS, panel, dock, keyboard, shortcuts), the Flathub apps installed
-// on top of the first-boot ones, and the developer tools ticked in Tools.
-// Never a personal file, a password, an account or browser history, nor
-// what belongs to the machine (screens, scale, hardware).
-//
-// Taking a file back is careful, because a file can come from anyone: only
-// the settings of SETTINGS are written (each key a plain name, its value
-// text of a bounded size), only valid Flathub app ids are installed, only
-// developer tools of our own list, and nothing in the file is ever run (a
-// shortcut that starts a program is left out). The COSMIC settings folder is
-// copied first, as `ujust reset-cosmic-config` does. Whatever is left out is
-// said, with why.
-//
-// Blocking functions: called off the window's thread.
+// A file can come from anyone, so taking one back is careful: only the
+// settings of SETTINGS are written (plain names, values of a bounded
+// size), only valid Flathub ids and our own developer tools are installed,
+// and nothing in the file is ever run. Whatever is left out is said, with
+// why. Blocking functions: called off the window's thread.
 
 use crate::devtools;
 use crate::i18n::{fill, tr};

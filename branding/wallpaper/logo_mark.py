@@ -17,8 +17,9 @@ from PIL import Image
 from scipy.ndimage import gaussian_filter
 
 W, H = 5120, 2880
-# where the mark sat in the horizontal logo of the old name (559.7 logo units
-# wide), centred 60 px below the middle
+# The mark's place and size: those it has in a horizontal logo 559.7 logo
+# units wide, drawn 2900 px wide and centred 60 px below the middle. The
+# width of the name does not move it.
 SCALE = 2900 / 559.7
 MARK = (W / 2 - 559.7 * SCALE / 2 + 50 * SCALE, H / 2 + 60)
 LOGO = (Path(__file__).parent / "../logo/sterenn-os-logo-horizontal-dark.svg").read_text()
@@ -47,7 +48,8 @@ def safe_box():
             min(b[2] for b in boxes), min(b[3] for b in boxes))
 
 
-# the name, its letters as tall as the old name's were at 760 px wide
+# The name: its letters as tall as those of a 559.7 units wide logo drawn
+# 760 px wide
 NAME_K = 760 / (559.7 - 118)
 NAME_WIDTH = (TEXT_RIGHT - 118) * NAME_K
 _right, _bottom = safe_box()[2] - RIGHT, H - BOTTOM

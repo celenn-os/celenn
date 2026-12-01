@@ -1,17 +1,14 @@
-// Parental controls: the websites a parent blocks or allows for a child, and
-// each child's own web filter, which applies them. Shared by the app (the
-// lists, the sites refused lately) and the service (the filter).
+// Parental controls: the websites a parent blocks or allows for a child,
+// and each child's own web filter, which applies them. Shared by the app
+// (the lists, the sites refused lately) and the service (the filter).
 //
 // Each child account with a filter has its own dnsmasq
-// (sterenn-family-dns@<uid>.service) on an address of its own (127.100.x.y),
-// where nftables sends the account's DNS queries. It forwards them to the
-// family filter (CleanBrowsing) when "Block unsuitable websites" is on, to
-// systemd-resolved otherwise, answers "no such name" for the blocked sites
-// and sends the filter's exceptions to systemd-resolved. With "Only allowed
-// sites", it answers only for the allowed sites,
-// adds their addresses to nftables sets that are the only places the
-// account may connect to, and logs the names it refused, for "Recently
-// blocked".
+// (sterenn-family-dns@<uid>.service) on an address of its own, where
+// nftables sends the account's DNS queries. It forwards them to the family
+// filter or to systemd-resolved, answers "no such name" for blocked sites
+// and, with "Only allowed sites", answers only for those, adds their
+// addresses to the nftables sets the account may connect to, and logs the
+// names it refused for "Recently blocked".
 
 use std::collections::BTreeSet;
 use std::net::Ipv4Addr;

@@ -76,24 +76,10 @@ sudoif command *args:
     }
     sudoif {{ command }} {{ args }}
 
-# This Justfile recipe builds a container image using Podman.
-#
-# Arguments:
-#   $target_image - The tag you want to apply to the image (default: $image_name).
-#   $tag - The tag for the image (default: $default_tag).
-#
-#   $version - The image version (see the `version` recipe). Default: the
-#              Fedora release and today's date, without looking at the registry.
-#
-# If the git working directory is clean, the labels also point to the commit.
-#
-# just build $target_image $tag $version
-#
-# Example usage:
-#   just build myimage mytag
-#
-# This will build an image 'myimage:mytag'
-#
+# `just build [image] [tag] [version]`. The version (see the `version`
+# recipe) defaults to the Fedora release and today's date, without looking at
+# the registry. With a clean git working directory, the labels also point to
+# the commit.
 
 # Build the image using the specified parameters
 build $target_image=image_name $tag=default_tag $version="":
@@ -268,18 +254,15 @@ helpers-keys:
         echo "${stage} $(sha256sum < "${inputs}" | cut -c1-32)"
     done
 
-# Split the image into layers for smaller updates, with chunkah
-# (https://github.com/coreos/chunkah), rpm-ostree's successor that Aurora uses
-# for all its images, instead of `rpm-ostree compose build-chunked-oci`: a
-# rebuild with the same content downloads about 360 MB instead of 600 MB or
-# more. 127 layers, as rpm-ostree gave. The image config
+# Splits the image into layers for smaller updates, with chunkah
+# (https://github.com/coreos/chunkah, rpm-ostree's successor): a rebuild with
+# the same content downloads about 360 MB. 127 layers. The image config
 # (labels included) is kept; the ostree labels go, as the result is a plain
-# image (--prune /sysroot/). Files without an RPM build time are clamped to
-# a fixed time (SOURCE_DATE_EPOCH=1, as Aurora's mtimes): otherwise chunkah
-# clamps them to the build time, and every build changed their layers
-# (556 MB to download for a rebuild with the same content). The image
-# creation time, which SOURCE_DATE_EPOCH also sets, is then set again to
-# the build time by a configuration-only rebuild (no new layer).
+# image (--prune /sysroot/). Files without an RPM build time are clamped to a
+# fixed time (SOURCE_DATE_EPOCH=1): chunkah would otherwise clamp them to the
+# build time, and every build would change their layers. The image creation
+# time, which SOURCE_DATE_EPOCH also sets, is then set again to the build
+# time by a configuration-only rebuild (no new layer).
 # Pinned by digest (Renovate, weekly), signature checked by
 # `just verify-sources`.
 chunkah_image := "quay.io/coreos/chunkah:latest@sha256:71e593421c5de7dcc7c8c5c50e98d3bac572055a76f399f61a491d123c20a523"
@@ -494,23 +477,9 @@ image_name $target_image=image_name:
 
     echo "${image_name}"
 
-# Command: _rootful_load_image
-# Description: This script checks if the current user is root or running under sudo. If not, it attempts to resolve the image tag using podman inspect.
-#              If the image is found, it loads it into rootful podman. If the image is not found, it pulls it from the repository.
-#
-# Parameters:
-#   $target_image - The name of the target image to be loaded or pulled.
-#   $tag - The tag of the target image to be loaded or pulled. Default is 'default_tag'.
-#
-# Example usage:
-#   _rootful_load_image my_image latest
-#
-# Steps:
-# 1. Check if the script is already running as root or under sudo.
-# 2. Check if target image is in the non-root podman container storage)
-# 3. If the image is found, load it into rootful podman using podman scp.
-# 4. If the image is not found, pull it from the remote repository into reootful podman.
-
+# Copies the image built as the current user into root's Podman storage
+# (podman image scp), or pulls it from the registry when it was not built
+# here. Does nothing when already running as root.
 _rootful_load_image $target_image=image_name $tag=default_tag:
     #!/usr/bin/env bash
     set -eoux pipefail

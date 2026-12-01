@@ -1,16 +1,12 @@
 // Sterenn OS Tools, the toolbox (the window's first page): where things
-// stand, in one line; a search through every tool and setting; then the
-// tools as tiles, in groups, each saying how things are (tools.rs asks the
-// pages that know), and under them the tools for experienced users, the
-// first steps tour again and the documentation. Also the "Protect your
-// files" tool, whose facts are read here.
-// It only reads: nothing changes from here, and nothing is ever said
-// outside the window (no notifications about updates).
+// stand in one line, a search through every tool and setting, then the
+// tools as tiles, each saying how things are. Also the "Protect your
+// files" tool. It only reads: nothing changes from here.
+//
 // What the tiles say is kept in the cache folder: the next window shows it
-// from its first frame, while it reads what they say now (some of it takes
-// a moment: rpm-ostree, flatpak, fwupd...). A caption then changes only when
-// what it tells changed, rather than going from its usual words to how
-// things are as each part is read.
+// from its first frame while it reads what they say now (rpm-ostree,
+// flatpak and fwupd take a moment), and a caption only changes when what
+// it tells changed.
 
 use crate::common::{
     Back, Standing, Summary, dim_caption, fill, row_title, standing_icon, tool_icon, two_lines,

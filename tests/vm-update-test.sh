@@ -1,12 +1,11 @@
 #!/usr/bin/bash
-# Update test: installs a published image (e.g. the current `stable`) to a
+# Update test: installs a published image (the current `stable`) to a
 # virtual disk, boots it, logs a user in, then updates it to another
 # published image the way an installed system does (pulled from GHCR inside
-# the virtual machine, signature checked against the old image's
-# /etc/containers/policy.json), reboots and checks that the updated system
-# starts cleanly, keeps the user's files and settings in /etc, and shows the
-# login screen and desktop. Finally rolls back and checks the old image boots
-# again, as `bootc rollback` promises users.
+# the virtual machine, signature checked against the old image's policy).
+# Reboots and checks that the updated system starts cleanly, keeps the
+# user's files and the settings in /etc, and shows the login screen and
+# desktop. Finally rolls back and checks that the old image boots again.
 #
 # Usage: tests/vm-update-test.sh <from image> <to image> <output dir>
 #   Both images are registry references, e.g.
@@ -43,12 +42,12 @@ vm_wait_ssh
 CHECK_LEVEL=warning vm_check_system before-update || true
 
 # What is mounted on /boot: on an install where /boot is a directory of the
-# root filesystem, an automount of the EFI system partition stacked there made
-# ostree drop the staged update at shutdown (build_files/50-services.sh)
+# root filesystem, an automount of the EFI system partition stacked there
+# makes ostree drop the staged update at shutdown (build_files/50-services.sh)
 vm 'findmnt -R /boot; systemctl list-units --all --no-legend --plain "*.automount"' || true
-# Images from before that fix: mask the generator as the fixed images do and
-# boot again, so the rest of the update can still be tested. The update is
-# finalized by the old system, so without this it would never apply.
+# An image that does not mask the generator yet: mask it here and boot again,
+# so the rest of the update can still be tested. The update is finalized by
+# the old system, so without this it would never apply.
 gpt_auto=/etc/systemd/system-generators/systemd-gpt-auto-generator
 if [[ "$(vm "readlink ${gpt_auto}" || true)" != /dev/null ]]; then
     echo "::warning::${FROM} predates the /boot automount fix: masking systemd-gpt-auto-generator before the update, as newer images do"

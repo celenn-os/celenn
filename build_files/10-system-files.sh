@@ -176,22 +176,17 @@ python3 -I /ctx/build_files/drop-just-recipes.py \
     "${STAGE}/usr/share/ublue-os/just/system.just" \
     bluespeed bluefin-apps bazaar-preview toggle-testing bluefin-cli devmode toggle-devmode
 # Every listed ujust command reads verb-object, like Sterenn OS's own in
-# 60-custom.just: install- (adds apps or tools) and remove-,
-# toggle- (on/off), reset-, check-, show-, switch-, report-... Bluefin's names
-# that do not are renamed, regrouped (Apps installs things, System looks
-# after the computer) or hidden when another command covers them.
-# Bluefin's installers have no `remove`: they become hidden _bluefin-*
-# recipes, which 60-custom.just's install-* commands run, next to its own
-# remove-* commands. 60-custom.just keeps every old name as a hidden alias.
-# Fails if upstream renames a recipe.
-# Bluefin's Flutter wizard (flutter.just) installs nothing a `remove` could
-# take away: it prepares a folder for a Flutter app (a devcontainer, the
-# Antigravity editor set for Podman). It is listed as what it does,
-# `create-flutter-project`. Its `flutter` shortcut is a recipe without
-# `[no-cd]` that calls `ujust install-flutter`: the wizard would start in
-# ujust's own folder, not in the one the command is typed in. It goes, and
-# 60-custom.just keeps both of Bluefin's names as hidden aliases, which run
-# the wizard itself.
+# 60-custom.just (install-, remove-, toggle-, reset-, check-, show-...).
+# Bluefin's names that do not are renamed, regrouped (Apps installs things,
+# System looks after the computer) or hidden when another command covers
+# them. Its installers, which have no `remove`, become hidden _bluefin-*
+# recipes run by 60-custom.just's install-* commands. 60-custom.just keeps
+# every old name as a hidden alias. Fails if upstream renames a recipe.
+#
+# flutter.just's `flutter` shortcut goes: a recipe without `[no-cd]`, it
+# would start the wizard in ujust's own folder, not in the one the command is
+# typed in. The wizard prepares a folder for a Flutter app and is listed as
+# what it does, `create-flutter-project`.
 python3 -I /ctx/build_files/drop-just-recipes.py \
     "${STAGE}/usr/share/ublue-os/just/flutter.just" flutter
 python3 -I /ctx/build_files/rename-just-recipes.py "${STAGE}"/usr/share/ublue-os/just/{apps,default,flutter,shared,system,update}.just -- \
