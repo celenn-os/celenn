@@ -1248,7 +1248,7 @@ msgid "Chrome, Edge, Brave, Vivaldi…"
 msgstr "Chrome, Edge, Brave, Vivaldi…"
 
 msgid "Email, chat and video calls"
-msgstr "Email, chat e videochiamate"
+msgstr "Email, chat e chiamate"
 
 msgid "Thunderbird, Signal, Telegram…"
 msgstr "Thunderbird, Signal, Telegram…"

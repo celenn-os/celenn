@@ -948,7 +948,7 @@ msgid "Quick menu"
 msgstr "Menu rápido"
 
 msgid "Email, chat and video calls"
-msgstr "E-mail, chat e videochamadas"
+msgstr "E-mail, chat e chamadas"
 
 msgid "Thunderbird, Signal, Telegram…"
 msgstr "Thunderbird, Signal, Telegram…"
