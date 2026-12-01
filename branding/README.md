@@ -80,9 +80,11 @@ All 5120x2880, in `system_files/usr/share/backgrounds/sterenn/`:
 COSMIC Settings lists the wallpapers in the order of the folders on disk
 (alphabetical in the deployed image), so the file names put the release
 wallpapers first (a digit sorts before a letter), oldest first, then the
-others in alphabetical order. The build moves
-COSMIC's own wallpapers to `/usr/share/backgrounds/cosmic-desktop` so that they
-come after ours (`build_files/20-cosmic.sh`).
+others in alphabetical order. Settings offers no other wallpapers but those
+of COSMIC's constellations (its theme bundles, in Settings > Appearance),
+which the build keeps in `/usr/share/backgrounds/cosmic-desktop` so that they
+come after ours; Fedora's wallpapers and COSMIC's others are left out
+(`build_files/20-cosmic.sh`).
 
 ### Release wallpapers
 

@@ -93,13 +93,11 @@ ln -sf sterenn-tools /usr/libexec/sterenn-updates
 
 systemctl set-default graphical.target
 
-# Fedora's default wallpaper for this release (day/night), offered in COSMIC
-# Settings next to the Sterenn OS one. (Fedora 44 has no extras package.)
-dnf5 -y install "f${FEDORA_MAJOR_VERSION}-backgrounds-base"
-
 # COSMIC Settings lists every image under /usr/share/backgrounds, following
 # symlinks, so aliases (desktop-backgrounds-compat's default.png...) and
-# copies show the same Fedora wallpaper many times. Keep one file per image.
+# copies would show the same wallpaper many times. Keep one file per image
+# (the wallpapers that are neither Sterenn OS's nor a constellation's go
+# after the constellations are installed, below).
 echo "Wallpapers before removing duplicates:"
 find /usr/share/backgrounds -printf '%y %p %l\n' | sort
 while IFS= read -r -d '' link; do
@@ -122,8 +120,9 @@ done < <(find /usr/share/backgrounds -type f -regextype egrep \
     -iregex '.*\.(png|jpe?g|jxl|webp|svg)' -print0 | sort -z)
 find /usr/share/backgrounds -mindepth 1 -type d -empty -delete
 # COSMIC Settings lists the wallpapers in folder order (alphabetical in the
-# deployed image): move COSMIC's own wallpapers after ours ("cosmic" sorts after
-# "sterenn", but other folders may come between).
+# deployed image): move COSMIC's own wallpapers, where the constellations'
+# go too, after ours ("cosmic" sorts after "sterenn", but other folders may
+# come between).
 if [[ -d /usr/share/backgrounds/cosmic ]]; then
     mv /usr/share/backgrounds/cosmic /usr/share/backgrounds/cosmic-desktop
 fi
@@ -238,6 +237,30 @@ for background in /usr/share/cosmic/com.system76.CosmicThemeBundle.*.Background/
     fi
 done
 rm -rf "${bundles_src}"
+# Only Sterenn OS's wallpapers and the constellations' stay in COSMIC
+# Settings: Fedora's (fedora-workstation-backgrounds...) and COSMIC's other
+# wallpapers (cosmic-wallpapers) go. Their packages stay installed, as other
+# packages may need them.
+declare -A bundle_wallpaper=()
+while IFS= read -r source; do
+    bundle_wallpaper[${source}]=1
+done < <(sed -n 's|^ *source: Path("\(.*\)"),$|\1|p' /usr/share/cosmic/com.system76.CosmicThemeBundle.*.Background/v1/base)
+while IFS= read -r -d '' file; do
+    if [[ "${file}" != /usr/share/backgrounds/sterenn/* && -z "${bundle_wallpaper[${file}]:-}" ]]; then
+        echo "Removing ${file}: neither a Sterenn OS nor a constellation wallpaper"
+        rm -f "${file}"
+    fi
+done < <(find /usr/share/backgrounds -mindepth 1 \( -type f -o -type l \) -print0)
+find /usr/share/backgrounds -mindepth 1 -type d -empty -delete
+echo "Wallpapers in Settings:"
+find /usr/share/backgrounds -printf '%y %p %l\n' | sort
+# Every wallpaper a COSMIC setting names is there
+while IFS= read -r source; do
+    if [[ ! -e "${source}" ]]; then
+        echo "A COSMIC setting names a wallpaper that is gone: ${source}" >&2
+        exit 1
+    fi
+done < <(grep -rhoE 'Path\("/usr/share/backgrounds/[^"]+"\)' /usr/share/cosmic | sed 's|^Path("||; s|")$||' | sort -u)
 
 # Sterenn OS boot screen: Fedora's BGRT theme (the PC maker's logo from the
 # firmware, so the boot stays flicker-free) with our images. When the firmware
