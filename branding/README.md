@@ -74,7 +74,8 @@ All 5120x2880, in `system_files/usr/share/backgrounds/sterenn/`:
   is about to rise, offered in Settings
 - `sterenn-ringed-planet.jpg`: a giant ringed planet towards the lower
   right, its thin rings sweeping across the frame, offered in Settings
-- `sterenn-waves.jpg`: layered ribbons of light, offered in Settings
+- `sterenn-waves.jpg`: waves of fine lines, cyan to blue, over the
+  night-blue field and flat stars of the arcs wallpaper, offered in Settings
 
 COSMIC Settings lists the wallpapers in the order of the folders on disk
 (alphabetical in the deployed image), so the file names put the release
@@ -142,8 +143,10 @@ them. The sky behind them (`skyBase` in `common.glsl`) is the logo's blue,
 lighter at the top, as on the arcs and the release wallpapers.
 
 The waves are drawn as SVG by `wallpaper/concept.py`, rendered by
-`wallpaper/render.js` and finished by `wallpaper/compose.py concept` (a fine
-grain against banding).
+`wallpaper/render.js` and laid over their field (`wallpaper/shaders/waves.frag`)
+by `wallpaper/compose.py waves`, with a fine grain against banding. The
+night-blue field of the arcs, release and waves wallpapers is `nightField` in
+`common.glsl`.
 
 `wallpaper/sterenn-logo-scene.jpg`, the logo as a scene, is the website's
 header image. It was offered in Settings until 2026-11 and is kept out of the
