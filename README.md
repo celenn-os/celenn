@@ -18,7 +18,7 @@ Updates. See [why Celenn OS](https://celenn-os.github.io/celenn/why/).
 ## Versions
 
 <!-- versions:start (written by release-notes.yml on each stable release) -->
-In the current `stable` image (Celenn OS F45.20261130.1):
+In the current `stable` image (Celenn OS Polaris, F45.20261130.1):
 
 ![Fedora 45](https://img.shields.io/badge/Fedora-45-4f8dff)
 ![Kernel 7.3.6](https://img.shields.io/badge/Kernel-7.3.6-4f8dff)
