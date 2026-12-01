@@ -760,7 +760,7 @@ desktop_tour() {
         status="$(jq -n --arg ready "${major}.${day}" \
             --arg current "${major}.$(date -u -d "${day} -7 days" +%Y%m%d)" \
             --arg previous "${major}.$(date -u -d "${day} -14 days" +%Y%m%d)" \
-            --arg image "ostree-image-signed:docker://ghcr.io/sterenn-os/sterenn:stable" \
+            --arg image "ostree-image-signed:docker://ghcr.io/celenn-os/sterenn:stable" \
             '{deployments: [
                 {version: $ready, "container-image-reference": $image, booted: false, staged: true},
                 {version: $current, "container-image-reference": $image, booted: true, staged: false},
@@ -1976,23 +1976,26 @@ parental_time_up_checks() {
     # (set_used comes from parental_checks, which made the test user a child)
     declare -F set_used >/dev/null || return 1
 
-    # Six more accounts, so that the login screen shows the most avatars it
-    # can (8, two rows of 4); removed once the login has been refused. Each
-    # account gets its own picture, as in a family: the website and the
-    # README show this screen.
-    local extra extra_users=(ana ben chloe david emma felix)
-    local -A pictures=([ana]=astronaut [ben]=alien [chloe]=moon [david]=satellite
-        [emma]=comet [felix]=rover ["${DEMO_USER}"]=telescope)
-    for extra in "${extra_users[@]}"; do
+    # Each account gets its own picture, as a family would choose them
+    local extra family_users=(hugo nina) more_users=(ana ben chloe david)
+    local -A pictures=([hugo]=astronaut [nina]=moon [ana]=alien [ben]=satellite
+        [chloe]=comet [david]=rover ["${DEMO_USER}"]=telescope)
+    account_pictures() {
+        local user
+        for user in "$@"; do
+            vm "busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts \
+                    org.freedesktop.Accounts FindUserByName s ${user} >/dev/null \
+                && busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts/User\$(id -u ${user}) \
+                    org.freedesktop.Accounts.User SetIconFile s /usr/share/pixmaps/faces/${pictures[${user}]}.png" \
+                || echo "::warning::Parental controls: could not give ${user} its picture"
+        done
+    }
+    # Two more accounts: a family of four, one row of avatars on the login
+    # screen (the website and the README show it); removed at the end
+    for extra in "${family_users[@]}"; do
         vm "useradd -m -c '${extra^}' ${extra}" || problem "could not add the account ${extra}"
     done
-    for extra in "${extra_users[@]}" "${DEMO_USER}"; do
-        vm "busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts \
-                org.freedesktop.Accounts FindUserByName s ${extra} >/dev/null \
-            && busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts/User\$(id -u ${extra}) \
-                org.freedesktop.Accounts.User SetIconFile s /usr/share/pixmaps/faces/${pictures[${extra}]}.png" \
-            || echo "::warning::Parental controls: could not give ${extra} its picture"
-    done
+    account_pictures "${family_users[@]}" "${DEMO_USER}"
     # Time up: the service closes the session, the login screen refuses it
     set_used 1600
     if wait_for 60 "! pgrep -u ${DEMO_USER} -x cosmic-panel"; then
@@ -2002,10 +2005,9 @@ parental_time_up_checks() {
         vm 'loginctl list-sessions; /usr/libexec/sterenn-parental-daemon status' || true
     fi
     sleep 20
-    # Eight accounts now (the test user, the child and the six above): the
-    # login screen shows them as two rows of avatars, and the refusal below in
-    # a light box (build_files/greeter/user-switch.patch)
-    screenshot "${SHOTS}/09-login-users"
+    # Four accounts (the test user, the child and the two above), and the
+    # refusal below in a light box (build_files/greeter/user-switch.patch)
+    screenshot "${SHOTS}/09-login-family"
     type_text "${DEMO_PASSWORD}"
     # Checked, then refused: the panel moves once, for the message
     login_frames 09-parental-refused-frames 4 1 key:ret
@@ -2024,9 +2026,19 @@ parental_time_up_checks() {
     fi
     vm "journalctl -b --no-pager -u sterenn-parental-controls.service" | tail -n 20 || true
     vm "journalctl -b --no-pager -g pam_sterenn_parental" | tail -n 5 || true
+    # Four more accounts: the login screen shows the most avatars it can (8,
+    # two rows of 4). It reads the accounts when it starts.
+    for extra in "${more_users[@]}"; do
+        vm "useradd -m -c '${extra^}' ${extra}" || problem "could not add the account ${extra}"
+    done
+    account_pictures "${more_users[@]}"
+    vm 'systemctl restart cosmic-greeter.service' || true
+    wait_for 120 'pgrep -x cosmic-greeter' || echo "::warning::Login screen: it did not come back"
+    sleep 20
+    screenshot "${SHOTS}/09-login-users"
     greeter_switch_timing ana ben chloe
     vm "rm -f /etc/sterenn/parental-controls/${DEMO_USER}.json"
-    for extra in "${extra_users[@]}"; do
+    for extra in "${family_users[@]}" "${more_users[@]}"; do
         vm "userdel -r ${extra}" || true
     done
     return "${parental_failed}"
