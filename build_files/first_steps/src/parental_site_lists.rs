@@ -1,10 +1,85 @@
 // Parental controls: a child's lists of sites: blocked (with the social
-// networks), exceptions to the family filter, or allowed (with the sites
-// refused lately, for "Only allowed sites").
+// networks), exceptions to the family filter, allowed (with the sites
+// refused lately, for "Only allowed sites"), or for school (the only ones
+// once the screen time is used up, with "Keep the applications for school").
 
 use super::*;
 
+/// The sites refused lately to a child, the latest first, and when:
+/// "today, 16:42", "yesterday, 20:05"
+pub(super) fn refused_sites(user: &str) -> Vec<(String, String)> {
+    let Some(now) = Now::read() else {
+        return Vec::new();
+    };
+    // Local midnight, as the service counts days
+    let today = now.unix - i64::from(now.minute) * 60;
+    parental_sites::load_attempts(user)
+        .into_iter()
+        .filter_map(|attempt| {
+            let unix = i64::try_from(attempt.unix).ok()?;
+            let (day, since) = if unix >= today {
+                (tr("today, {}"), unix - today)
+            } else {
+                (tr("yesterday, {}"), unix - (today - 24 * 3600))
+            };
+            let minute = u32::try_from(since / 60).ok()?.min(24 * 60 - 1);
+            Some((
+                attempt.site,
+                day.replace("{}", &parental_rules::clock(minute)),
+            ))
+        })
+        .collect()
+}
+
+/// A list of sites of the rules
+fn list_mut(rules: &mut Rules, list: SiteList) -> &mut BTreeSet<String> {
+    match list {
+        SiteList::Blocked => &mut rules.blocked_sites,
+        SiteList::Exceptions => &mut rules.exception_sites,
+        SiteList::Allowed => &mut rules.allowed_sites,
+        SiteList::School => &mut rules.school_sites,
+    }
+}
+
 impl App {
+    /// "Add": the site typed, in the list shown
+    pub(super) fn add_site(&mut self) -> Task<Message> {
+        let (Page::Sites(_, list), Some(mut rules)) = (&self.page, self.shown_rules()) else {
+            return Task::none();
+        };
+        let Some(site) = parental_sites::site(&self.site) else {
+            self.site_invalid = !self.site.trim().is_empty();
+            return Task::none();
+        };
+        let sites = list_mut(&mut rules, *list);
+        self.site.clear();
+        if sites.len() >= parental_sites::MAX_SITES || !sites.insert(site) {
+            return Task::none();
+        }
+        self.update(Message::Rules(rules))
+    }
+
+    /// A site removed from the list shown
+    pub(super) fn remove_site(&mut self, site: String) -> Task<Message> {
+        let (Page::Sites(_, list), Some(mut rules)) = (&self.page, self.shown_rules()) else {
+            return Task::none();
+        };
+        list_mut(&mut rules, *list).remove(&site);
+        self.update(Message::Rules(rules))
+    }
+
+    /// "Allow" next to a site refused lately
+    pub(super) fn allow_refused(&mut self, site: String) -> Task<Message> {
+        let Some(mut rules) = self.shown_rules() else {
+            return Task::none();
+        };
+        self.refused.retain(|(refused, _)| *refused != site);
+        if rules.allowed_sites.len() < parental_sites::MAX_SITES {
+            rules.allowed_sites.insert(site);
+        }
+        self.update(Message::Rules(rules))
+    }
+
     /// A child's list of sites: blocked (with the social networks),
     /// exceptions to the filter, or allowed (with the sites refused lately,
     /// for "Only allowed sites")
@@ -42,6 +117,14 @@ impl App {
                 &rules.allowed_sites,
                 tr(
                     "Only these sites open, with the fonts and libraries many sites load from elsewhere.",
+                ),
+            ),
+            SiteList::School => (
+                tr("Sites for school for {}"),
+                tr("Add a site, for example vikidia.org"),
+                &rules.school_sites,
+                tr(
+                    "Once the screen time is used up, only these sites open, with the fonts and libraries many sites load from elsewhere.",
                 ),
             ),
         };

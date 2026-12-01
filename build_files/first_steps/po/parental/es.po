@@ -77,12 +77,6 @@ msgstr "Sin ordenador por la noche"
 msgid "The session closes and logging in is refused during these hours."
 msgstr "La sesión se cierra y no se puede iniciar sesión durante estas horas."
 
-msgid "From"
-msgstr "Desde"
-
-msgid "To"
-msgstr "Hasta"
-
 msgid "Internet"
 msgstr "Internet"
 
@@ -242,8 +236,8 @@ msgstr "{} solo usa las aplicaciones que has marcado. Instalar una aplicación r
 msgid "Allowed applications"
 msgstr "Aplicaciones permitidas"
 
-msgid "{} of {}"
-msgstr "{} de {}"
+msgid "{allowed} of {total}. Downloaded programs and scripts are blocked."
+msgstr "{allowed} de {total}. Los programas descargados y los scripts están bloqueados."
 
 msgid "Choose…"
 msgstr "Elegir…"
@@ -284,8 +278,8 @@ msgstr "«{}» no puede abrirse en esta cuenta: los scripts no están permitidos
 msgid "To start with"
 msgstr "Al principio"
 
-msgid "{weekdays} a day ({weekend} at the weekend), no computer from {start} to {end}, unsuitable websites blocked, only the usual applications. Everything can be changed afterwards."
-msgstr "{weekdays} al día ({weekend} el fin de semana), sin ordenador de {start} a {end}, sitios web inapropiados bloqueados, solo las aplicaciones habituales. Todo se puede cambiar después."
+msgid "{weekdays} a day ({weekend} at the weekend), no computer from {start} to {end} ({late} on Friday and Saturday), unsuitable websites blocked, only the usual applications. Everything can be changed afterwards."
+msgstr "{weekdays} al día ({weekend} el fin de semana), sin ordenador de {start} a {end} ({late} los viernes y sábados), sitios web inapropiados bloqueados, solo las aplicaciones habituales. Todo se puede cambiar después."
 
 msgid "Can run commands that the rules do not check."
 msgstr "Puede ejecutar comandos que las reglas no controlan."
@@ -532,3 +526,374 @@ msgstr "Sus reglas, su tiempo de pantalla y su historial se borran. La cuenta, s
 
 msgid "Remove the rules"
 msgstr "Quitar las reglas"
+
+# The time left in a child's panel (parental_panel.rs), said to the child
+msgid "You have {} left"
+msgstr "Te queda {}"
+
+msgid "Your time is up"
+msgstr "Se acabó tu tiempo"
+
+msgid "No time limit today"
+msgstr "Hoy no hay límite de tiempo"
+
+msgid "A parent removed today's limit."
+msgstr "Un padre o una madre quitó el límite de hoy."
+
+msgid "{used} used out of {allowed} today"
+msgstr "{used} usados de {allowed} hoy"
+
+msgid "Your session closes at {}"
+msgstr "Tu sesión se cierra a las {}"
+
+msgid "No computer from {}"
+msgstr "Sin ordenador a partir de las {}"
+
+# The history tab (parental_history.rs): periods, dates (months and weekdays in lower case where the language writes them so in a date; the label starts with a capital), totals
+msgid "History"
+msgstr "Historial"
+
+msgid "Day"
+msgstr "Día"
+
+msgid "Week"
+msgstr "Semana"
+
+msgid "Month"
+msgstr "Mes"
+
+msgid "Yesterday"
+msgstr "Ayer"
+
+msgid "Previous period"
+msgstr "Periodo anterior"
+
+msgid "Next period"
+msgstr "Periodo siguiente"
+
+msgid "{weekday}, {month} {day}"
+msgstr "{weekday} {day} de {month}"
+
+msgid "{month} {first} – {last}"
+msgstr "Del {first} al {last} de {month}"
+
+msgid "{first_month} {first} – {last_month} {last}"
+msgstr "Del {first} {first_month} al {last} {last_month}"
+
+msgid "{month} {year}"
+msgstr "{month} de {year}"
+
+msgid "{}:00"
+msgstr "{}:00"
+
+msgid "Total: {}"
+msgstr "Total: {}"
+
+msgid "Total: {used} of {allowed}"
+msgstr "Total: {used} de {allowed}"
+
+msgid "No detail by hour for this day."
+msgstr "No hay detalle por hora para este día."
+
+msgid "1"
+msgstr "1"
+
+msgid "January"
+msgstr "enero"
+
+msgid "February"
+msgstr "febrero"
+
+msgid "March"
+msgstr "marzo"
+
+msgid "April"
+msgstr "abril"
+
+msgid "May"
+msgstr "mayo"
+
+msgid "June"
+msgstr "junio"
+
+msgid "July"
+msgstr "julio"
+
+msgid "August"
+msgstr "agosto"
+
+msgid "September"
+msgstr "septiembre"
+
+msgid "October"
+msgstr "octubre"
+
+msgid "November"
+msgstr "noviembre"
+
+msgid "December"
+msgstr "diciembre"
+
+msgid "Jan"
+msgstr "ene"
+
+msgid "Feb"
+msgstr "feb"
+
+msgid "Mar"
+msgstr "mar"
+
+msgid "Apr"
+msgstr "abr"
+
+msgid "Jun"
+msgstr "jun"
+
+msgid "Jul"
+msgstr "jul"
+
+msgid "Aug"
+msgstr "ago"
+
+msgid "Sep"
+msgstr "sept"
+
+msgid "Oct"
+msgstr "oct"
+
+msgid "Nov"
+msgstr "nov"
+
+msgid "Dec"
+msgstr "dic"
+
+# The Family folder (parental_view.rs, family_section)
+msgid "Family folder"
+msgstr "Carpeta Familia"
+
+msgid "{name} can add and change files there. Off: {name} can only open them."
+msgstr "{name} puede dejar y cambiar archivos en ella. Desactivado: {name} solo puede abrirlos."
+
+# A screen time for each day, and a later bedtime on Friday and Saturday
+msgid "Monday"
+msgstr "Lunes"
+
+msgid "Tuesday"
+msgstr "Martes"
+
+msgid "Wednesday"
+msgstr "Miércoles"
+
+msgid "Thursday"
+msgstr "Jueves"
+
+msgid "Friday"
+msgstr "Viernes"
+
+msgid "Saturday"
+msgstr "Sábado"
+
+msgid "Sunday"
+msgstr "Domingo"
+
+msgid "Every day of the week"
+msgstr "Todos los días de la semana"
+
+msgid "{h} h {m}"
+msgstr "{h} h {m}"
+
+msgid "Shift + click on the days to set several at once."
+msgstr "Mayús + clic en los días para ajustar varios a la vez."
+
+msgid "School nights"
+msgstr "Noches antes de clase"
+
+msgid "Sunday to Thursday"
+msgstr "De domingo a jueves"
+
+msgid "Friday and Saturday"
+msgstr "Viernes y sábado"
+
+msgid "No school the next day"
+msgstr "Al día siguiente no hay clase"
+
+msgid "Until the morning, at"
+msgstr "Hasta la mañana, a las"
+
+# Who uses this computer? (parental_family.rs): the adults and the children
+msgid "Who uses this computer?"
+msgstr "¿Quién usa este ordenador?"
+
+msgid "One account per person: everyone finds their own files, wallpaper and settings."
+msgstr "Una cuenta por persona: cada uno encuentra sus archivos, su fondo de pantalla y sus ajustes."
+
+msgid "Administrator · this is you"
+msgstr "Administrador · eres tú"
+
+msgid "Adult"
+msgstr "Adulto"
+
+msgid "Child"
+msgstr "Niño"
+
+msgid "Set up…"
+msgstr "Ajustar…"
+
+msgid "Add an adult"
+msgstr "Añadir un adulto"
+
+msgid "Add a child"
+msgstr "Añadir un niño"
+
+msgid "Everyone picks their account on the login screen."
+msgstr "Cada uno elige su cuenta en la pantalla de inicio de sesión."
+
+msgid "Switch person without closing your session:"
+msgstr "Cambiar de persona sin cerrar la sesión:"
+
+msgid "Ctrl"
+msgstr "Ctrl"
+
+msgid "Escape"
+msgstr "Esc"
+
+msgid "{} a day"
+msgstr "{} al día"
+
+msgid "{} a day, {} at the weekend"
+msgstr "{} al día, {} el fin de semana"
+
+msgid "Between {} and {} a day"
+msgstr "Entre {} y {} al día"
+
+msgid "no computer from {start} to {end}"
+msgstr "sin ordenador de {start} a {end}"
+
+msgid "No time limits"
+msgstr "Sin límites de tiempo"
+
+# The apps for children of a new child's account (parental_kids.rs)
+msgid "Apps for children"
+msgstr "Aplicaciones para niños"
+
+msgid "Installed and allowed for {name}: {apps}."
+msgstr "Instaladas y permitidas para {name}: {apps}."
+
+msgid "Installed and allowed: {}."
+msgstr "Instaladas y permitidas: {}."
+
+msgid "None. You can install some later from COSMIC Store."
+msgstr "Ninguna. Puedes instalarlas más tarde desde COSMIC Store."
+
+msgid "Free apps from Flathub, installed with the account and allowed for the child."
+msgstr "Aplicaciones libres de Flathub, instaladas con la cuenta y permitidas para el niño."
+
+msgid "Done"
+msgstr "Hecho"
+
+msgid "Games and stories made with blocks"
+msgstr "Juegos e historias hechos con bloques"
+
+msgid "More than 100 educational activities"
+msgstr "Más de 100 actividades educativas"
+
+msgid "Drawing, with stamps and sounds"
+msgstr "Dibujo, con sellos y sonidos"
+
+msgid "Learning to type, as a game"
+msgstr "Aprender a teclear jugando"
+
+msgid "Arithmetic, as a game"
+msgstr "Aritmética jugando"
+
+msgid "Kart racing"
+msgstr "Carreras de karts"
+
+msgid "Installing the apps for children…"
+msgstr "Instalando las aplicaciones para niños…"
+
+msgid "Apps for children installed"
+msgstr "Aplicaciones para niños instaladas"
+
+# Once the screen time is used up, the applications and sites for school (parental_school.rs, the service, the child's notifications and panel)
+msgid "{} is closed for now"
+msgstr "La aplicación {} está cerrada por ahora"
+
+msgid "Your screen time is over: only the apps for school stay open."
+msgstr "Tu tiempo de pantalla ha terminado: solo siguen abiertas las apps para la escuela."
+
+msgid "Your screen time is over"
+msgstr "Tu tiempo de pantalla ha terminado"
+
+msgid "At {}, only the apps for school stay open. Save your work in the others."
+msgstr "A las {}, solo seguirán abiertas las apps para la escuela. Guarda tu trabajo en las demás."
+
+msgid "The other apps close in 1 minute."
+msgstr "Las demás apps se cierran en 1 minuto."
+
+msgid "Your apps close in 1 minute."
+msgstr "Tus apps se cierran en 1 minuto."
+
+msgid "{first} and {last}"
+msgstr "{first} y {last}"
+
+msgid "You can still use {apps} until {time}."
+msgstr "Todavía puedes usar {apps} hasta las {time}."
+
+msgid "You can still use {}."
+msgstr "Todavía puedes usar {}."
+
+msgid "Only the apps for school stay open"
+msgstr "Solo siguen abiertas las apps para la escuela"
+
+msgid "At {}, only the apps for school stay open"
+msgstr "A las {}, solo siguen abiertas las apps para la escuela"
+
+msgid "Only the apps for school are open."
+msgstr "Solo están abiertas las apps para la escuela."
+
+msgid "Screen time ends in {}."
+msgstr "El tiempo de pantalla termina en {}."
+
+msgid "Screen time will end at {}."
+msgstr "El tiempo de pantalla terminará a las {}."
+
+msgid "Sites for school for {}"
+msgstr "Sitios para la escuela de {}"
+
+msgid "Once the screen time is used up, only these sites open, with the fonts and libraries many sites load from elsewhere."
+msgstr "Cuando se acaba el tiempo de pantalla, solo se abren estos sitios, con las fuentes y bibliotecas que muchos sitios cargan de otra parte."
+
+msgid "When screen time is up"
+msgstr "Cuando se acaba el tiempo de pantalla"
+
+msgid "Keep the applications for school"
+msgstr "Mantener las aplicaciones para la escuela"
+
+msgid "To finish homework: the session stays open, with these applications only. At bedtime, it closes all the same."
+msgstr "Para terminar los deberes: la sesión sigue abierta, solo con estas aplicaciones. A la hora de dormir, se cierra igualmente."
+
+msgid "Applications always allowed"
+msgstr "Aplicaciones siempre permitidas"
+
+msgid "Sites always allowed"
+msgstr "Sitios siempre permitidos"
+
+msgid "None: no site opens"
+msgstr "Ninguno: no se abre ningún sitio"
+
+msgid "Applications for school for {}"
+msgstr "Aplicaciones para la escuela de {}"
+
+msgid "Once the screen time is used up, only these stay open, until bedtime."
+msgstr "Cuando se acaba el tiempo de pantalla, solo estas siguen abiertas, hasta la hora de dormir."
+
+msgid "No application found."
+msgstr "No se encontró ninguna aplicación."
+
+msgid "Only the applications allowed to this account are listed."
+msgstr "Solo se muestran las aplicaciones permitidas para esta cuenta."
+
+# Who uses this computer? (parental_family.rs): the account in use, when it is not an administrator
+msgid "Standard account · this is you"
+msgstr "Cuenta estándar · eres tú"

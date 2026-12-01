@@ -218,6 +218,9 @@ impl<T: Tour> App<T> {
             Body::Readiness => return self.readiness_view(space_s),
             Body::Install => return self.install_view(space_s),
             Body::Highlights(highlights) => return highlights_view(highlights),
+            Body::ChildLook => return self.child_look_view(space_s),
+            Body::ChildRules => return self.child_rules_view(space_s),
+            Body::ChildApps => return self.child_apps_view(space_s),
             Body::Rows(rows) => rows.iter().map(|row| self.row(row, space_s)).collect(),
         };
         section(rows)
@@ -294,20 +297,48 @@ impl<T: Tour> App<T> {
                 .spacing(space_s),
             )
         });
-        let scale = settings::item_row(vec![
-            widget::icon::from_name("sterenn-tour-computer")
-                .size(40)
-                .into(),
-            two_lines(
-                text::heading(tr("Screen scale")).into(),
-                tr("Text and windows too small or too big? Change the scale of the screen."),
-            ),
-            action_button(
-                "Display settings",
-                "Display settings",
-                &Action::Launch(&["cosmic-settings", "displays"]),
-            ),
-        ])
+        // Display: Normal or Large, everything bigger at once
+        // (display_size.rs); on screens too small for it, the scale in
+        // Settings
+        let scale = match self.display {
+            Some(large) => settings::item_row(vec![
+                widget::icon::from_name("sterenn-tour-computer")
+                    .size(40)
+                    .into(),
+                two_lines(
+                    text::heading(tr("Display")).into(),
+                    tr("Large: the text, the pointer and the windows get bigger at once."),
+                ),
+                [(false, "Normal"), (true, "Large")]
+                    .into_iter()
+                    .fold(
+                        widget::row::with_capacity(2).spacing(space_s),
+                        |row, (value, label)| {
+                            let button = if large == value {
+                                widget::button::suggested(tr(label))
+                            } else {
+                                widget::button::standard(tr(label))
+                            };
+                            row.push(button.on_press(Message::Display(value)))
+                        },
+                    )
+                    .into(),
+            ]),
+            None => settings::item_row(vec![
+                widget::icon::from_name("sterenn-tour-computer")
+                    .size(40)
+                    .into(),
+                two_lines(
+                    text::heading(tr("Screen scale")).into(),
+                    tr("Text and windows too small or too big? Change the scale of the screen."),
+                ),
+                action_button(
+                    "Display settings",
+                    "Display settings",
+                    &Action::Launch(&["cosmic-settings", "displays"]),
+                ),
+            ]),
+        }
         .spacing(space_s);
         // (The progress of the first-boot apps is in the bottom bar: see
         // App::footer_progress)
@@ -317,8 +348,8 @@ impl<T: Tour> App<T> {
             .push_maybe(level)
             .push(
                 settings::section()
-                    .add(accessibility_row(space_s))
-                    .add(scale),
+                    .add(scale)
+                    .add(accessibility_row(space_s)),
             )
             .into()
     }
@@ -739,19 +770,19 @@ impl<T: Tour> App<T> {
             ),
         ])
         .spacing(space_s);
-        // For the parents (administrators): the children's accounts and
-        // their limits
+        // For the parents (administrators): the people's accounts, the
+        // children's with their limits
         let parental = (system::is_admin() && Path::new(PARENTAL).is_file()).then(|| {
             settings::item_row(vec![
                 row_icon("sterenn-parental-controls"),
                 two_lines(
-                    text::heading(tr("Children use this computer?")).into(),
-                    tr("Parental controls: screen time, bedtime, filtered websites and the apps you allow."),
+                    text::heading(tr("Who uses this computer?")).into(),
+                    tr("An account for each person, and for the children: screen time, bedtime, filtered websites and the apps you allow."),
                 ),
                 action_button(
                     "Configure",
-                    "Parental controls",
-                    &Action::Launch(&[PARENTAL]),
+                    "Who uses this computer?",
+                    &Action::Launch(&[PARENTAL, "--family"]),
                 ),
             ])
             .spacing(space_s)

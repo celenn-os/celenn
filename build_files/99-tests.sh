@@ -231,8 +231,9 @@ if grep -qE 'CosmicPanel(Workspaces|App|Launcher)Button' "${DOCK_APPLETS}"; then
     echo "the app library, launcher and workspaces buttons belong to the top panel, not the dock" >&2
     exit 1
 fi
+# On the right, first, a child's time left (parental_panel.rs)
 tr -d '[:space:]' <"${PANEL}/plugins_wings" | grep -q \
-    '^Some((\["com.system76.CosmicPanelAppButton","com.system76.CosmicPanelLauncherButton","com.system76.CosmicPanelWorkspacesButton"\],\['
+    '^Some((\["com.system76.CosmicPanelAppButton","com.system76.CosmicPanelLauncherButton","com.system76.CosmicPanelWorkspacesButton"\],\["io.github.sterenn_os.ParentalControls.Panel",'
 # Larger dock: the step below the largest of COSMIC Settings' dock "Size"
 # slider (L, 48 px app icons; COSMIC's default is M, the middle step)
 grep -qx L /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size
@@ -509,6 +510,20 @@ systemctl --global is-enabled sterenn-games-folder.service
 test -s /usr/share/icons/sterenn/layer/places/folder-projects.svg
 test -e /usr/share/icons/sterenn/layer/places/folder-games.svg
 grep -q XDG_GAMES_DIR /usr/bin/cosmic-files
+# The Family folder shared by the accounts: its group, the service that
+# makes it and sets who may write there, its part in each session, and its
+# icons and name in Files (patch.py)
+grep -qx 'g sterenn-family -' /usr/lib/sysusers.d/sterenn-family.conf
+test -x /usr/libexec/sterenn-family-folder
+if ldd /usr/libexec/sterenn-family-folder | grep 'not found'; then
+    echo "sterenn-family-folder: missing libraries"; exit 1
+fi
+systemctl is-enabled sterenn-family-folder.service
+systemctl is-enabled sterenn-family-folder.path
+systemctl --global is-enabled sterenn-family-folder-session.service
+test -s /usr/share/icons/sterenn/layer/places/folder-family.svg
+test -s /usr/share/icons/sterenn/layer/places/folder-family-symbolic.svg
+grep -q /var/home/Family /usr/bin/cosmic-files
 # Its warning and the Maintenance page's "Empty" (gio trash --empty)
 command -v notify-send >/dev/null
 command -v gio >/dev/null
@@ -674,7 +689,9 @@ test -f /usr/share/icons/hicolor/scalable/apps/sterenn-welcome.svg
 for icon in sterenn-welcome sterenn-tour-store sterenn-tour-computer sterenn-tour-keyboard \
     sterenn-tour-files sterenn-tour-accessibility sterenn-tour-passwords org.gnome.DejaDup \
     sterenn-update sterenn-parental-controls sterenn-tools com.system76.CosmicStore \
-    webapp-manager org.mozilla.firefox steam cs-tiling org.gnome.Terminal; do
+    webapp-manager org.mozilla.firefox steam cs-tiling org.gnome.Terminal \
+    sterenn-tour-time sterenn-tour-bedtime sterenn-tour-warning sterenn-tour-more-time \
+    sterenn-tour-web-filter; do
     [[ -n "$(find /usr/share/icons/sterenn /usr/share/icons/Tela-circle-4f8dff \
         /usr/share/icons/hicolor -name "${icon}.svg" -print -quit)" ]] \
         || { echo "Tour icon ${icon} not found" >&2; exit 1; }
@@ -704,6 +721,9 @@ if ldd /usr/libexec/sterenn-tour | grep 'not found'; then
     echo "sterenn-tour: missing libraries"; exit 1
 fi
 /usr/libexec/sterenn-tour --check
+# The welcome page's Display row (Normal or Large) sets the screens' scale
+# with cosmic-randr (src/display_size.rs)
+command -v cosmic-randr >/dev/null
 
 # Sterenn OS Tools: its launchers (the Updates one opens its Updates page;
 # the earlier program name still does), its translations, the root helpers
@@ -794,6 +814,11 @@ grep -qx 'Exec=/usr/libexec/sterenn-parental-controls' \
 test -s /usr/share/icons/hicolor/scalable/apps/sterenn-parental-controls.svg
 grep -qx 'Exec=/usr/libexec/sterenn-parental-controls --agent' \
     /etc/xdg/autostart/io.github.sterenn_os.ParentalControlsAgent.desktop
+# The time left in a child's panel: an applet COSMIC's panel finds
+PANEL_APPLET=/usr/share/applications/io.github.sterenn_os.ParentalControls.Panel.desktop
+grep -qx 'Exec=/usr/libexec/sterenn-parental-controls --panel' "${PANEL_APPLET}"
+grep -qx 'X-CosmicApplet=true' "${PANEL_APPLET}"
+grep -qx 'X-HostWaylandDisplay=true' "${PANEL_APPLET}"
 for program in sterenn-parental-controls sterenn-parental-daemon; do
     if ldd "/usr/libexec/${program}" | grep 'not found'; then
         echo "${program}: missing libraries"; exit 1

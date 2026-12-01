@@ -22,7 +22,9 @@
 // come from (Windows, macOS or Linux: the bearings page), and those coming
 // from Linux how well they know it: five short pages, or three for the
 // experienced. Every change applies at once (look, apps, the computer's
-// settings) and nothing is installed or changed without a click.
+// settings) and nothing is installed or changed without a click. A child
+// (an account with parental controls rules) is not asked anything: it gets
+// three pages of its own (tour_child.rs).
 // No notifications: the tour stays in the app library.
 //
 // Text is in English, translated to the session language from the PO files
@@ -45,9 +47,11 @@ use sterenn_apps::{
     apps, devtools, failure, hardware, i18n, layout, process, style, system, toggle, units,
 };
 
+mod display_size;
 mod readiness;
 mod shortcuts;
 mod tour_apps;
+mod tour_child;
 mod tour_frame;
 mod tour_keys;
 mod tour_pages;
@@ -64,6 +68,7 @@ use shortcuts::{KEY_LABELS, SHORTCUTS, close_open_sheet};
 use style::dim_caption;
 use system::{Computer, Package, in_path};
 use tour_apps::*;
+use tour_child::Child;
 use tour_frame::*;
 use tour_keys::*;
 use tour_pages::*;
@@ -109,6 +114,8 @@ fn all_texts() -> Vec<&'static str> {
     texts.extend(failure::TEXTS);
     texts.extend(units::TEXTS);
     texts.extend(readiness::TEXTS);
+    texts.extend(tour_child::TEXTS);
+    texts.extend(tour_child::app_captions());
     for origin in Origin::ALL {
         // (names of operating systems are not translated)
         texts.push(origin.card().2);
@@ -133,17 +140,22 @@ fn all_texts() -> Vec<&'static str> {
         texts.extend([row.title, row.caption]);
         texts.extend(row.button.map(|(label, _)| label));
     }
-    for (mode, origin, experienced) in origins
+    // (A child's tour: every page and every row, with every rule on)
+    let child = Child::sample();
+    for (mode, origin, experienced, child) in origins
         .iter()
         .flat_map(|origin| {
             [
-                (Mode::FirstSteps, *origin, false),
-                (Mode::FirstSteps, *origin, true),
+                (Mode::FirstSteps, *origin, false, None),
+                (Mode::FirstSteps, *origin, true, None),
             ]
         })
-        .chain([(Mode::Live, None, false)])
+        .chain([
+            (Mode::Live, None, false, None),
+            (Mode::FirstSteps, None, false, Some(&child)),
+        ])
     {
-        for page in pages(&mode, origin, experienced) {
+        for page in pages(&mode, origin, experienced, child) {
             texts.push(page.title);
             texts.extend(page.description);
             texts.extend(page.note);
@@ -244,6 +256,10 @@ enum Message {
     Exit,
     Origin(Origin),
     Dark(bool),
+    /// Display: Large (true) or Normal; what the screens allow; done
+    Display(bool),
+    DisplayState(Option<bool>),
+    DisplayDone(bool, Result<(), String>),
     Wallpaper(usize),
     Avatar(usize),
     /// The picture is set, or not: the one before it, in that case
@@ -267,6 +283,8 @@ enum Message {
     Tick,
     /// Flatpak apps, Homebrew tools, first-boot apps still installing
     Apps(BTreeSet<String>, BTreeSet<usize>, bool),
+    /// A child opens one of its apps (a number of Child::apps)
+    OpenApp(usize),
     Computer(Computer),
     /// The live session's hardware checks
     Readiness(Vec<readiness::Check>),
@@ -322,6 +340,9 @@ struct App<T: Tour> {
     origin: Option<Origin>,
     /// The short tour (kept in ~/.config/sterenn/tour-level)
     experienced: bool,
+    /// The child whose first steps these are: an account with parental
+    /// controls rules gets its own tour (tour_child.rs)
+    child: Option<Child>,
     pages: Vec<Page>,
     page_i: usize,
     toasts: Toasts<Message>,
@@ -366,11 +387,19 @@ struct App<T: Tour> {
     nvidia: Nvidia,
     tried: BTreeSet<Try>,
     tiling: bool,
+    /// The welcome page's Display: Large (true) or Normal, None when the
+    /// screens are too small for Large (display_size.rs)
+    display: Option<bool>,
 }
 
 impl<T: Tour> App<T> {
     fn rebuild_pages(&mut self) {
-        self.pages = pages(&self.mode, self.origin, self.experienced);
+        self.pages = pages(
+            &self.mode,
+            self.origin,
+            self.experienced,
+            self.child.as_ref(),
+        );
         self.page_i = self.page_i.min(self.pages.len().saturating_sub(1));
     }
 
@@ -499,6 +528,13 @@ impl<T: Tour> Application for App<T> {
             .as_deref()
             .and_then(Origin::from_key);
         let experienced = system::tour_read("tour-level").as_deref() == Some(EXPERIENCED);
+        let child = first_steps.then(Child::load).flatten();
+        // Twice the size shown, for sharp HiDPI screens (a child's
+        // pictures are bigger)
+        let avatar_size = match &child {
+            Some(_) => 2 * u32::from(tour_child::CHILD_AVATAR),
+            None => 86,
+        };
         let (wallpapers, avatars) = if first_steps {
             (
                 system::wallpapers()
@@ -508,8 +544,7 @@ impl<T: Tour> Application for App<T> {
                 system::avatars()
                     .into_iter()
                     .filter_map(|path| {
-                        // Twice the size shown, for sharp HiDPI screens
-                        let handle = style::rounded_picture(&path, 86)?;
+                        let handle = style::rounded_picture(&path, avatar_size)?;
                         Some((path, handle))
                     })
                     .collect(),
@@ -520,10 +555,11 @@ impl<T: Tour> Application for App<T> {
         let mut app = App {
             tour: std::marker::PhantomData,
             core,
-            pages: pages(&mode, origin, experienced),
+            pages: pages(&mode, origin, experienced, child.as_ref()),
             mode: mode.clone(),
             origin,
             experienced,
+            child,
             page_i: 0,
             toasts: Toasts::new(Message::CloseToast),
             welcome: [HERO, LOGO]
@@ -557,6 +593,7 @@ impl<T: Tour> Application for App<T> {
             nvidia: Nvidia::Idle,
             tried: BTreeSet::new(),
             tiling: system::tiling(),
+            display: None,
         };
         let title = match &mode {
             Mode::Live => tr("Welcome to Sterenn OS").to_owned(),
@@ -570,7 +607,9 @@ impl<T: Tour> Application for App<T> {
             Some(id) => app.set_window_title(title, id),
             None => Task::none(),
         }];
-        if first_steps {
+        // (A child's tour installs nothing and sets nothing of the
+        // computer)
+        if first_steps && app.child.is_none() {
             tasks.push(check_apps());
             tasks.push(blocking(system::computer, Message::Computer));
         }
@@ -579,6 +618,9 @@ impl<T: Tour> Application for App<T> {
         }
         if mode == Mode::Live {
             tasks.push(blocking(readiness::run, Message::Readiness));
+        }
+        if matches!(mode, Mode::FirstSteps | Mode::Live) && app.child.is_none() {
+            tasks.push(blocking(display_size::state, Message::DisplayState));
         }
         (app, Task::batch(tasks))
     }
@@ -636,6 +678,21 @@ impl<T: Tour> Application for App<T> {
                     tr(if dark { "Dark" } else { "Light" }),
                     failure::local(&error),
                     Message::Dark(dark),
+                ),
+            },
+            Message::Display(large) => {
+                return blocking(
+                    move || display_size::set(large),
+                    move |result| Message::DisplayDone(large, result),
+                );
+            }
+            Message::DisplayState(state) => self.display = state,
+            Message::DisplayDone(large, result) => match result {
+                Ok(()) => self.display = Some(large),
+                Err(error) => self.fail(
+                    tr("Display"),
+                    failure::local(&error),
+                    Message::Display(large),
                 ),
             },
             Message::Wallpaper(i) => {
@@ -730,6 +787,7 @@ impl<T: Tour> Application for App<T> {
                 self.brew = brew;
                 self.preinstall_running = running;
             }
+            Message::OpenApp(i) => return self.open_child_app(i),
             Message::Computer(computer) => {
                 self.computer = Some(computer);
             }

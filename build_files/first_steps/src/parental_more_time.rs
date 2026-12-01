@@ -9,7 +9,7 @@ impl App {
     /// The more time typed, taken; Some: it was wrong (a toast says why)
     pub(super) fn commit_extra(&mut self) -> Option<Task<Message>> {
         let typed = self.extra_typed.take()?;
-        match Field::Weekdays.parse(&typed) {
+        match Field::Limit(Days::ALL).parse(&typed) {
             Some(minutes) if minutes > EXTRA_MAX => {
                 self.extra = EXTRA_MAX;
                 Some(self.toast("At most 4 h. For more, turn on No limit today."))
@@ -110,10 +110,9 @@ impl App {
         let bedtime = self
             .child
             .as_ref()
-            .map(|child| &child.rules)
-            .filter(|rules| rules.bedtime_enabled && rules.bedtime_start != rules.bedtime_end)
-            .map(|rules| {
-                let start = parental_rules::clock(rules.bedtime_start);
+            .and_then(|child| child.rules.bedtime_tonight(child.now.weekday))
+            .map(|start| {
+                let start = parental_rules::clock(start);
                 let caption = if self.keep_bedtime {
                     fill(tr("The session closes at {} all the same."), &start)
                 } else {
@@ -214,9 +213,15 @@ impl ChildTime {
         })
     }
 
-    /// When the session closes, in minutes after midnight (None: not today)
+    fn verdict(&self, extra: &[parental_rules::Grant]) -> parental_rules::Verdict {
+        parental_rules::verdict(&self.rules, self.used, extra, &self.now)
+    }
+
+    /// When the session closes (or only the apps for school stay open), in
+    /// minutes after midnight (None: not today)
     pub(super) fn end(&self, extra: &[parental_rules::Grant]) -> Option<(u64, u32)> {
-        let remaining = parental_rules::verdict(&self.rules, self.used, extra, &self.now)
+        let remaining = self
+            .verdict(extra)
             .remaining
             .filter(|remaining| *remaining > 0)?;
         let end = (self.now.minute + remaining.div_ceil(60) as u32) % (24 * 60);
@@ -231,10 +236,21 @@ impl ChildTime {
         keep_bedtime: bool,
     ) -> (Option<String>, Option<String>) {
         let before = self.end(&self.extra);
-        let status = before
-            .map(|(remaining, _)| fill(tr("The session closes in {}."), &duration(remaining)));
+        let now = self.verdict(&self.extra);
+        let status = if now.school {
+            Some(tr("Only the apps for school are open.").to_owned())
+        } else {
+            before.map(|(remaining, _)| {
+                let text = if now.school_next {
+                    tr("Screen time ends in {}.")
+                } else {
+                    tr("The session closes in {}.")
+                };
+                fill(text, &duration(remaining))
+            })
+        };
         let after = if no_limit {
-            if self.rules.bedtime_enabled && self.rules.bedtime_start != self.rules.bedtime_end {
+            if self.rules.bedtime_tonight(self.now.weekday).is_some() {
                 fill(
                     tr("No limit until tomorrow at {}."),
                     &parental_rules::clock(self.rules.bedtime_end),
@@ -249,7 +265,12 @@ impl ChildTime {
                 minutes,
                 !keep_bedtime,
             ));
+            let school_next = self.verdict(&extra).school_next;
             match (self.end(&extra), before) {
+                (Some((_, new)), _) if school_next => fill(
+                    tr("Screen time will end at {}."),
+                    &parental_rules::clock(new),
+                ),
                 (Some((_, new)), Some((_, old))) if new != old => {
                     tr("The session will close at {new} instead of {old}.")
                         .replace("{new}", &parental_rules::clock(new))

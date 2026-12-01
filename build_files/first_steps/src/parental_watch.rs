@@ -1,7 +1,8 @@
 // Parental controls' service: the applications validated by a parent.
 // Stops what the children with that option may not run (parental_apps.rs)
 // as it starts (the kernel's exec events, exec_events.rs) and every 2 s,
-// and tells the child why.
+// and tells the child why. Once the time is up for a child that keeps its
+// applications for school (SCHOOL), only those.
 
 use super::*;
 
@@ -31,11 +32,15 @@ pub(super) fn watch_apps() {
         }
         std::thread::sleep(next.saturating_duration_since(Instant::now()));
 
-        let children: Vec<(String, u32, Rules)> = parental_rules::children()
+        let school = SCHOOL.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let children: Vec<(String, u32, Rules, bool)> = parental_rules::children()
             .into_iter()
             .filter_map(|user| {
-                let rules = Rules::load(&user).filter(|rules| rules.apps_enabled)?;
-                Some((user.clone(), uid(&user)?, rules))
+                let in_school = school.contains(&user);
+                let rules = Rules::load(&user)
+                    .map(|rules| if in_school { rules.for_school() } else { rules })
+                    .filter(|rules| rules.apps_enabled)?;
+                Some((user.clone(), uid(&user)?, rules, in_school))
             })
             .collect();
         if children.is_empty() {
@@ -53,11 +58,9 @@ pub(super) fn watch_apps() {
         };
         watcher.children = children
             .into_iter()
-            .map(|(user, uid, rules)| {
-                (
-                    uid,
-                    (user, parental_apps::Policy::new(list, &rules.allowed_apps)),
-                )
+            .map(|(user, uid, rules, in_school)| {
+                let policy = parental_apps::Policy::new(list, &rules.allowed_apps);
+                (uid, (user, policy, in_school))
             })
             .collect();
         watcher.scan();
@@ -68,8 +71,9 @@ pub(super) fn watch_apps() {
 /// they were told
 #[derive(Default)]
 struct Watcher {
-    /// By user id: the account's name and what it may run
-    children: std::collections::BTreeMap<u32, (String, parental_apps::Policy)>,
+    /// By user id: the account's name, what it may run, and whether it is
+    /// only its applications for school (the time is up)
+    children: std::collections::BTreeMap<u32, (String, parental_apps::Policy, bool)>,
     /// Last message per child and reason, not to repeat it every 2 s
     told: std::collections::BTreeMap<(u32, parental_apps::Stop), Instant>,
 }
@@ -103,7 +107,7 @@ impl Watcher {
     }
 
     fn check(&mut self, uid: u32, process: &parental_apps::Process, at_start: bool) {
-        let Some((user, policy)) = self.children.get(&uid) else {
+        let Some((user, policy, school)) = self.children.get(&uid) else {
             return;
         };
         let Some(stop) = policy.check(process, &|file| process.place(file)) else {
@@ -128,7 +132,7 @@ impl Watcher {
                 .unwrap_or_default(),
             if at_start { ", at its start" } else { "" }
         );
-        tell_child(user, uid, &stop);
+        tell_child(user, uid, &stop, *school);
         self.told.insert(key, Instant::now());
     }
 }
@@ -147,8 +151,12 @@ fn stop_process(pid: u32) {
 }
 
 /// A notification in the child's session saying what was stopped and why
-fn tell_child(user: &str, uid: u32, stop: &parental_apps::Stop) {
+fn tell_child(user: &str, uid: u32, stop: &parental_apps::Stop, school: bool) {
     let (title, body) = match stop {
+        parental_apps::Stop::App(name) if school => (
+            tr("{} is closed for now").replacen("{}", name, 1),
+            tr("Your screen time is over: only the apps for school stay open.").to_owned(),
+        ),
         parental_apps::Stop::App(name) => (
             tr("{} is not allowed").replacen("{}", name, 1),
             tr("A parent must allow it first in Parental controls.").to_owned(),

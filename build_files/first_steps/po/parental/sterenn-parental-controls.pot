@@ -77,12 +77,6 @@ msgstr ""
 msgid "The session closes and logging in is refused during these hours."
 msgstr ""
 
-msgid "From"
-msgstr ""
-
-msgid "To"
-msgstr ""
-
 msgid "Internet"
 msgstr ""
 
@@ -242,7 +236,7 @@ msgstr ""
 msgid "Allowed applications"
 msgstr ""
 
-msgid "{} of {}"
+msgid "{allowed} of {total}. Downloaded programs and scripts are blocked."
 msgstr ""
 
 msgid "Choose…"
@@ -284,7 +278,7 @@ msgstr ""
 msgid "To start with"
 msgstr ""
 
-msgid "{weekdays} a day ({weekend} at the weekend), no computer from {start} to {end}, unsuitable websites blocked, only the usual applications. Everything can be changed afterwards."
+msgid "{weekdays} a day ({weekend} at the weekend), no computer from {start} to {end} ({late} on Friday and Saturday), unsuitable websites blocked, only the usual applications. Everything can be changed afterwards."
 msgstr ""
 
 msgid "Can run commands that the rules do not check."
@@ -531,4 +525,375 @@ msgid "Its rules, its screen time and its history are erased. The account, its f
 msgstr ""
 
 msgid "Remove the rules"
+msgstr ""
+
+# The time left in a child's panel (parental_panel.rs), said to the child
+msgid "You have {} left"
+msgstr ""
+
+msgid "Your time is up"
+msgstr ""
+
+msgid "No time limit today"
+msgstr ""
+
+msgid "A parent removed today's limit."
+msgstr ""
+
+msgid "{used} used out of {allowed} today"
+msgstr ""
+
+msgid "Your session closes at {}"
+msgstr ""
+
+msgid "No computer from {}"
+msgstr ""
+
+# The history tab (parental_history.rs): periods, dates (months and weekdays in lower case where the language writes them so in a date; the label starts with a capital), totals
+msgid "History"
+msgstr ""
+
+msgid "Day"
+msgstr ""
+
+msgid "Week"
+msgstr ""
+
+msgid "Month"
+msgstr ""
+
+msgid "Yesterday"
+msgstr ""
+
+msgid "Previous period"
+msgstr ""
+
+msgid "Next period"
+msgstr ""
+
+msgid "{weekday}, {month} {day}"
+msgstr ""
+
+msgid "{month} {first} – {last}"
+msgstr ""
+
+msgid "{first_month} {first} – {last_month} {last}"
+msgstr ""
+
+msgid "{month} {year}"
+msgstr ""
+
+msgid "{}:00"
+msgstr ""
+
+msgid "Total: {}"
+msgstr ""
+
+msgid "Total: {used} of {allowed}"
+msgstr ""
+
+msgid "No detail by hour for this day."
+msgstr ""
+
+msgid "1"
+msgstr ""
+
+msgid "January"
+msgstr ""
+
+msgid "February"
+msgstr ""
+
+msgid "March"
+msgstr ""
+
+msgid "April"
+msgstr ""
+
+msgid "May"
+msgstr ""
+
+msgid "June"
+msgstr ""
+
+msgid "July"
+msgstr ""
+
+msgid "August"
+msgstr ""
+
+msgid "September"
+msgstr ""
+
+msgid "October"
+msgstr ""
+
+msgid "November"
+msgstr ""
+
+msgid "December"
+msgstr ""
+
+msgid "Jan"
+msgstr ""
+
+msgid "Feb"
+msgstr ""
+
+msgid "Mar"
+msgstr ""
+
+msgid "Apr"
+msgstr ""
+
+msgid "Jun"
+msgstr ""
+
+msgid "Jul"
+msgstr ""
+
+msgid "Aug"
+msgstr ""
+
+msgid "Sep"
+msgstr ""
+
+msgid "Oct"
+msgstr ""
+
+msgid "Nov"
+msgstr ""
+
+msgid "Dec"
+msgstr ""
+
+# The Family folder (parental_view.rs, family_section)
+msgid "Family folder"
+msgstr ""
+
+msgid "{name} can add and change files there. Off: {name} can only open them."
+msgstr ""
+
+# A screen time for each day, and a later bedtime on Friday and Saturday
+msgid "Monday"
+msgstr ""
+
+msgid "Tuesday"
+msgstr ""
+
+msgid "Wednesday"
+msgstr ""
+
+msgid "Thursday"
+msgstr ""
+
+msgid "Friday"
+msgstr ""
+
+msgid "Saturday"
+msgstr ""
+
+msgid "Sunday"
+msgstr ""
+
+msgid "Every day of the week"
+msgstr ""
+
+msgid "{h} h {m}"
+msgstr ""
+
+msgid "Shift + click on the days to set several at once."
+msgstr ""
+
+msgid "School nights"
+msgstr ""
+
+msgid "Sunday to Thursday"
+msgstr ""
+
+msgid "Friday and Saturday"
+msgstr ""
+
+msgid "No school the next day"
+msgstr ""
+
+msgid "Until the morning, at"
+msgstr ""
+
+# Who uses this computer? (parental_family.rs): the adults and the children
+msgid "Who uses this computer?"
+msgstr ""
+
+msgid "One account per person: everyone finds their own files, wallpaper and settings."
+msgstr ""
+
+msgid "Administrator · this is you"
+msgstr ""
+
+msgid "Adult"
+msgstr ""
+
+msgid "Child"
+msgstr ""
+
+msgid "Set up…"
+msgstr ""
+
+msgid "Add an adult"
+msgstr ""
+
+msgid "Add a child"
+msgstr ""
+
+msgid "Everyone picks their account on the login screen."
+msgstr ""
+
+msgid "Switch person without closing your session:"
+msgstr ""
+
+msgid "Ctrl"
+msgstr ""
+
+msgid "Escape"
+msgstr ""
+
+msgid "{} a day"
+msgstr ""
+
+msgid "{} a day, {} at the weekend"
+msgstr ""
+
+msgid "Between {} and {} a day"
+msgstr ""
+
+msgid "no computer from {start} to {end}"
+msgstr ""
+
+msgid "No time limits"
+msgstr ""
+
+# The apps for children of a new child's account (parental_kids.rs)
+msgid "Apps for children"
+msgstr ""
+
+msgid "Installed and allowed for {name}: {apps}."
+msgstr ""
+
+msgid "Installed and allowed: {}."
+msgstr ""
+
+msgid "None. You can install some later from COSMIC Store."
+msgstr ""
+
+msgid "Free apps from Flathub, installed with the account and allowed for the child."
+msgstr ""
+
+msgid "Done"
+msgstr ""
+
+msgid "Games and stories made with blocks"
+msgstr ""
+
+msgid "More than 100 educational activities"
+msgstr ""
+
+msgid "Drawing, with stamps and sounds"
+msgstr ""
+
+msgid "Learning to type, as a game"
+msgstr ""
+
+msgid "Arithmetic, as a game"
+msgstr ""
+
+msgid "Kart racing"
+msgstr ""
+
+msgid "Installing the apps for children…"
+msgstr ""
+
+msgid "Apps for children installed"
+msgstr ""
+
+# Once the screen time is used up, the applications and sites for school (parental_school.rs, the service, the child's notifications and panel)
+msgid "{} is closed for now"
+msgstr ""
+
+msgid "Your screen time is over: only the apps for school stay open."
+msgstr ""
+
+msgid "Your screen time is over"
+msgstr ""
+
+msgid "At {}, only the apps for school stay open. Save your work in the others."
+msgstr ""
+
+msgid "The other apps close in 1 minute."
+msgstr ""
+
+msgid "Your apps close in 1 minute."
+msgstr ""
+
+msgid "{first} and {last}"
+msgstr ""
+
+msgid "You can still use {apps} until {time}."
+msgstr ""
+
+msgid "You can still use {}."
+msgstr ""
+
+msgid "Only the apps for school stay open"
+msgstr ""
+
+msgid "At {}, only the apps for school stay open"
+msgstr ""
+
+msgid "Only the apps for school are open."
+msgstr ""
+
+msgid "Screen time ends in {}."
+msgstr ""
+
+msgid "Screen time will end at {}."
+msgstr ""
+
+msgid "Sites for school for {}"
+msgstr ""
+
+msgid "Once the screen time is used up, only these sites open, with the fonts and libraries many sites load from elsewhere."
+msgstr ""
+
+msgid "When screen time is up"
+msgstr ""
+
+msgid "Keep the applications for school"
+msgstr ""
+
+msgid "To finish homework: the session stays open, with these applications only. At bedtime, it closes all the same."
+msgstr ""
+
+msgid "Applications always allowed"
+msgstr ""
+
+msgid "Sites always allowed"
+msgstr ""
+
+msgid "None: no site opens"
+msgstr ""
+
+msgid "Applications for school for {}"
+msgstr ""
+
+msgid "Once the screen time is used up, only these stay open, until bedtime."
+msgstr ""
+
+msgid "No application found."
+msgstr ""
+
+msgid "Only the applications allowed to this account are listed."
+msgstr ""
+
+# Who uses this computer? (parental_family.rs): the account in use, when it is not an administrator
+msgid "Standard account · this is you"
 msgstr ""

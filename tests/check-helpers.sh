@@ -149,6 +149,10 @@ refused sterenn-parental-helper remove
 refused sterenn-parental-helper remove Bob
 refused sterenn-parental-helper remove ../bob
 refused sterenn-parental-helper remove bob now
+refused sterenn-parental-helper install-apps
+refused sterenn-parental-helper install-apps org.evil.App
+refused sterenn-parental-helper install-apps edu.mit.Scratch "edu.mit.Scratch;id"
+refused sterenn-parental-helper install-apps edu.mit.Scratch --user
 refused sterenn-parental-extend
 refused sterenn-parental-extend bob
 refused sterenn-parental-extend bob 4
@@ -269,20 +273,32 @@ BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable sha256:previous tr
 
 # --- sterenn-parental-helper -------------------------------------------------
 export UID_bob=1001 UID_admin=1000 GROUPS_admin=wheel UID_daemon=2
-rules='{"limit":{"enabled":true,"weekdays":5000,"weekend":-3.5},"bedtime":{"enabled":false,"start":1260,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox","a;b","../x",3,"org.mozilla.firefox"]},"sites":{"blocked":["roblox.com","Bad.com","a.com --server=1.2.3.4","x","-a.com",3],"exceptions":["vikidia.org","a b.com"],"allowed":["lumni.fr"],"social":true},"extra":"x"}'
+rules='{"limit":{"enabled":true,"weekdays":5000,"weekend":-3.5},"bedtime":{"enabled":false,"start":1260,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox","a;b","../x",3,"org.mozilla.firefox"]},"sites":{"blocked":["roblox.com","Bad.com","a.com --server=1.2.3.4","x","-a.com",3],"exceptions":["vikidia.org","a b.com"],"allowed":["lumni.fr"],"social":true},"family_folder":false,"extra":"x"}'
 printf '%s\n' "${rules}" > "${T}/input"
 INPUT="${T}/input" run sterenn-parental-helper set bob
-want='{"limit":{"enabled":true,"weekdays":1440,"weekend":0},"bedtime":{"enabled":false,"start":1260,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox"]},"sites":{"blocked":["roblox.com"],"exceptions":["vikidia.org"],"allowed":["lumni.fr"],"social":true,"only_allowed":false}}'
+want='{"limit":{"enabled":true,"weekdays":1440,"weekend":0,"days":[1440,1440,1440,1440,1440,0,0]},"bedtime":{"enabled":false,"start":1260,"start_weekend":1260,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox"]},"sites":{"blocked":["roblox.com"],"exceptions":["vikidia.org"],"allowed":["lumni.fr"],"social":true,"only_allowed":false},"family_folder":false,"school":{"enabled":false,"apps":["edu.mit.Scratch","org.kde.gcompris","org.libreoffice.LibreOffice"],"sites":[]}}'
 { [[ "${status}" == 0 && "$(cat "${T}/rules/bob.json")" == "${want}" ]] \
     && logged "usermod -aG sterenn-children bob" && logged "systemctl start sterenn-parental-controls.service"; } \
     && ok || fail "set bob: ${output} $(cat "${T}/rules/bob.json" 2>/dev/null)"
+# One limit a day and a later bedtime on Friday and Saturday
+printf '%s\n' '{"limit":{"enabled":true,"weekdays":60,"weekend":60,"days":[60,90,120,60,60,2000,-1]},"bedtime":{"enabled":true,"start":1230,"start_weekend":1290,"end":420},"web_filter":false}' > "${T}/input"
+INPUT="${T}/input" run sterenn-parental-helper set bob
+{ [[ "${status}" == 0 ]] && jq -e '.limit.days == [60,90,120,60,60,1440,0] and .bedtime.start_weekend == 1290' "${T}/rules/bob.json" >/dev/null; } \
+    && ok || fail "set bob with days: ${output} $(cat "${T}/rules/bob.json" 2>/dev/null)"
+# The applications and sites for school, checked as the others
+printf '%s\n' '{"limit":{"enabled":true,"weekdays":60,"weekend":60},"bedtime":{"enabled":false,"start":0,"end":0},"web_filter":false,"school":{"enabled":true,"apps":["org.kde.gcompris","a;b"],"sites":["vikidia.org","x y"]}}' > "${T}/input"
+INPUT="${T}/input" run sterenn-parental-helper set bob
+{ [[ "${status}" == 0 ]] && jq -e '.school == {"enabled":true,"apps":["org.kde.gcompris"],"sites":["vikidia.org"]}' "${T}/rules/bob.json" >/dev/null; } \
+    && ok || fail "set bob with school: ${output} $(cat "${T}/rules/bob.json" 2>/dev/null)"
 for user in admin daemon nobody; do
     INPUT="${T}/input" run sterenn-parental-helper set "${user}"
     { [[ "${status}" == 1 && ! -e "${T}/rules/${user}.json" ]] && ! grep -q usermod "${LOG}"; } \
         && ok || fail "rules for ${user}: ${output}"
 done
 for bad in '{"limit":{"enabled":"yes","weekdays":60,"weekend":60}}' \
+    '{"limit":{"enabled":true,"weekdays":60,"weekend":60,"days":[60,60]},"bedtime":{"enabled":false,"start":0,"end":0},"web_filter":true}' \
     '{"limit":{"enabled":true,"weekdays":60,"weekend":60},"bedtime":{"enabled":false,"start":0,"end":0},"web_filter":true,"sites":{"only_allowed":"yes"}}' \
+    '{"limit":{"enabled":true,"weekdays":60,"weekend":60},"bedtime":{"enabled":false,"start":0,"end":0},"web_filter":true,"school":{"enabled":1}}' \
     'not json' ''; do
     printf '%s\n' "${bad}" > "${T}/input"
     cp "${T}/rules/bob.json" "${T}/bob.before"
@@ -337,6 +353,20 @@ GROUPS_bob=sterenn-children run sterenn-parental-helper remove bob
     && logged "gpasswd -d bob sterenn-children"; } \
     && ok || fail "remove bob: ${output} ($(tr '\n' ';' < "${LOG}"))"
 printf '%s\n' "${want}" > "${T}/rules/bob.json"
+
+# The apps for children, from Flathub
+run sterenn-parental-helper install-apps edu.mit.Scratch net.supertuxkart.SuperTuxKart
+{ [[ "${status}" == 0 ]] \
+    && logged "flatpak install --system --noninteractive -y flathub edu.mit.Scratch net.supertuxkart.SuperTuxKart"; } \
+    && ok || fail "install-apps: ${output} ($(tr '\n' ';' < "${LOG}"))"
+# Only the apps that "Add a child account" offers (KIDS_APPS of
+# parental_kids.rs), no more, no less
+app_list="$(sed -n '/^pub(super) const KIDS_APPS/,/^];/p' build_files/first_steps/src/parental_kids.rs \
+    | grep -oE '"[a-z0-9]+(\.[A-Za-z0-9]+){2,}"' | tr -d '"' | sort)"
+helper_list="$(sed -n '/^KIDS_APPS=(/,/)/p' "${LIBEXEC}/sterenn-parental-helper" \
+    | tr -d '()' | sed 's/^KIDS_APPS=//' | tr -s ' ' '\n' | grep . | sort)"
+[[ -n "${app_list}" && "${app_list}" == "${helper_list}" ]] \
+    && ok || fail "install-apps: the helper's list ($(echo ${helper_list})) is not the app's ($(echo ${app_list}))"
 
 # --- sterenn-parental-extend -------------------------------------------------
 mkdir -p "${T}/state"

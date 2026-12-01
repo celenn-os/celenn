@@ -252,6 +252,12 @@ pub(super) enum Body {
     /// Live session's last page: the checks to look at before installing,
     /// and the install guide
     Install,
+    /// A child's tour (tour_child.rs): its picture and its wallpaper
+    ChildLook,
+    /// ... the rules its parents turned on
+    ChildRules,
+    /// ... and the apps it can use
+    ChildApps,
 }
 
 pub(super) struct Page {
@@ -495,9 +501,19 @@ pub(super) fn belongings_rows() -> Vec<Row> {
     ]
 }
 
-pub(super) fn pages(mode: &Mode, origin: Option<Origin>, experienced: bool) -> Vec<Page> {
+/// The pages of a tour. A child (an account with parental controls rules)
+/// gets its own first steps, whatever the rest says
+pub(super) fn pages(
+    mode: &Mode,
+    origin: Option<Origin>,
+    experienced: bool,
+    child: Option<&Child>,
+) -> Vec<Page> {
     match mode {
         Mode::FirstSteps => {
+            if let Some(child) = child {
+                return tour_child::pages(child);
+            }
             let welcome = Page::new(
                 "Welcome to Sterenn OS",
                 Some(
@@ -632,6 +648,10 @@ pub(super) const TEXTS: &[&str] = &[
     "Screen scale",
     "Text and windows too small or too big? Change the scale of the screen.",
     "Display settings",
+    "Display",
+    "Large: the text, the pointer and the windows get bigger at once.",
+    "Normal",
+    "Large",
     // Try
     "Try",
     "Turn on",
@@ -647,8 +667,8 @@ pub(super) const TEXTS: &[&str] = &[
     "Protect your files",
     "Plug in a USB drive and turn on automatic backups: Déjà Dup keeps a copy of your home folder.",
     "Set up backups",
-    "Children use this computer?",
-    "Parental controls: screen time, bedtime, filtered websites and the apps you allow.",
+    "Who uses this computer?",
+    "An account for each person, and for the children: screen time, bedtime, filtered websites and the apps you allow.",
     "Configure",
     "Documentation",
     "This tour and the Keyboard shortcuts app stay in the app library.",

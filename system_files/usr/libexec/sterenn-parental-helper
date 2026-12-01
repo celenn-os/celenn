@@ -16,15 +16,24 @@
 #                     the service kept about it (screen time, more time,
 #                     sites refused) are erased. The account, its files and
 #                     its applications stay.
+#   install-apps <app id>...
+#                     installs apps for children from Flathub (only those of
+#                     KIDS_APPS), with the password just typed for add-child
+#                     (remembered a few minutes): no second one for Flatpak.
 #
 # Administrators cannot get rules: they could remove them anyway.
 # The rules are applied by sterenn-parental-controls.service, started here.
 set -euo pipefail
 
 CONFIG_DIR=/etc/sterenn/parental-controls
+# The apps for children a new account can get (KIDS_APPS in
+# build_files/first_steps/src/parental_kids.rs)
+KIDS_APPS=(edu.mit.Scratch org.kde.gcompris org.tuxpaint.Tuxpaint com.tux4kids.tuxtype
+    com.tux4kids.tuxmath net.supertuxkart.SuperTuxKart)
 
 usage() {
-    echo "Usage: ${0##*/} set <user> | add-child <user> <full name> [<picture>] | remove <user>" >&2
+    echo "Usage: ${0##*/} set <user> | add-child <user> <full name> [<picture>]" \
+        "| remove <user> | install-apps <app id>..." >&2
     exit 2
 }
 
@@ -57,14 +66,28 @@ read_rules() {
             map(select(type == "string" and length <= 253
                 and test("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")))
             | unique | .[:500] else error("not a list") end;
+        def app_ids: if type == "array" then . else error("not a list") end
+            | map(select(type == "string" and test("^[A-Za-z0-9._+-]{1,255}$"))) | unique;
         {
-          limit: {enabled: (.limit.enabled | flag), weekdays: (.limit.weekdays | minutes(1440)), weekend: (.limit.weekend | minutes(1440))},
-          bedtime: {enabled: (.bedtime.enabled | flag), start: (.bedtime.start | minutes(1439)), end: (.bedtime.end | minutes(1439))},
+          limit: {
+            enabled: (.limit.enabled | flag),
+            weekdays: (.limit.weekdays | minutes(1440)),
+            weekend: (.limit.weekend | minutes(1440)),
+            # One a day, Monday first (rules from before: weekdays, weekend)
+            days: ((.limit.days // [range(5) as $_ | .limit.weekdays] + [range(2) as $_ | .limit.weekend])
+                | if type == "array" and length == 7 then map(minutes(1440)) else error("not seven days") end)
+          },
+          bedtime: {
+            enabled: (.bedtime.enabled | flag),
+            start: (.bedtime.start | minutes(1439)),
+            # Friday and Saturday evenings (rules from before: the same start)
+            start_weekend: ((.bedtime.start_weekend // .bedtime.start) | minutes(1439)),
+            end: (.bedtime.end | minutes(1439))
+          },
           web_filter: (.web_filter | flag),
           apps: {
             enabled: ((.apps.enabled // false) | flag),
-            allowed: ((.apps.allowed // []) | if type == "array" then . else error("not a list") end
-                | map(select(type == "string" and test("^[A-Za-z0-9._+-]{1,255}$"))) | unique)
+            allowed: ((.apps.allowed // []) | app_ids)
           },
           sites: {
             blocked: ((.sites.blocked // []) | sites),
@@ -72,6 +95,14 @@ read_rules() {
             allowed: ((.sites.allowed // []) | sites),
             social: ((.sites.social // false) | flag),
             only_allowed: ((.sites.only_allowed // false) | flag)
+          },
+          family_folder: (if has("family_folder") then (.family_folder | flag) else true end),
+          # Once the screen time is used up: the applications and sites for
+          # school (rules from before: off, with the first applications)
+          school: {
+            enabled: ((.school.enabled // false) | flag),
+            apps: ((.school.apps // ["org.libreoffice.LibreOffice", "org.kde.gcompris", "edu.mit.Scratch"]) | app_ids),
+            sites: ((.school.sites // []) | sites)
           }
         }' <<<"$1" || { echo "Rules not understood: $1" >&2; return 1; }
 }
@@ -165,6 +196,13 @@ case "${1:-} $#" in
         if id -nG "$2" 2>/dev/null | tr ' ' '\n' | grep -qx sterenn-children; then
             gpasswd -d "$2" sterenn-children >/dev/null
         fi
+        ;;
+    "install-apps "*)
+        (( $# >= 2 )) || usage
+        for app in "${@:2}"; do
+            [[ " ${KIDS_APPS[*]} " == *" ${app} "* ]] || usage
+        done
+        flatpak install --system --noninteractive -y flathub "${@:2}"
         ;;
     *) usage ;;
 esac
