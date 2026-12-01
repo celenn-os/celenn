@@ -1372,9 +1372,10 @@ demo_journal() {
 # open, locked by the tour's last step): a child account created with the
 # app's helper (rules, service, web filter), screenshots of the app, then the
 # test user itself as a child: the warning before its time is up, the more
-# time window, more time given, its session closed when the time is up, and
-# the login refused. Returns 1 when a rule is not applied; a missing
-# screenshot or an unreachable family filter is a warning.
+# time window and more time given; then (parental_time_up_checks) its
+# session closed when the time is up, and the login refused. Returns 1 when
+# a rule is not applied; a missing screenshot or an unreachable family
+# filter is a warning.
 # Other disks (Tools, Other disks): a second, empty virtual disk (vdb, added by
 # vm-boot-test.sh) gets an ext4 partition labeled "Mes Jeux" before the
 # desktop tour (Tools then lists it), then the helper opens it at startup and
@@ -1944,6 +1945,18 @@ PROBE
     grep -q "^${DEMO_USER}: .*allowed 1500s" <<<"${state}" || problem "more time was not added: ${state}"
     vm "/usr/libexec/sterenn-parental-extend ${DEMO_USER} 600" 2>/dev/null \
         && problem "sterenn-parental-extend accepted 600 minutes"
+    return "${parental_failed}"
+}
+
+# The end of the parental checks, after parental_checks (the test user is a
+# child with more time given, its session open): its time is up, the
+# service closes the session and the login screen refuses it. Returns 1
+# when a rule is not applied.
+parental_time_up_checks() {
+    local parental_failed=0
+    problem() { echo "::error::Parental controls: $*"; parental_failed=1; }
+    # (set_used comes from parental_checks, which made the test user a child)
+    declare -F set_used >/dev/null || return 1
 
     # Six more accounts, so that the login screen shows the most avatars it
     # can (8, two rows of 4); removed once the login has been refused
