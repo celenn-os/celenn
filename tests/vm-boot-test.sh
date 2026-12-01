@@ -253,6 +253,8 @@ elif (( errors == 0 )); then
         # Last: it closes the test user's session
         parental_checks || errors=1
     fi
+    # The website and the README show some of these screenshots: dark ones
+    python3 -I "${TESTS_DIR}/check-site-shots.py" "${OUT}/${SHOTS}" || errors=1
     demo_journal
 fi
 

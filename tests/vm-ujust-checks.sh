@@ -3,10 +3,20 @@
 # the test user by tests/vm-boot-test.sh (after the desktop tour, so the
 # account has a real COSMIC configuration). Prints one "FAIL <reason>" line
 # per problem.
+#
+# On a copy of the account's settings (XDG_CONFIG_HOME, which the recipes
+# read): they turn the light theme on and move the settings away, and the
+# open session, whose screenshots come next (Switch user, Parental controls,
+# shown on the website), stayed light until its next login (2026-12-01).
 set -uo pipefail
 cd ~ || { echo "FAIL no home folder"; exit 0; }
 
-config="${XDG_CONFIG_HOME:-${HOME}/.config}/cosmic"
+copy="$(mktemp -d)" || { echo "FAIL no temporary folder"; exit 0; }
+trap 'rm -rf "${copy}"' EXIT
+cp -a "${XDG_CONFIG_HOME:-${HOME}/.config}/." "${copy}/" \
+    || { echo "FAIL could not copy the settings to ${copy}"; exit 0; }
+export XDG_CONFIG_HOME="${copy}"
+config="${XDG_CONFIG_HOME}/cosmic"
 mode="${config}/com.system76.CosmicTheme.Mode/v1/is_dark"
 keyboard="${config}/com.system76.CosmicComp/v1/xkb_config"
 # A setting of no COSMIC component, to see what each reset keeps
@@ -32,11 +42,9 @@ run toggle-dark-mode light
     || fail "ujust toggle-dark-mode light did not turn the light theme on (is_dark: $(setting "${mode}"))"
 
 # reset-cosmic-theme: the appearance goes back to the image defaults (dark),
-# other settings stay. Run in the live session, which may write the dark
-# mode back (as the default) after the reset.
+# other settings stay
 install -D -m 0644 /dev/null "${other}"
 run reset-cosmic-theme yes
-sleep 5
 [[ "$(setting "${mode}")" != false ]] \
     || fail "ujust reset-cosmic-theme left the light theme on"
 [[ -e "${other}" ]] || fail "ujust reset-cosmic-theme removed other settings"

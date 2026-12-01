@@ -517,9 +517,10 @@ demo_user() {
 }
 
 # Logs the test user in with the keyboard, as a person would, and sets
-# DEMO_ENV to the environment of its session. The password is typed a second
-# time if the first try gives no session (a key lost by the virtual keyboard
-# is not a broken image).
+# DEMO_ENV to the environment of its session, its language included (the
+# apps the tests open speak it, as the ones a person opens). The password is
+# typed a second time if the first try gives no session (a key lost by the
+# virtual keyboard is not a broken image).
 # Usage: demo_login <name of the screenshot taken if it fails>
 demo_login() {
     mkdir -p "${OUT}/${SHOTS}"
@@ -542,12 +543,15 @@ demo_login() {
             return 1
         fi
     done
-    local uid run_dir wayland
+    local uid run_dir wayland locale
     uid="$(vm "id -u ${DEMO_USER}")"
     run_dir="/run/user/${uid}"
     wayland="$(vm "ls ${run_dir} | grep -E '^wayland-[0-9]+\$' | head -n 1")"
     [[ -n "${wayland}" ]] || { warn "no Wayland socket in ${run_dir}"; return 1; }
-    DEMO_ENV="XDG_RUNTIME_DIR=${run_dir} WAYLAND_DISPLAY=${wayland} DBUS_SESSION_BUS_ADDRESS=unix:path=${run_dir}/bus"
+    # The session's language settings, from its panel, in place of SSH's
+    locale="$(vm "tr '\\0' '\\n' < /proc/\$(pgrep -u ${DEMO_USER} -x cosmic-panel | head -n 1)/environ" \
+        | grep -E '^(LANG|LANGUAGE|LC_ALL|LC_MESSAGES)=' | tr '\n' ' ' || true)"
+    DEMO_ENV="-u LANG -u LANGUAGE -u LC_ALL -u LC_MESSAGES ${locale}XDG_RUNTIME_DIR=${run_dir} WAYLAND_DISPLAY=${wayland} DBUS_SESSION_BUS_ADDRESS=unix:path=${run_dir}/bus"
 }
 
 # The start of the tour only: the test user logs in at the login screen and
@@ -575,6 +579,14 @@ desktop_tour() {
     vm "test -e ~${DEMO_USER}/.config/celenn/first-steps-pending" && first_steps=true
     screenshot "${SHOTS}/01-login-screen"
     demo_login 02-login-failed || return 1
+    # The website shows these screenshots in every language: in English, the
+    # test system's (none set). Dark: tests/check-site-shots.py
+    local setting
+    for setting in ${DEMO_ENV}; do
+        [[ "${setting}" =~ ^(LANG|LANGUAGE|LC_ALL|LC_MESSAGES)=(.*)$ ]] || continue
+        [[ "${BASH_REMATCH[2]}" =~ ^((C|POSIX|en)([._@:].*)?)?$ ]] \
+            || desktop_problem "the session is not in English (${setting}), as the website's screenshots must be"
+    done
 
     # First login: COSMIC's first-run assistant (cosmic-initial-setup) must
     # not open (new accounts skip it, build_files/20-cosmic.sh); our tour
