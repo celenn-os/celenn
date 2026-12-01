@@ -32,6 +32,8 @@
 //
 //   sterenn-parental-controls               the parent's window
 //   sterenn-parental-controls --user NAME   the same, on a child's page
+//                             [--history]   on its History tab, last week
+//                                               (the image build's screenshot)
 //   sterenn-parental-controls --more-time   the "more time" window
 //   sterenn-parental-controls --agent       the warnings (autostart)
 //   sterenn-parental-controls --panel       the time left, in the panel
@@ -116,11 +118,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mode = if args.iter().any(|arg| arg == "--more-time") {
         Mode::MoreTime
     } else {
-        Mode::Parent(
-            args.iter()
+        Mode::Parent {
+            user: args
+                .iter()
                 .position(|arg| arg == "--user")
                 .and_then(|i| args.get(i + 1).cloned()),
-        )
+            history: args.iter().any(|arg| arg == "--history"),
+        }
     };
     let size = match mode {
         // The child's picture, the title, the amount, ready-made amounts,
@@ -129,7 +133,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         // What a 1366x768 screen leaves under the top panel: the child's
         // page is in tabs so that it fits (the history's chart and its five
         // applications set the height)
-        Mode::Parent(_) => cosmic::iced::Size::new(760.0, 720.0),
+        Mode::Parent { .. } => cosmic::iced::Size::new(760.0, 720.0),
     };
     let settings = Settings::default()
         .size(size)
@@ -148,8 +152,8 @@ fn user_name() -> String {
 
 #[derive(Clone, Debug)]
 enum Mode {
-    /// The parent's window, maybe on a child's page
-    Parent(Option<String>),
+    /// The parent's window, maybe on a child's page, and on its History tab
+    Parent { user: Option<String>, history: bool },
     /// The "more time" window, in a child's session
     MoreTime,
 }
@@ -440,7 +444,7 @@ impl Application for App {
 
     /// "Back" in the header bar, on every page but the first
     fn header_start(&self) -> Vec<Element<'_, Message>> {
-        if matches!(self.mode, Mode::Parent(_)) && self.page != Page::Home {
+        if matches!(self.mode, Mode::Parent { .. }) && self.page != Page::Home {
             vec![
                 widget::button::text(tr("Back"))
                     .leading_icon(widget::icon::from_name("go-previous-symbolic"))
@@ -454,7 +458,9 @@ impl Application for App {
 
     fn init(core: Core, mode: Mode) -> (Self, Task<Message>) {
         let page = match &mode {
-            Mode::Parent(Some(user)) => Page::Child(user.clone()),
+            Mode::Parent {
+                user: Some(user), ..
+            } => Page::Child(user.clone()),
             _ => Page::Home,
         };
         let mut app = App {
@@ -517,6 +523,24 @@ impl Application for App {
             Message::Accounts(accounts) => {
                 self.accounts = accounts;
                 self.accounts_read = true;
+                // Opened on a child's History tab: once its days can be read
+                if let Mode::Parent { history, .. } = &mut self.mode
+                    && std::mem::take(history)
+                {
+                    let tab = self
+                        .tabs
+                        .iter()
+                        .find(|entity| self.tabs.data::<Tab>(*entity) == Some(&Tab::History));
+                    if let Some(entity) = tab {
+                        // Last week: a whole week of days
+                        self.history.show_week();
+                        let tab = self.update(Message::Tab(entity));
+                        let before = self.update(Message::History(
+                            parental_history::HistoryMessage::Move(false),
+                        ));
+                        return Task::batch([tab, before]);
+                    }
+                }
             }
             Message::Open(user) => {
                 self.page = Page::Child(user);
@@ -923,11 +947,11 @@ impl Application for App {
     fn view(&self) -> Element<'_, Message> {
         let page = match (&self.mode, &self.page) {
             (Mode::MoreTime, _) => self.more_time(),
-            (Mode::Parent(_), Page::Home) => self.home(),
-            (Mode::Parent(_), Page::Child(user)) => self.child(user),
-            (Mode::Parent(_), Page::Apps(user)) => self.apps_page(user),
-            (Mode::Parent(_), Page::Sites(user, list)) => self.sites_page(user, *list),
-            (Mode::Parent(_), Page::Add) => self.add(),
+            (Mode::Parent { .. }, Page::Home) => self.home(),
+            (Mode::Parent { .. }, Page::Child(user)) => self.child(user),
+            (Mode::Parent { .. }, Page::Apps(user)) => self.apps_page(user),
+            (Mode::Parent { .. }, Page::Sites(user, list)) => self.sites_page(user, *list),
+            (Mode::Parent { .. }, Page::Add) => self.add(),
         };
         widget::toaster(&self.toasts, page)
     }

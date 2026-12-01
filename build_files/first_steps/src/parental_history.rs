@@ -40,6 +40,17 @@ pub(super) struct History {
 }
 
 impl History {
+    /// Weeks rather than days (--history, the image build's screenshot)
+    pub(super) fn show_week(&mut self) {
+        let week = self
+            .periods
+            .iter()
+            .find(|entity| self.periods.data::<Period>(*entity) == Some(&Period::Week));
+        if let Some(entity) = week {
+            self.periods.activate(entity);
+        }
+    }
+
     pub(super) fn new() -> History {
         History {
             periods: segmented_button::Model::builder()
