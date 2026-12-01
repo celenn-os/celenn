@@ -760,7 +760,7 @@ desktop_tour() {
         status="$(jq -n --arg ready "${major}.${day}" \
             --arg current "${major}.$(date -u -d "${day} -7 days" +%Y%m%d)" \
             --arg previous "${major}.$(date -u -d "${day} -14 days" +%Y%m%d)" \
-            --arg image "ostree-image-signed:docker://ghcr.io/sterenn-os/sterenn:stable" \
+            --arg image "ostree-image-signed:docker://ghcr.io/celenn-os/sterenn:stable" \
             '{deployments: [
                 {version: $ready, "container-image-reference": $image, booted: false, staged: true},
                 {version: $current, "container-image-reference": $image, booted: true, staged: false},
@@ -1449,8 +1449,10 @@ disks_checks() {
 # screen comes back. It stays on console 7, in the background, while the
 # parental checks use the boot console's (two login screens at once).
 # Returns 1 when something is wrong; a missing screenshot is a warning.
-SWITCH_USER=sam
-SWITCH_PASSWORD=sterennsam  # letters only, as DEMO_PASSWORD
+# The login screen lists the accounts by full name: the second account's
+# ("Tom") must sort after the test user's ("Sterenn"), which stays first.
+SWITCH_USER=tom
+SWITCH_PASSWORD=sterenntom  # letters only, as DEMO_PASSWORD
 switch_user_checks() {
     local switch_failed=0 session uid
     problem() { echo "::error::Switch user: $*"; switch_failed=1; }
@@ -1515,7 +1517,7 @@ switch_user_steps() {
 
     # The lock screen tells logind, which parental controls read too
     locked_hint yes || problem "the lock screen did not set the session's LockedHint"
-    vm "useradd -m -c Sam ${SWITCH_USER} && echo ${SWITCH_USER}:${SWITCH_PASSWORD} | chpasswd" \
+    vm "useradd -m -c Tom ${SWITCH_USER} && echo ${SWITCH_USER}:${SWITCH_PASSWORD} | chpasswd" \
         || { problem "could not add a second account"; return 1; }
     vm "loginctl unlock-session ${session}" || true
     locked_hint no || problem "the session's LockedHint stays on once it is unlocked"
@@ -1561,7 +1563,8 @@ switch_user_steps() {
     sleep 15
     screenshot "${SHOTS}/08-switch-user-3-login"
     # Another account picked, then the test user's again (the avatars of a
-    # login screen with two accounts): the panel stays in place
+    # login screen with two accounts, the test user's on the left): the
+    # panel stays in place
     login_frames 08-switch-user-4-pick-frames 3 0 click:1216,516
     login_frames 08-switch-user-5-pick-back-frames 3 0 click:1120,516
     pointer 0 0
