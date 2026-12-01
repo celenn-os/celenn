@@ -16,19 +16,22 @@ pub(super) fn refused_sites(user: &str) -> Vec<(String, String)> {
     parental_sites::load_attempts(user)
         .into_iter()
         .filter_map(|attempt| {
-            let unix = i64::try_from(attempt.unix).ok()?;
-            let (day, since) = if unix >= today {
-                (tr("today, {}"), unix - today)
-            } else {
-                (tr("yesterday, {}"), unix - (today - 24 * 3600))
-            };
-            let minute = u32::try_from(since / 60).ok()?.min(24 * 60 - 1);
-            Some((
-                attempt.site,
-                day.replace("{}", &parental_rules::clock(minute)),
-            ))
+            let when = refused_when(i64::try_from(attempt.unix).ok()?, today)?;
+            Some((attempt.site, when))
         })
         .collect()
+}
+
+/// When a site was refused, `today` being the last midnight: "today,
+/// 16:42", "yesterday, 20:05" (None: before yesterday)
+fn refused_when(unix: i64, today: i64) -> Option<String> {
+    let (day, since) = if unix >= today {
+        (tr("today, {}"), unix - today)
+    } else {
+        (tr("yesterday, {}"), unix - (today - 24 * 3600))
+    };
+    let minute = u32::try_from(since / 60).ok()?.min(24 * 60 - 1);
+    Some(day.replace("{}", &parental_rules::clock(minute)))
 }
 
 /// A list of sites of the rules
@@ -228,5 +231,46 @@ impl App {
             None,
             content.into(),
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_refused_site_says_its_day_and_time() {
+        let today = 1_764_547_200;
+        assert_eq!(
+            refused_when(today + (16 * 60 + 42) * 60, today).as_deref(),
+            Some("today, 16:42")
+        );
+        assert_eq!(
+            refused_when(today - (3 * 60 + 55) * 60, today).as_deref(),
+            Some("yesterday, 20:05")
+        );
+        // Before yesterday: not "lately" any more
+        assert_eq!(refused_when(today - 25 * 3600, today), None);
+    }
+
+    #[test]
+    fn each_list_is_its_own() {
+        let mut rules = Rules::none();
+        for (list, site) in [
+            (SiteList::Blocked, "blocked.example"),
+            (SiteList::Exceptions, "exception.example"),
+            (SiteList::Allowed, "allowed.example"),
+            (SiteList::School, "school.example"),
+        ] {
+            list_mut(&mut rules, list).insert(site.to_owned());
+        }
+        assert!(rules.blocked_sites.contains("blocked.example"));
+        assert!(rules.exception_sites.contains("exception.example"));
+        assert!(rules.allowed_sites.contains("allowed.example"));
+        assert!(rules.school_sites.contains("school.example"));
+        assert_eq!(
+            rules.for_school().allowed_sites,
+            ["school.example".to_owned()].into()
+        );
     }
 }

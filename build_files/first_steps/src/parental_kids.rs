@@ -55,14 +55,19 @@ pub(super) fn install_kids_apps(ids: Vec<String>) -> Task<Message> {
     })
 }
 
+/// The apps picked that are not among those installed
+fn not_installed(picked: &BTreeSet<String>, installed: &[parental_apps::App]) -> Vec<String> {
+    picked
+        .iter()
+        .filter(|id| !installed.iter().any(|app| app.id == id.as_str()))
+        .cloned()
+        .collect()
+}
+
 impl App {
     /// The apps picked that are not installed yet
     pub(super) fn kids_to_install(&self) -> Vec<String> {
-        self.kids
-            .iter()
-            .filter(|id| !self.apps.iter().flatten().any(|app| app.id == id.as_str()))
-            .cloned()
-            .collect()
+        not_installed(&self.kids, self.apps.as_deref().unwrap_or_default())
     }
 
     /// "Apps for children" on the "Add a child account" page
@@ -121,5 +126,44 @@ impl App {
                 widget::button::suggested(tr("Done")).on_press(Message::KidsChoose(false)),
             )
             .into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_the_apps_not_there_yet_are_installed() {
+        let scratch = parental_apps::App {
+            id: "edu.mit.Scratch".to_owned(),
+            name: "Scratch".to_owned(),
+            comment: String::new(),
+            icon: String::new(),
+            flatpak: Some("edu.mit.Scratch".to_owned()),
+            program: None,
+            categories: Vec::new(),
+        };
+        let mut picked = all_kids_apps();
+        assert_eq!(picked.len(), KIDS_APPS.len());
+        assert_eq!(not_installed(&picked, &[]).len(), KIDS_APPS.len());
+        let installed = [scratch];
+        let left = not_installed(&picked, &installed);
+        assert_eq!(left.len(), KIDS_APPS.len() - 1);
+        assert!(!left.contains(&installed[0].id));
+        // Unticked: not installed either
+        picked.remove("org.kde.gcompris");
+        assert!(!not_installed(&picked, &[]).contains(&"org.kde.gcompris".to_owned()));
+    }
+
+    #[test]
+    fn the_apps_for_school_at_first_are_among_them() {
+        // (but the office suite, which is not an app for children)
+        for id in parental_rules::SCHOOL_APPS {
+            assert!(
+                *id == "org.libreoffice.LibreOffice" || all_kids_apps().contains(*id),
+                "{id}"
+            );
+        }
     }
 }

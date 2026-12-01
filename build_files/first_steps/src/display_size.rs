@@ -50,6 +50,11 @@ pub fn state() -> Option<bool> {
 
 /// Large (true) or Normal
 pub fn set(on: bool) -> Result<(), String> {
+    // Already so (a second press on the choice picked): one more step
+    // would be one Normal does not take back
+    if on == large().is_some() {
+        return Ok(());
+    }
     let screens = read().ok_or("cosmic-randr list: no screens")?;
     let path = state_path().ok_or("no home folder")?;
     if on {
@@ -66,6 +71,24 @@ pub fn set(on: bool) -> Result<(), String> {
             _ => Ok(()),
         }
     }
+}
+
+/// `--display large|normal` (Tools), without the window: Some(exit code)
+/// when the option is given. The image's tests set it so in a real session.
+pub fn command_line(args: &[String]) -> Option<i32> {
+    let at = args.iter().position(|arg| arg == "--display")?;
+    let done = match args.get(at + 1).map(String::as_str) {
+        Some("large") => set(true),
+        Some("normal") => set(false),
+        _ => Err("Usage: --display large | normal".to_owned()),
+    };
+    Some(match done {
+        Ok(()) => 0,
+        Err(error) => {
+            eprintln!("{error}");
+            1
+        }
+    })
 }
 
 fn state_path() -> Option<PathBuf> {

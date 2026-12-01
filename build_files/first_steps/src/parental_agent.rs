@@ -289,3 +289,43 @@ pub(super) fn notify(title: String, body: String) {
 /// The warning notification shown: its id, and the notify-send waiting on it
 pub(super) static SHOWN: std::sync::Mutex<(Option<u32>, Option<u32>)> =
     std::sync::Mutex::new((None, None));
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_child_is_told_which_apps_stay() {
+        let names = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect::<Vec<_>>();
+        assert_eq!(school_body(&[], None), "Your apps close in 1 minute.");
+        assert_eq!(
+            school_body(&names(&["GCompris"]), None),
+            "You can still use GCompris. The other apps close in 1 minute."
+        );
+        assert_eq!(
+            school_body(
+                &names(&["LibreOffice", "GCompris", "Scratch"]),
+                Some("20:30".to_owned())
+            ),
+            "You can still use LibreOffice, GCompris and Scratch until 20:30. The other apps close in 1 minute."
+        );
+    }
+
+    #[test]
+    fn the_app_in_front_is_written_for_the_service() {
+        let dir = std::env::temp_dir().join(format!("sterenn-focus-{}", std::process::id()));
+        let path = dir.join("parental-focus");
+        write_focus(&path, Some("org.mozilla.firefox"));
+        assert_eq!(
+            std::fs::read_to_string(&path).ok().as_deref(),
+            Some("org.mozilla.firefox")
+        );
+        // Not an app id: nothing in front, as with no window
+        write_focus(&path, Some("../../etc/passwd"));
+        assert!(!path.exists());
+        write_focus(&path, Some("org.mozilla.firefox"));
+        write_focus(&path, None);
+        assert!(!path.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}

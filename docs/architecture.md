@@ -110,6 +110,7 @@ state live in a few pages, and a tool may show parts of several.
 | `sterenn-tools --quick` | The quick menu (Super + Alt + Space, `quick.rs`) |
 | `sterenn-tools --restore` | Change computers, choosing a settings file to take back |
 | `sterenn-tools --housekeeping` | No window: empties the old trash, warns when the disk is almost full (a user timer) |
+| `sterenn-tools --display large` | No window: Display "Large", or `normal` (`display_size.rs`; the boot test runs it) |
 
 Each button runs the same program as the matching `ujust` command, so the
 terminal and the window do the same thing. A change that fails always shows

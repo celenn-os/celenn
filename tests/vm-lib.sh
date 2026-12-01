@@ -1161,6 +1161,34 @@ resize_window() {
         sleep 2
     done
 }
+# Display "Large" (Tools and the tour, display_size.rs), in the test user's
+# session: the scale goes one step up, once (asked twice, as a second click
+# on "Large"), and Normal takes it back. Returns 1 when something is wrong.
+display_checks() {
+    local failed=0 output
+    problem() { echo "::error::Display: $*"; failed=1; }
+    scale() {
+        vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} cosmic-randr list --kdl" 2>/dev/null \
+            | awk '$1 == "scale" { printf "%.2f", $2; exit }'
+    }
+    display() { # large|normal
+        output="$(vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} /usr/libexec/sterenn-tools --display $1" 2>&1)" \
+            || problem "sterenn-tools --display $1 failed: ${output}"
+        sleep 3
+    }
+    output="$(scale)"
+    [[ "${output}" == 1.00 ]] || { problem "the scale is ${output:-unknown} at first, not 1.00"; return 1; }
+    display large
+    display large
+    output="$(scale)"
+    [[ "${output}" == 1.25 ]] || problem "the scale is ${output:-unknown} with Large, not 1.25"
+    screenshot display-large
+    display normal
+    output="$(scale)"
+    [[ "${output}" == 1.00 ]] || problem "the scale is ${output:-unknown} back to Normal, not 1.00"
+    return "${failed}"
+}
+
 window_size_checks() {
     local failed=0 agent port now
     problem() { echo "::error::Window size: $*"; failed=1; }
@@ -1376,14 +1404,6 @@ demo_journal() {
     vm "journalctl -b _UID=\$(id -u ${DEMO_USER}) --no-pager" > "${OUT}/journal-${DEMO_USER}${1:+-$1}.log" 2>/dev/null || true
 }
 
-# Parental controls, after the desktop tour (the test user's session is
-# open, locked by the tour's last step): a child account created with the
-# app's helper (rules, service, web filter), screenshots of the app, then the
-# test user itself as a child: the warning before its time is up, the more
-# time window and more time given; then (parental_time_up_checks) its
-# session closed when the time is up, and the login refused. Returns 1 when
-# a rule is not applied; a missing screenshot or an unreachable family
-# filter is a warning.
 # Other disks (Tools, Other disks): a second, empty virtual disk (vdb, added by
 # vm-boot-test.sh) gets an ext4 partition labeled "Mes Jeux" before the
 # desktop tour (Tools then lists it), then the helper opens it at startup and
@@ -1715,6 +1735,68 @@ sites_checks() {
         || problem "the child's filter kept Only allowed sites"
 }
 
+# The Family folder (family_folder.rs): root's, in its group and setgid. A
+# file an adult adds there, even one it keeps to itself (umask 077), is
+# opened to the family by the adult's session; a child changes it, and only
+# reads it once a parent turned "Family folder" off. Uses parental_checks's
+# rules and problem.
+family_folder_checks() {
+    local folder=/var/home/Family file answer
+    local in_group="id -nG ${PARENTAL_CHILD} | tr ' ' '\n' | grep -qx sterenn-family"
+    file="${folder}/shopping-list.txt"
+    answer="$(vm "stat -c '%U %G %a' ${folder}")" || answer=""
+    [[ "${answer}" == "root sterenn-family 2775" ]] \
+        || problem "the Family folder is ${answer:-missing}: not root's, in its group and setgid"
+    wait_for 20 "${in_group}" || problem "a new child account is not in the Family folder's group"
+    vm "runuser -u ${DEMO_USER} -- sh -c 'umask 077; echo milk > ${file}'" \
+        || problem "an adult cannot add a file to the Family folder"
+    wait_for 15 "[ \"\$(stat -c '%G %a' ${file})\" = 'sterenn-family 664' ]" \
+        || problem "a file added to the Family folder stays closed to the family ($(vm "stat -c '%G %a' ${file}" 2>&1))"
+    vm "runuser -u ${PARENTAL_CHILD} -- sh -c 'echo bread >> ${file}'" \
+        || problem "a child cannot change a file of the Family folder"
+    vm "printf '%s\n' '${rules%\}},\"family_folder\":false}' | /usr/libexec/sterenn-parental-helper set ${PARENTAL_CHILD}" \
+        || problem "sterenn-parental-helper set failed for the Family folder"
+    wait_for 20 "! ${in_group}" || problem "a child with the Family folder off stays in its group"
+    answer="$(vm "runuser -u ${PARENTAL_CHILD} -- cat ${file}" 2>&1 | tr '\n' ' ')" || true
+    [[ "${answer}" == "milk bread " ]] \
+        || problem "a child with the Family folder off cannot open its files (${answer})"
+    vm "runuser -u ${PARENTAL_CHILD} -- sh -c 'echo sweets >> ${file}'" 2>/dev/null \
+        && problem "a child with the Family folder off still changes its files"
+    vm "rm -f ${file}; printf '%s\n' '${rules}' | /usr/libexec/sterenn-parental-helper set ${PARENTAL_CHILD}" \
+        || problem "sterenn-parental-helper set failed"
+}
+
+# The child's tour (tour_child.rs), with the test user as a child on screen:
+# three pages, where Enter turns the page and closes the last one (the
+# adults' tour has five). Part of parental_checks (problem).
+child_tour_checks() {
+    local page
+    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
+            setsid -f /usr/libexec/sterenn-tour >/dev/null 2>&1 </dev/null" \
+        || { problem "could not open the tour as a child"; return; }
+    sleep 10
+    for page in 1 2 3; do
+        screenshot "${SHOTS}/09-parental-tour-${page}"
+        vm "pgrep -u ${DEMO_USER} -f sterenn-tour\$" >/dev/null \
+            || { problem "the child's tour closed before its page ${page}"; return; }
+        monitor "sendkey ret"
+        sleep 3
+    done
+    if ! wait_for 10 "! pgrep -u ${DEMO_USER} -f sterenn-tour\$"; then
+        problem "the tour of a child's account has more than three pages"
+        vm "pkill -u ${DEMO_USER} -f sterenn-tour\$" || true
+    fi
+}
+
+# Parental controls, after the desktop tour (the test user's session is
+# open, locked by the tour's last step): a child account created with the
+# app's helper (rules, service, web filter, Family folder), screenshots of
+# the app, then the test user itself as a child: the warning before its time
+# is up, the time left in its panel, the more time window, more time given
+# and its tour; then (parental_time_up_checks) its applications for school,
+# its session closed when the time is up, and the login refused. Returns 1
+# when a rule is not applied; a missing screenshot or an unreachable family
+# filter is a warning.
 parental_checks() {
     local parental_failed=0 rules state day json
     problem() { echo "::error::Parental controls: $*"; parental_failed=1; }
@@ -1895,6 +1977,7 @@ PROBE
         problem "polkit could not load 10-sterenn-parental.rules"
     fi
     sites_checks
+    family_folder_checks
 
     # Unlock the test user's session (locked by the tour)
     vm 'loginctl unlock-sessions' || true
@@ -1933,11 +2016,23 @@ PROBE
     before_child="$(remembered)"
     echo "polkit for the test user, not a child: ${before_child}"
 
+    # The time left in the panel (parental_panel.rs): COSMIC's panel starts
+    # it in every session. In an adult's it only waits (one thread, no window)
+    local applet
+    applet="$(vm "pgrep -u ${DEMO_USER} -f -- 'sterenn-parental-controls --panel' | head -n 1")" || applet=""
+    if [[ -z "${applet}" ]]; then
+        problem "COSMIC's panel did not start the time left in the session"
+    elif [[ "$(vm "ls /proc/${applet}/task | wc -l")" != 1 ]]; then
+        problem "the time left does more than wait in an adult's session"
+    fi
+
     # The test user becomes a child with 10 minutes a day, 4 min 40 s left:
     # the agent of its session warns
-    vm "echo '{\"limit\":{\"enabled\":true,\"weekdays\":10,\"weekend\":10},\"bedtime\":{\"enabled\":false,\"start\":0,\"end\":0},\"web_filter\":false}' \
-            | /usr/libexec/sterenn-parental-helper set ${DEMO_USER}" \
-        || problem "sterenn-parental-helper set failed"
+    demo_rules() { # <more rules, each after a comma>
+        vm "echo '{\"limit\":{\"enabled\":true,\"weekdays\":10,\"weekend\":10},\"bedtime\":{\"enabled\":false,\"start\":0,\"end\":0},\"web_filter\":false$1}' \
+            | /usr/libexec/sterenn-parental-helper set ${DEMO_USER}"
+    }
+    demo_rules "" || problem "sterenn-parental-helper set failed"
     # The service adds the time on screen to the same file every 15 s: when
     # it read the file just before this write, its own count lands after it
     # (and a busy VM may miss one ssh call), so the file is written again
@@ -1984,6 +2079,12 @@ PROBE
     fake_lock_checks
     # (back to the time used before them, for the more time window)
     set_used 320
+    # The time left shows by now: the applet looks for rules every minute
+    # (its window's threads)
+    if [[ -n "${applet}" ]]; then
+        wait_for 70 "[ \"\$(ls /proc/${applet}/task | wc -l)\" -gt 1 ]" \
+            || problem "the time left does not show in the panel of an account that became a child's"
+    fi
 
     # The more time window, and more time given (as a parent would)
     if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
@@ -1997,18 +2098,48 @@ PROBE
     grep -q "^${DEMO_USER}: .*allowed 1500s" <<<"${state}" || problem "more time was not added: ${state}"
     vm "/usr/libexec/sterenn-parental-extend ${DEMO_USER} 600" 2>/dev/null \
         && problem "sterenn-parental-extend accepted 600 minutes"
+    child_tour_checks
     return "${parental_failed}"
 }
 
 # The end of the parental checks, after parental_checks (the test user is a
-# child with more time given, its session open): its time is up, the
-# service closes the session and the login screen refuses it. Returns 1
-# when a rule is not applied.
+# child with more time given, its session open): its time is up, only its
+# applications for school stay, then the service closes the session and the
+# login screen refuses it. Returns 1 when a rule is not applied.
 parental_time_up_checks() {
     local parental_failed=0
     problem() { echo "::error::Parental controls: $*"; parental_failed=1; }
-    # (set_used comes from parental_checks, which made the test user a child)
-    declare -F set_used >/dev/null || return 1
+    # (set_used and demo_rules come from parental_checks, which made the
+    # test user a child)
+    declare -F set_used demo_rules >/dev/null || return 1
+
+    # The applications for school (parental_school.rs): once the time is up,
+    # the session stays open with them only; the others are asked to quit.
+    # (After the window size checks: not a picture for the website.)
+    local app
+    for app in cosmic-edit cosmic-term; do
+        vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f ${app} >/dev/null 2>&1 </dev/null" \
+            || problem "could not open ${app} in the test user's session"
+    done
+    demo_rules ',"school":{"enabled":true,"apps":["com.system76.CosmicEdit"]}' \
+        || problem "sterenn-parental-helper set failed for the applications for school"
+    set_used 1600
+    if wait_for 45 "journalctl -b --no-pager -u sterenn-parental-controls.service \
+            -g '${DEMO_USER}: screen time used up, only the applications for school'"; then
+        wait_for 30 "! pgrep -u ${DEMO_USER} -x cosmic-term" \
+            || problem "an application that is not for school stays open once the time is up"
+        vm "pgrep -u ${DEMO_USER} -x cosmic-edit" >/dev/null \
+            || problem "an application for school was closed when the time was up"
+        vm "pgrep -u ${DEMO_USER} -x cosmic-panel" >/dev/null \
+            || problem "the session was closed although the applications for school stay"
+        sleep 3
+        screenshot "${SHOTS}/09-parental-school"
+    else
+        problem "the service did not leave only the applications for school when the time was up"
+        vm '/usr/libexec/sterenn-parental-daemon status' || true
+    fi
+    # Without them again: the session closes, below
+    demo_rules "" || problem "sterenn-parental-helper set failed"
 
     # Each account gets its own picture, as a family would choose them
     local extra family_users=(hugo nina) more_users=(ana ben chloe david)
@@ -2083,6 +2214,9 @@ parental_time_up_checks() {
     wait_for 45 "! test -e ${gone_rules}" \
         || problem "the rules of a deleted child account are kept"
     # No longer a child: nothing is kept about the account, which stays
+    # (with a month of history, as the service keeps it when a day ends)
+    vm "install -d /var/lib/sterenn/parental-controls/${DEMO_USER}.history \
+        && echo '[]' > /var/lib/sterenn/parental-controls/${DEMO_USER}.history/2026-11.json" || true
     vm "/usr/libexec/sterenn-parental-helper remove ${DEMO_USER}" \
         || problem "sterenn-parental-helper remove failed"
     local kept
