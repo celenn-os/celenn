@@ -121,10 +121,10 @@ done < <(find /usr/share/backgrounds -type f -regextype egrep \
 find /usr/share/backgrounds -mindepth 1 -type d -empty -delete
 # COSMIC Settings lists the wallpapers in folder order (alphabetical in the
 # deployed image): move COSMIC's own wallpapers, where the constellations'
-# go too, after ours ("cosmic" sorts after "sterenn", but other folders may
-# come between).
+# go too, after ours ("system76" sorts after "sterenn"; "cosmic" would come
+# first).
 if [[ -d /usr/share/backgrounds/cosmic ]]; then
-    mv /usr/share/backgrounds/cosmic /usr/share/backgrounds/cosmic-desktop
+    mv /usr/share/backgrounds/cosmic /usr/share/backgrounds/system76
 fi
 echo "Wallpapers kept:"
 find /usr/share/backgrounds -printf '%y %p %l\n' | sort
@@ -180,7 +180,7 @@ fi
 # Sterenn Dark and Sterenn Light in Settings > Appearance. System76 ships them in
 # cosmic-theme-bundles, which Fedora doesn't package: taken from upstream at a
 # pinned commit. Their wallpapers (Git LFS, checked against the LFS pointers)
-# go with COSMIC's in cosmic-desktop, their icon themes (Universe) in
+# go with COSMIC's in system76, their icon themes (Universe) in
 # /usr/share/icons. Sterenn's own bundles and defaults stay as they are.
 # Updated by Renovate (latest commit of the master branch, see .github/renovate.json5)
 THEME_BUNDLES_REPO="https://github.com/pop-os/cosmic-theme-bundles.git"
@@ -210,8 +210,8 @@ while IFS= read -r -d '' image; do
     if [[ -n "${seen_wallpapers[${hash}]:-}" ]]; then
         bundle_wallpapers+=("s|/usr/share/backgrounds/cosmic/${name}\"|${seen_wallpapers[${hash}]}\"|")
     else
-        install -D -m 0644 "${image}" "/usr/share/backgrounds/cosmic-desktop/${name}"
-        seen_wallpapers[${hash}]="/usr/share/backgrounds/cosmic-desktop/${name}"
+        install -D -m 0644 "${image}" "/usr/share/backgrounds/system76/${name}"
+        seen_wallpapers[${hash}]="/usr/share/backgrounds/system76/${name}"
     fi
 done < <(find "${bundles_src}/resources/backgrounds" -type f -print0)
 cp -a "${bundles_src}/resources/icons/." /usr/share/icons/
@@ -228,7 +228,7 @@ for rewrite in "${bundle_wallpapers[@]}"; do
 done
 cp -a "${bundles_src}/resources/default_schema/." /usr/share/cosmic/
 grep -rlZF /usr/share/backgrounds/cosmic/ /usr/share/cosmic \
-    | xargs -0 -r sed -i 's|/usr/share/backgrounds/cosmic/|/usr/share/backgrounds/cosmic-desktop/|g'
+    | xargs -0 -r sed -i 's|/usr/share/backgrounds/cosmic/|/usr/share/backgrounds/system76/|g'
 for background in /usr/share/cosmic/com.system76.CosmicThemeBundle.*.Background/v1/base; do
     source="$(sed -n 's|^ *source: Path("\(.*\)"),$|\1|p' "${background}")"
     if [[ ! -f "${source}" ]]; then
