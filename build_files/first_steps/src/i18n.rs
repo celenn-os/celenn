@@ -1,4 +1,4 @@
-// Translations shared by Sterenn OS's apps (the tours, Tools with its
+// Translations shared by Celenn OS's apps (the tours, Tools with its
 // Updates page, Parental controls and its service): gettext PO files read at
 // build time, one catalog per program (TOUR, TOOLS, PARENTAL). A program
 // says which one is its own first thing (`init`); until then, and for a
@@ -20,7 +20,7 @@ pub struct Catalog {
     pub template_name: &'static str,
 }
 
-/// The tours (sterenn-tour): copies of po/sterenn-tour.pot
+/// The tours (celenn-tour): copies of po/celenn-tour.pot
 pub static TOUR: Catalog = Catalog {
     languages: &[
         ("de", include_str!("../po/de.po")),
@@ -29,12 +29,12 @@ pub static TOUR: Catalog = Catalog {
         ("it", include_str!("../po/it.po")),
         ("pt_BR", include_str!("../po/pt_BR.po")),
     ],
-    template: include_str!("../po/sterenn-tour.pot"),
+    template: include_str!("../po/celenn-tour.pot"),
     po_dir: "po",
-    template_name: "sterenn-tour.pot",
+    template_name: "celenn-tour.pot",
 };
 
-/// Sterenn OS Tools (sterenn-tools)
+/// Celenn OS Tools (celenn-tools)
 pub static TOOLS: Catalog = Catalog {
     languages: &[
         ("de", include_str!("../po/tools/de.po")),
@@ -43,9 +43,9 @@ pub static TOOLS: Catalog = Catalog {
         ("it", include_str!("../po/tools/it.po")),
         ("pt_BR", include_str!("../po/tools/pt_BR.po")),
     ],
-    template: include_str!("../po/tools/sterenn-tools.pot"),
+    template: include_str!("../po/tools/celenn-tools.pot"),
     po_dir: "po/tools",
-    template_name: "sterenn-tools.pot",
+    template_name: "celenn-tools.pot",
 };
 
 /// Parental controls: the app, and its service for the texts of the login
@@ -58,9 +58,9 @@ pub static PARENTAL: Catalog = Catalog {
         ("it", include_str!("../po/parental/it.po")),
         ("pt_BR", include_str!("../po/parental/pt_BR.po")),
     ],
-    template: include_str!("../po/parental/sterenn-parental-controls.pot"),
+    template: include_str!("../po/parental/celenn-parental-controls.pot"),
     po_dir: "po/parental",
-    template_name: "sterenn-parental-controls.pot",
+    template_name: "celenn-parental-controls.pot",
 };
 
 /// The catalog of the program that runs

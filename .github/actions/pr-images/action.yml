@@ -1,7 +1,7 @@
 name: Pick the images to test
 description: >-
   Outputs the image suffixes to build or test, as a JSON list for a matrix:
-  "" is sterenn, "nvidia" is sterenn-nvidia. Pull requests only test
+  "" is celenn, "nvidia" is celenn-nvidia. Pull requests only test
   the NVIDIA image when they change something about NVIDIA (the name of a
   changed file, or an added or removed line; not the unchanged lines around
   them) or when they come from Renovate (base image updates can change the kernel the
@@ -48,11 +48,11 @@ runs:
              && ! grep -qiE '^([+-]|diff --git |rename (from|to) ).*nvidia' "${diff}" \
              && ! grep -q '^+ARG BASE_TAG=' "${diff}"; then
             suffixes='[""]'
-            echo "::notice::The pull request does not touch NVIDIA: sterenn-nvidia is tested by the main build only"
+            echo "::notice::The pull request does not touch NVIDIA: celenn-nvidia is tested by the main build only"
           fi
         elif [[ "${GITHUB_EVENT_NAME}" == "pull_request" && "${RENOVATE}" == standard ]]; then
           suffixes='[""]'
-          echo "::notice::Renovate update: sterenn only, sterenn-nvidia is built the same way"
+          echo "::notice::Renovate update: celenn only, celenn-nvidia is built the same way"
         fi
         echo "Images: ${suffixes}"
         echo "suffixes=${suffixes}" >> "${GITHUB_OUTPUT}"

@@ -130,7 +130,7 @@ fn free_user_name(name: &str, taken: impl Fn(&str) -> bool) -> String {
 mod tests {
     use super::*;
 
-    /// What the helper accepts as an account name (sterenn-parental-helper)
+    /// What the helper accepts as an account name (celenn-parental-helper)
     fn accepted(user: &str) -> bool {
         let mut chars = user.chars();
         chars

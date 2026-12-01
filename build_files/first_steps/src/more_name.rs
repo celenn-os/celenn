@@ -4,7 +4,7 @@
 // ("Léa's laptop"); a computer's name on the network only holds letters
 // without accents, digits and dashes, so what will be saved ("Leas-laptop")
 // shows under the field before Save. Save asks for the administrator
-// password once (pkexec, sterenn-tools-helper hostname), which sets the name
+// password once (pkexec, celenn-tools-helper hostname), which sets the name
 // as COSMIC Settings' "Device name" does (the static hostname, through
 // systemd-hostnamed, which also renames the running system): both always
 // show the same name.
@@ -367,7 +367,7 @@ mod tests {
     #[test]
     fn network_names() {
         for (typed, name) in [
-            ("sterenn", "sterenn"),
+            ("celenn", "celenn"),
             ("Portable de Léa", "Portable-de-Lea"),
             ("Léa's laptop", "Leas-laptop"),
             ("L’ordi de Zoé", "Lordi-de-Zoe"),
@@ -416,7 +416,7 @@ mod tests {
         assert_eq!(super::MAX_LENGTH, 30);
     }
 
-    /// What the helper accepts (sterenn-tools-helper hostname)
+    /// What the helper accepts (celenn-tools-helper hostname)
     #[test]
     fn network_names_are_hostnames() {
         for typed in ["Portable de Léa", "-x-", "a b c", "Ça va ?", "Ünïcödé 2"] {

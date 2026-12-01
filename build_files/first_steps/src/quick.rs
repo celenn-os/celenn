@@ -1,4 +1,4 @@
-// The quick menu of Sterenn OS Tools (`sterenn-tools --quick`, on
+// The quick menu of Celenn OS Tools (`celenn-tools --quick`, on
 // Super + Alt + Space): a small window with what people do most, a search,
 // and the whole toolbox one click away. The same shortcut, Escape or a click
 // elsewhere closes it. It opens the tools themselves (tools.rs), so they
@@ -14,7 +14,7 @@ use cosmic::iced::{Alignment, Event, Length, Subscription, event, window};
 use cosmic::widget::{self, text};
 use cosmic::{Application, ApplicationExt, Apply, Element, executor, theme};
 
-const TOOLS: &str = "/usr/libexec/sterenn-tools";
+const TOOLS: &str = "/usr/libexec/celenn-tools";
 
 pub const TEXTS: &[&str] = &[
     "Quick menu",
@@ -206,7 +206,7 @@ impl Application for App {
     type Executor = executor::Default;
     type Flags = ();
     type Message = Message;
-    const APP_ID: &'static str = "io.github.sterenn_os.QuickMenu";
+    const APP_ID: &'static str = "io.github.celenn_os.QuickMenu";
 
     fn core(&self) -> &Core {
         &self.core
@@ -343,7 +343,7 @@ use cosmic::cosmic_theme;
 
 /// The menu, unless it is open: then it closes
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
-    if crate::toggle::close_if_open("sterenn-quick-menu", "--quick") {
+    if crate::toggle::close_if_open("celenn-quick-menu", "--quick") {
         return Ok(());
     }
     let settings = Settings::default()
@@ -359,7 +359,7 @@ mod tests {
 
     /// The shortcuts the menu shows are on the shortcuts sheet, which the
     /// image build checks against the shortcuts COSMIC really has
-    /// (shortcuts.rs, `sterenn-tour --check-shortcuts`)
+    /// (shortcuts.rs, `celenn-tour --check-shortcuts`)
     #[test]
     fn shortcuts_are_on_the_sheet() {
         let sheet = include_str!("shortcuts.rs");

@@ -13,12 +13,12 @@ use std::process::{Command, Stdio};
 
 /// Apps installed at the first boot (flatpak-preinstall.service)
 const PREINSTALL_DIR: &str = "/usr/share/flatpak/preinstall.d";
-pub const WALLPAPERS: &str = "/usr/share/backgrounds/sterenn";
+pub const WALLPAPERS: &str = "/usr/share/backgrounds/celenn";
 /// Small copies of the wallpapers, for the tour (branding/tour/thumbnails.py)
-pub const THUMBNAILS: &str = "/usr/share/sterenn/wallpapers";
+pub const THUMBNAILS: &str = "/usr/share/celenn/wallpapers";
 pub const AVATARS: &str = "/usr/share/pixmaps/faces";
 /// Homebrew, set up at the first boot (ublue-os/brew)
-pub const UPDATES_HELPER: &str = "/usr/libexec/sterenn-updates-helper";
+pub const UPDATES_HELPER: &str = "/usr/libexec/celenn-updates-helper";
 
 /// A program the system has: an absolute path, or a name in PATH
 pub fn in_path(program: &str) -> bool {
@@ -74,15 +74,15 @@ pub fn cosmic_write(id: &str, key: &str, value: &str) -> Result<(), String> {
         })
 }
 
-/// The tour's own memory (~/.config/sterenn/<name>)
+/// The tour's own memory (~/.config/celenn/<name>)
 pub fn tour_read(name: &str) -> Option<String> {
-    std::fs::read_to_string(config_dir().join("sterenn").join(name))
+    std::fs::read_to_string(config_dir().join("celenn").join(name))
         .ok()
         .map(|value| value.trim().to_owned())
 }
 
 pub fn tour_write(name: &str, value: &str) {
-    let dir = config_dir().join("sterenn");
+    let dir = config_dir().join("celenn");
     if let Err(error) =
         std::fs::create_dir_all(&dir).and_then(|()| std::fs::write(dir.join(name), value))
     {
@@ -106,7 +106,7 @@ pub fn set_dark(dark: bool) -> Result<(), String> {
     cosmic_write(id, "is_dark", if dark { "true" } else { "false" })
 }
 
-/// The wallpapers of Sterenn OS that have a small copy, sorted by name:
+/// The wallpapers of Celenn OS that have a small copy, sorted by name:
 /// (wallpaper, its small copy)
 pub fn wallpapers() -> Vec<(PathBuf, PathBuf)> {
     let Ok(entries) = std::fs::read_dir(THUMBNAILS) else {
@@ -148,7 +148,7 @@ pub fn current_wallpaper() -> Option<PathBuf> {
 }
 
 /// The same wallpaper on every screen, in the dark and the light theme.
-/// Only the picture of each setting (the person's, else Sterenn OS's
+/// Only the picture of each setting (the person's, else Celenn OS's
 /// default in /usr/share/cosmic) changes: the other fields, including any
 /// a new COSMIC adds, stay as they are.
 pub fn set_wallpaper(path: &Path) -> Result<(), String> {
@@ -200,7 +200,7 @@ fn with_source(entry: &str, source: &str) -> Option<String> {
         .then(|| format!("{}{}{}", &entry[..value_start], source, &value[end + 2..]))
 }
 
-/// Sterenn OS's avatars (512 x 512 PNG), sorted by name. Links are left out:
+/// Celenn OS's avatars (512 x 512 PNG), sorted by name. Links are left out:
 /// pop-robot.png, COSMIC Settings' default picture, is a link to planet.png
 /// and would show the planet twice.
 pub fn avatars() -> Vec<PathBuf> {
@@ -278,7 +278,7 @@ pub fn set_avatar(path: &Path) -> Result<(), String> {
 
 /// Whether the account is an administrator (in the wheel group): its
 /// password is the one pkexec asks for, and the parents' account (the
-/// tour and Sterenn OS Tools offer them the parental controls)
+/// tour and Celenn OS Tools offer them the parental controls)
 pub fn is_admin() -> bool {
     static ADMIN: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
     *ADMIN.get_or_init(|| {
@@ -300,7 +300,7 @@ pub fn is_admin() -> bool {
 /// The administrators' first names, as their accounts give them (the
 /// first word of the full name, else the login): the wheel group's
 /// members, which every account can read. For "A padlock marks what asks
-/// for Marie's password" (Sterenn OS Tools, on a child's account)
+/// for Marie's password" (Celenn OS Tools, on a child's account)
 pub fn admin_names() -> &'static [String] {
     static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
     NAMES.get_or_init(|| {
@@ -571,7 +571,7 @@ pub fn computer() -> Computer {
 
 // --- Files that do not install here ------------------------------------------
 
-/// The kind of a file that cannot be installed on Sterenn OS
+/// The kind of a file that cannot be installed on Celenn OS
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Package {
     Windows,
@@ -706,12 +706,12 @@ mod tests {
 
     #[test]
     fn lists_the_apps_of_the_first_boot() {
-        let dir = std::env::temp_dir().join(format!("sterenn-preinstall-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("celenn-preinstall-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         assert!(preinstall_in(&dir).is_empty());
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(
-            dir.join("sterenn.preinstall"),
+            dir.join("celenn.preinstall"),
             "[Flatpak Preinstall org.mozilla.firefox]\nBranch=stable\nIsRuntime=false\n\n\
              # A theme for older apps: not an app the person waits for\n\
              [Flatpak Preinstall org.gtk.Gtk3theme.adw-gtk3-dark]\nIsRuntime=true\n\n\

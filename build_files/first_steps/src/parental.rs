@@ -1,4 +1,4 @@
-// Sterenn OS Parental controls: how long and when children can use the
+// Celenn OS Parental controls: how long and when children can use the
 // computer, and a family filter for the web.
 //
 //   - the parent's window: the child accounts (accounts without
@@ -20,20 +20,20 @@
 // The rules are applied by a service (parental_daemon.rs: screen time,
 // closing the session, the web filter) and at login (PAM). Changing them
 // needs an administrator password: the app runs
-// /usr/libexec/sterenn-parental-helper (polkit action
-// io.github.sterenn_os.parental.manage, remembered a few minutes), and
-// more time /usr/libexec/sterenn-parental-extend (action
-// io.github.sterenn_os.parental.extend, asked every time, so that a
+// /usr/libexec/celenn-parental-helper (polkit action
+// io.github.celenn_os.parental.manage, remembered a few minutes), and
+// more time /usr/libexec/celenn-parental-extend (action
+// io.github.celenn_os.parental.extend, asked every time, so that a
 // child cannot give itself more).
 //
-//   sterenn-parental-controls               the parent's window
-//   sterenn-parental-controls --user NAME   the same, on a child's page
-//   sterenn-parental-controls --more-time   the "more time" window
-//   sterenn-parental-controls --agent       the warnings (autostart)
-//   sterenn-parental-controls --check       image build test: every text
+//   celenn-parental-controls               the parent's window
+//   celenn-parental-controls --user NAME   the same, on a child's page
+//   celenn-parental-controls --more-time   the "more time" window
+//   celenn-parental-controls --agent       the warnings (autostart)
+//   celenn-parental-controls --check       image build test: every text
 //                                               has its translations
 //
-// The look is that of Sterenn OS Tools: a compact page header (the picture,
+// The look is that of Celenn OS Tools: a compact page header (the picture,
 // the title and a caption, style.rs), then COSMIC settings sections.
 
 use cosmic::app::{Core, Settings, Task};
@@ -46,7 +46,7 @@ use std::path::{Path, PathBuf};
 
 // What the apps share (lib.rs), reached from this program's own modules as
 // crate::failure, crate::i18n...
-use sterenn_apps::{failure, i18n, parental_apps, parental_rules, parental_sites, style, units};
+use celenn_apps::{failure, i18n, parental_apps, parental_rules, parental_sites, style, units};
 
 mod parental_accounts;
 mod parental_agent;
@@ -67,13 +67,13 @@ use parental_rules::{Now, Rules, Usage};
 use parental_texts::TEXTS;
 use parental_view::*;
 
-const HELPER: &str = "/usr/libexec/sterenn-parental-helper";
-const EXTEND: &str = "/usr/libexec/sterenn-parental-extend";
-const ICON: &str = "sterenn-parental-controls";
+const HELPER: &str = "/usr/libexec/celenn-parental-helper";
+const EXTEND: &str = "/usr/libexec/celenn-parental-extend";
+const ICON: &str = "celenn-parental-controls";
 /// The child's launcher (see more_time_launcher)
-const MORE_TIME_ID: &str = "io.github.sterenn_os.ParentalControls.MoreTime";
+const MORE_TIME_ID: &str = "io.github.celenn_os.ParentalControls.MoreTime";
 const AVATARS: &str = "/var/lib/AccountsService/icons";
-/// Sterenn OS's profile pictures (branding/avatars), one to pick for a new
+/// Celenn OS's profile pictures (branding/avatars), one to pick for a new
 /// child account
 const FACES: &str = "/usr/share/pixmaps/faces";
 /// COSMIC's picture for accounts without one (a link to our planet)
@@ -444,7 +444,7 @@ impl Application for App {
     type Executor = executor::Default;
     type Flags = Mode;
     type Message = Message;
-    const APP_ID: &'static str = "io.github.sterenn_os.ParentalControls";
+    const APP_ID: &'static str = "io.github.celenn_os.ParentalControls";
 
     fn core(&self) -> &Core {
         &self.core
@@ -925,7 +925,7 @@ impl Application for App {
     }
 
     /// A change that did not work: a dialog over the page (a card in the
-    /// page would push its rows down), as in Sterenn OS Tools and the tour
+    /// page would push its rows down), as in Celenn OS Tools and the tour
     fn dialog(&self) -> Option<Element<'_, Message>> {
         self.card.as_ref().map(|card| card.dialog(Message::Card))
     }

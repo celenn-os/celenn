@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 # COSMIC keeps each program's settings in ~/.config/cosmic/<id>/v<N>/ and
 # reads the system's defaults from /usr/share/cosmic/<id>/v<N>/, where N is
-# the version of that program's settings. Sterenn OS ships defaults there
+# the version of that program's settings. Celenn OS ships defaults there
 # (system_files, build_files/theme), and its apps and ujust recipes read and
 # write some of these settings, at the versions of the table below. A COSMIC
 # that moves one of them to another version would silently ignore them.
@@ -20,7 +20,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# id | version Sterenn OS uses | repository (libcosmic: the locked revision,
+# id | version Celenn OS uses | repository (libcosmic: the locked revision,
 # others: the release's tag) | file | what declares the version there:
 # struct:<name> (#[version = N] on that struct), const:<name> (a u64
 # constant) or re:<Perl regular expression, its first group the version>
@@ -43,12 +43,12 @@ checks=(
     "com.system76.CosmicTheme.Light.Builder|2|libcosmic|cosmic-theme/src/model/theme.rs|struct:ThemeBuilder"
     "com.system76.CosmicTheme.Mode|1|libcosmic|cosmic-theme/src/model/mode.rs|struct:ThemeMode"
     "com.system76.CosmicTk|1|libcosmic|src/config/mod.rs|struct:CosmicTk"
-    # The constellations "Sterenn Dark" and "Sterenn Light" (build_files/theme,
+    # The constellations "Celenn Dark" and "Celenn Light" (build_files/theme,
     # build_files/10-system-files.sh, build_files/99-tests.sh)
-    "com.system76.CosmicThemeBundle.sterenn-*.Theme|2|libcosmic|cosmic-theme/src/model/theme.rs|struct:Theme"
-    "com.system76.CosmicThemeBundle.sterenn-*.Builder|2|libcosmic|cosmic-theme/src/model/theme.rs|struct:ThemeBuilder"
-    "com.system76.CosmicThemeBundle.sterenn-*.Background|1|cosmic-bg|config/src/lib.rs|const:VERSION"
-    "com.system76.CosmicThemeBundle.sterenn-*.Package|1|cosmic-settings|theme-bundle-config/src/lib.rs|struct:Package"
+    "com.system76.CosmicThemeBundle.celenn-*.Theme|2|libcosmic|cosmic-theme/src/model/theme.rs|struct:Theme"
+    "com.system76.CosmicThemeBundle.celenn-*.Builder|2|libcosmic|cosmic-theme/src/model/theme.rs|struct:ThemeBuilder"
+    "com.system76.CosmicThemeBundle.celenn-*.Background|1|cosmic-bg|config/src/lib.rs|const:VERSION"
+    "com.system76.CosmicThemeBundle.celenn-*.Package|1|cosmic-settings|theme-bundle-config/src/lib.rs|struct:Package"
 )
 
 errors=0
@@ -63,7 +63,7 @@ for check in "${checks[@]}"; do
     versions["${id}"]="${version}"
 done
 
-# The defaults Sterenn OS ships: each folder in the table, at its version
+# The defaults Celenn OS ships: each folder in the table, at its version
 for dir in system_files/usr/share/cosmic/*/; do
     id="$(basename "${dir}")"
     version="${versions["${id}"]:-}"
@@ -129,7 +129,7 @@ for check in "${checks[@]}"; do
     if [[ -z "${found}" ]]; then
         error "${id}: no version found in pop-os/${repository} ${ref} ${file} (${declaration})"
     elif [[ "${found}" != "${version}" ]]; then
-        error "${id}: COSMIC ${1} moves it to v${found} (Sterenn OS: v${version}); adapt system_files, the apps, the ujust recipes and this table"
+        error "${id}: COSMIC ${1} moves it to v${found} (Celenn OS: v${version}); adapt system_files, the apps, the ujust recipes and this table"
     else
         echo "${id}: v${found}"
     fi

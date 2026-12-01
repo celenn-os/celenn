@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Sterenn OS icons drawn on top of Tela circle.
+"""Generate the Celenn OS icons drawn on top of Tela circle.
 
 - places: folders (a whole folder in the logo blues, with a white symbol),
   the home, desktop, network and trash icons
@@ -13,9 +13,9 @@
   The Documentation and System Update icons also replace Tela's help-browser
   and system-software-update, which the first steps tour shows, and the
   tour's commands and tiling pages get icons in the same style. The apps
-  Sterenn OS offers that Tela has no icon for get one too (OFFERED), so that
-  the App Library and the app lists all look alike. Sterenn OS Tools, the way
-  into everything Sterenn OS adds, wears the logo mark.
+  Celenn OS offers that Tela has no icon for get one too (OFFERED), so that
+  the App Library and the app lists all look alike. Celenn OS Tools, the way
+  into everything Celenn OS adds, wears the logo mark.
 - actions: the symbolic icons of the suspend and restart buttons in the
   panel's power menu (Tela has none for restart, and its suspend icon is
   hard to read). They follow the style of Tela's shutdown icon, which stays.
@@ -40,11 +40,11 @@ REPO = HERE.parent.parent
 LAYER = REPO / "build_files" / "icon_theme" / "layer"
 APPS = REPO / "iso_files" / "welcome"
 HICOLOR_APPS = REPO / "system_files/usr/share/icons/hicolor/scalable/apps"
-FIRST_STEPS_ICON = HICOLOR_APPS / "sterenn-welcome.svg"
-DOCS_ICON = HICOLOR_APPS / "sterenn-docs.svg"
-UPDATE_ICON = HICOLOR_APPS / "sterenn-update.svg"
-TOUR_STORE_ICON = HICOLOR_APPS / "sterenn-tour-store.svg"
-TOOLS_ICON = HICOLOR_APPS / "sterenn-tools.svg"
+FIRST_STEPS_ICON = HICOLOR_APPS / "celenn-welcome.svg"
+DOCS_ICON = HICOLOR_APPS / "celenn-docs.svg"
+UPDATE_ICON = HICOLOR_APPS / "celenn-update.svg"
+TOUR_STORE_ICON = HICOLOR_APPS / "celenn-tour-store.svg"
+TOOLS_ICON = HICOLOR_APPS / "celenn-tools.svg"
 
 def stroke(d, width=2.2):
     return (f'<path d="{d}" fill="none" stroke="currentColor" stroke-width="{width}" '
@@ -303,8 +303,8 @@ def store(color):
 # COSMIC Store: a shop front that fills the whole disk, as the Files folder
 # does. A striped awning across the top, straight stripes ending in a
 # scalloped edge with a soft shadow under it; on the shop front below, a white
-# install arrow going down into a tray. The Store is not a Sterenn OS app, so
-# it keeps a color of its own (teal) and does not carry the Sterenn OS logo.
+# install arrow going down into a tray. The Store is not a Celenn OS app, so
+# it keeps a color of its own (teal) and does not carry the Celenn OS logo.
 STORE_FRONT = ("#7fe6e2", "#46d0cf", "#2cbcbc")
 STORE_STRIPES = ("#1aa3a3", "#fff")
 
@@ -401,7 +401,7 @@ def circle_arrow(r, start, end, opacity=None, head=6.2, width=5):
 UPDATE = tela_app(circle_arrow(13.5, 165, 40) + circle_arrow(13.5, 345, 220, ".45"))
 
 # A wrench, with a screwdriver behind it in translucent white: the
-# Maintenance page of Sterenn OS Tools
+# Maintenance page of Celenn OS Tools
 WRENCH = (
     '<g transform="translate(32 32) rotate(45)">'
     '<rect x="-2.6" y="-17" width="5.2" height="14" rx="1.2" fill="#fff" opacity=".45"/>'
@@ -412,7 +412,7 @@ WRENCH = (
     '<circle cx="0" cy="-12" r="8.6" fill="#fff"/>'
     '<rect x="-3.4" y="-8" width="6.8" height="25" rx="3.4" fill="#fff"/></g></g>'
 )
-# Sterenn OS Tools, the way into everything Sterenn OS adds (first in the
+# Celenn OS Tools, the way into everything Celenn OS adds (first in the
 # dock): the logo mark, as big as the disks of the other app icons
 TOOLS = svg(f'<g transform="translate(32 32) scale({27 / mark.R:.4f})">{mark.svg()}</g>')
 
@@ -464,13 +464,13 @@ TOUR_PASSWORDS = tela_app(
     'M31 39.3h17v4.4h-3v4h-4v-4h-2.5v3h-4v-3H31z" fill="#fff" fill-rule="evenodd"/>'
 )
 TOUR_ICONS = {
-    "sterenn-tour-accessibility": TOUR_ACCESSIBILITY,
-    "sterenn-tour-passwords": TOUR_PASSWORDS,
-    "sterenn-tour-computer": TOUR_COMPUTER,
-    "sterenn-tour-keyboard": TOUR_KEYBOARD,
+    "celenn-tour-accessibility": TOUR_ACCESSIBILITY,
+    "celenn-tour-passwords": TOUR_PASSWORDS,
+    "celenn-tour-computer": TOUR_COMPUTER,
+    "celenn-tour-keyboard": TOUR_KEYBOARD,
 }
 
-# Sterenn OS Tools' Appearance page: a palette with its paint wells
+# Celenn OS Tools' Appearance page: a palette with its paint wells
 PALETTE = ('M32 14C21.5 14 14 21.6 14 31.5S21.8 50 31 50c3.3 0 4.6-1.9 4.6-4.1 0-1.4-.6-2.4-.6-3.6'
            ' 0-1.9 1.5-3.3 3.4-3.3H44c3.6 0 6-2.6 6-6.6C50 22.4 42.3 14 32 14z')
 PALETTE_WELLS = [(23.5, 33.5), (24.5, 24.5), (32.5, 20.5), (40.5, 24.5)]
@@ -481,7 +481,7 @@ TOOLS_APPEARANCE = tela_app(
 )
 
 
-# The symbolic icons of Sterenn OS Tools' sidebar: the glyph of each page's
+# The symbolic icons of Celenn OS Tools' sidebar: the glyph of each page's
 # icon, alone, in one color (the app tints them), the translucent parts kept
 # translucent. Drawn in the 64px space of the app icons, shown through a
 # 40px window around the glyph. The accent details become holes (masks).
@@ -536,7 +536,7 @@ TOOLS_SYMBOLIC = {
 
 
 
-# The symbol of Sterenn OS Tools' "Change computers" tool, on its tile and at
+# The symbol of Celenn OS Tools' "Change computers" tool, on its tile and at
 # the top of its page: the old computer's screen (translucent), the new one's,
 # and an arrow from the first to the second. Same 64px space and 40px window
 # as TOOLS_SYMBOLIC, drawn bold: the app shows it at 18 and 22 px.
@@ -564,7 +564,7 @@ TOOLS_TRANSFER = tools_symbolic(
 
 # Icon -> names (the desktop entries of the dock buttons and of the apps
 # they open). The first name gets the file, the others are links to it.
-# Sterenn OS's own launchers that deal with files (Bring your things, the
+# Celenn OS's own launchers that deal with files (Bring your things, the
 # phone transfer) and the first steps tour: a white folder on the accent
 # disk, its back panel with the tab in translucent white
 TOUR_FILES = tela_app(
@@ -578,8 +578,8 @@ TOUR_FILES = tela_app(
 # editor icons do. From the top: a deeper cap above the folder, with the
 # folder's rounded tab on the left; two sheets of paper nearly as wide as the
 # folder; the front panel across the disk, with a light top edge and a soft
-# shadow on the paper. COSMIC Files is not a Sterenn OS app, so like the Store
-# it gets a color of its own (amber), and the accent stays for Sterenn OS's
+# shadow on the paper. COSMIC Files is not a Celenn OS app, so like the Store
+# it gets a color of its own (amber), and the accent stays for Celenn OS's
 # own apps.
 FILES_CAP = "#c8730f"
 FILES_BACK = ("#f0a535", "#dc8a1c")
@@ -611,7 +611,7 @@ FILES = svg(
     '<stop offset="0" stop-opacity="0"/><stop offset="1" stop-opacity=".16"/></linearGradient>',
 )
 
-# Apps Sterenn OS offers (first steps tour, Tools) that Tela has no icon for.
+# Apps Celenn OS offers (first steps tour, Tools) that Tela has no icon for.
 # build_files/icon_theme/check_app_icons.py fails the build when another one
 # is missing.
 # Kalzium (periodic table): an atom
@@ -702,21 +702,21 @@ def main():
         for alias in names[1:]:
             os.symlink(f"{names[0]}.svg", mimetypes / f"{alias}.svg")
 
-    (APPS / "sterenn-welcome.svg").write_text(WELCOME)
+    (APPS / "celenn-welcome.svg").write_text(WELCOME)
     # Also the icon of the installed system's first steps tour
     FIRST_STEPS_ICON.write_text(WELCOME)
     DOCS_ICON.write_text(DOCS)
     UPDATE_ICON.write_text(UPDATE)
     TOOLS_ICON.write_text(TOOLS)
     TOUR_STORE_ICON.write_text(TOUR_STORE)
-    (HICOLOR_APPS / "sterenn-tools-appearance.svg").write_text(TOOLS_APPEARANCE)
+    (HICOLOR_APPS / "celenn-tools-appearance.svg").write_text(TOOLS_APPEARANCE)
     for name, icon in TOOLS_SYMBOLIC.items():
-        (HICOLOR_APPS / f"sterenn-tools-{name}-symbolic.svg").write_text(icon)
-    (HICOLOR_APPS / "sterenn-tools-transfer-symbolic.svg").write_text(TOOLS_TRANSFER)
+        (HICOLOR_APPS / f"celenn-tools-{name}-symbolic.svg").write_text(icon)
+    (HICOLOR_APPS / "celenn-tools-transfer-symbolic.svg").write_text(TOOLS_TRANSFER)
     # Bring your things and the phone transfer: a folder in the accent
-    for name, icon in {**TOUR_ICONS, "sterenn-tour-files": TOUR_FILES}.items():
+    for name, icon in {**TOUR_ICONS, "celenn-tour-files": TOUR_FILES}.items():
         (HICOLOR_APPS / f"{name}.svg").write_text(icon)
-    (APPS / "sterenn-installer.svg").write_text(INSTALLER)
+    (APPS / "celenn-installer.svg").write_text(INSTALLER)
 
 
 if __name__ == "__main__":

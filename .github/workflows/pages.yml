@@ -1,5 +1,5 @@
 ---
-# Project website on GitHub Pages: https://sterenn-os.github.io/sterenn/
+# Project website on GitHub Pages: https://celenn-os.github.io/celenn/
 # Needs Settings > Pages > Source set to "GitHub Actions".
 # The website follows the stable image, as the live ISOs do: it is built from
 # the commit stable was built from (its revision label) and deployed after
@@ -20,7 +20,7 @@ on:
       - '.github/workflows/pages.yml'
       - 'website/**'
       - 'branding/logo/**'
-      - 'branding/wallpaper/sterenn-logo-scene.jpg'
+      - 'branding/wallpaper/celenn-logo-scene.jpg'
   # Each stable promotion, weekly or by hand
   workflow_run:
     workflows:

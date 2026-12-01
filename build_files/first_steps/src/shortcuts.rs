@@ -1,4 +1,4 @@
-// The "Keyboard shortcuts" app (sterenn-tour --shortcuts, Super + F1): what
+// The "Keyboard shortcuts" app (celenn-tour --shortcuts, Super + F1): what
 // the sheet lists, opening and closing it, and the image's check that the
 // sheet still matches the shortcuts COSMIC really has.
 
@@ -66,7 +66,7 @@ pub const KEY_LABELS: &[&str] = &["Shift", "Ctrl", "Escape", "Space"];
 
 /// The shortcuts sheet already open: close it and say so (toggle.rs)
 pub fn close_open_sheet() -> bool {
-    crate::toggle::close_if_open("sterenn-shortcuts", "--shortcuts")
+    crate::toggle::close_if_open("celenn-shortcuts", "--shortcuts")
 }
 
 // The sheet itself, a view of the tour's App (main.rs)
@@ -279,7 +279,7 @@ pub fn check(paths: &[String]) -> bool {
         }
     }
     if files.is_empty() {
-        eprintln!("Usage: sterenn-tour --check-shortcuts FILE...");
+        eprintln!("Usage: celenn-tour --check-shortcuts FILE...");
         return false;
     }
     let missing = missing(&files);

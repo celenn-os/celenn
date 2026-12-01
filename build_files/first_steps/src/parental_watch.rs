@@ -175,7 +175,7 @@ fn tell_child(user: &str, uid: u32, stop: &parental_apps::Stop) {
             "--app-name",
             tr("Parental controls"),
         ])
-        .args(["--icon", "sterenn-parental-controls", &title, &body])
+        .args(["--icon", "celenn-parental-controls", &title, &body])
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()

@@ -1,5 +1,5 @@
 [package]
-name = "sterenn-tour"
+name = "celenn-tour"
 version = "0.1.0"
 edition = "2024"
 publish = false
@@ -11,11 +11,11 @@ publish = false
 # check-cosmic-version.yml refreshes it with each COSMIC version.
 #
 # Three packages, whose sources are all in src/:
-# - this one: the three apps with a window, sterenn-tour (src/main.rs),
-#   sterenn-tools (src/tools.rs, with its Updates page) and
-#   sterenn-parental-controls (src/parental.rs), and the library of what they
-#   share (sterenn_apps, src/lib.rs), compiled once
-# - core/: what needs no window (sterenn_core, src/core.rs: the translations,
+# - this one: the three apps with a window, celenn-tour (src/main.rs),
+#   celenn-tools (src/tools.rs, with its Updates page) and
+#   celenn-parental-controls (src/parental.rs), and the library of what they
+#   share (celenn_apps, src/lib.rs), compiled once
+# - core/: what needs no window (celenn_core, src/core.rs: the translations,
 #   the parental controls' rules) and the service that applies those rules
 #   as root (src/parental_daemon.rs), built without libcosmic
 # - pam/: the login screen's check (src/pam_parental.rs)
@@ -24,24 +24,24 @@ members = ["core", "pam"]
 default-members = [".", "core", "pam"]
 
 [lib]
-name = "sterenn_apps"
+name = "celenn_apps"
 path = "src/lib.rs"
 
 [[bin]]
-name = "sterenn-tour"
+name = "celenn-tour"
 path = "src/main.rs"
 
 [[bin]]
-name = "sterenn-tools"
+name = "celenn-tools"
 path = "src/tools.rs"
 
 # Parental controls: the app (window, warnings in a child's session)
 [[bin]]
-name = "sterenn-parental-controls"
+name = "celenn-parental-controls"
 path = "src/parental.rs"
 
 [dependencies]
-sterenn-core = { path = "core" }
+celenn-core = { path = "core" }
 # Account pictures cut as rounded squares (style.rs), and the icons of web
 # apps (webapps.rs: sites' PNG and ICO icons); already in the tree through
 # libcosmic

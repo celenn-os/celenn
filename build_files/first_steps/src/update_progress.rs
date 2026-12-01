@@ -1,6 +1,6 @@
 // Progress of a system download, for the progress bar of the Updates page.
 //
-// sterenn-bootc (the bootc that uupd and sterenn-updates-helper run)
+// celenn-bootc (the bootc that uupd and celenn-updates-helper run)
 // copies bootc's progress, JSON lines written to its --progress-fd, to
 // PROGRESS. Each line is an event: "ProgressBytes" while the image is
 // downloaded (task "pulling": bytes and bytesTotal of what is left to
@@ -13,7 +13,7 @@ use cosmic::iced::futures::{SinkExt, Stream};
 use std::io::{Read, Seek, SeekFrom};
 use std::time::{Duration, SystemTime};
 
-pub const PROGRESS: &str = "/run/sterenn/update-progress.jsonl";
+pub const PROGRESS: &str = "/run/celenn/update-progress.jsonl";
 /// bootc writes an event at least every few seconds while it downloads;
 /// an older file was left by a download that was stopped
 const FRESH: Duration = Duration::from_secs(60);

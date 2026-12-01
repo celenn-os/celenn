@@ -15,7 +15,7 @@ const setGpu = (gpu) => {
   for (const el of document.querySelectorAll("[data-nvidia-only]")) el.hidden = !nvidia;
   for (const el of document.querySelectorAll("[data-main-only]")) el.hidden = nvidia;
   for (const el of document.querySelectorAll("[data-image]")) {
-    el.textContent = nvidia ? "sterenn-nvidia" : "sterenn";
+    el.textContent = nvidia ? "celenn-nvidia" : "celenn";
   }
   document.querySelector(`input[name="gpu"][value="${nvidia ? "nvidia" : "main"}"]`).checked = true;
 };
@@ -200,7 +200,7 @@ if (searchButton) {
     await pagefind.options({ baseUrl: siteRoot.pathname });
     searchButton.hidden = false;
     searchButton.addEventListener("click", open);
-    // docs/?search=words: the search opens on them (Sterenn OS Tools'
+    // docs/?search=words: the search opens on them (Celenn OS Tools'
     // toolbox, when its own search finds nothing better)
     const asked = new URLSearchParams(location.search).get("search");
     if (asked) {

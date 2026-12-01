@@ -6,7 +6,7 @@ set -euox pipefail
 jq -e '.transports.docker."ghcr.io/ublue-os"' /etc/containers/policy.json >/dev/null
 # No Bluefin wallpapers
 test ! -e /usr/share/backgrounds/bluefin
-# Profile pictures: the 22 Sterenn OS avatars only (512x512 PNG), and the
+# Profile pictures: the 22 Celenn OS avatars only (512x512 PNG), and the
 # picture COSMIC Settings uses for accounts without one (pop-robot.png, a
 # Pop!_OS file) is the planet avatar
 faces=/usr/share/pixmaps/faces
@@ -19,45 +19,42 @@ for face in "${faces}"/*.png; do
     test "$(od -An -tx1 -N8 "${face}" | tr -d ' ')" = 89504e470d0a1a0a
     test "$(od -An -tu1 -j16 -N8 "${face}" | tr -s ' ')" = " 0 0 2 0 0 0 2 0"
 done
-# Sterenn OS wallpapers: the wallpaper of the image's release (its star, named
-# in os-release, branding/wallpaper/release.py) is the COSMIC default, the
-# others are extras. No light duplicates.
-bg=/usr/share/backgrounds/sterenn
-default="${bg}/sterenn-$(. /usr/lib/os-release && echo "${VERSION_ID}-${VERSION_CODENAME}").jpg"
-test -s "${default}"
+# Celenn OS wallpapers: arcs (the logo and name) is the COSMIC default, the others are
+# extras. No light duplicates.
+bg=/usr/share/backgrounds/celenn
 for name in arcs comet crescent deep-spiral eclipse galaxy gas-veils line-orbits \
         milky-way ringed-planet orbits waves; do
-    test -s "${bg}/sterenn-${name}.jpg"
+    test -s "${bg}/celenn-${name}.jpg"
 done
 # Wallpapers taken out of the image are gone, and the ones that replace them
-# for the accounts that had picked them are there (sterenn-migrate-defaults)
+# for the accounts that had picked them are there (celenn-migrate-defaults)
 while read -r old new; do
     test ! -e "${old}"
     test -s "${new}"
-done < <(/usr/libexec/sterenn-migrate-defaults --replaced-wallpapers)
-test ! -e "${bg}/sterenn-light.jpg"
-test ! -e "${bg}/sterenn-orbits-light.jpg"
-test ! -e "${bg}/sterenn-constellation.jpg"
-test ! -e "${bg}/sterenn-emblem.jpg"
-grep -q "Path(\"${default}\")" \
+done < <(/usr/libexec/celenn-migrate-defaults --replaced-wallpapers)
+test ! -e "${bg}/celenn-light.jpg"
+test ! -e "${bg}/celenn-orbits-light.jpg"
+test ! -e "${bg}/celenn-constellation.jpg"
+test ! -e "${bg}/celenn-emblem.jpg"
+grep -q "Path(\"${bg}/celenn-arcs.jpg\")" \
     /usr/share/cosmic/com.system76.CosmicBackground/v1/all
 # Per-theme defaults (used by COSMIC releases after 1.11): the same wallpaper
 # for both themes
-grep -q "Path(\"${default}\")" \
+grep -q "Path(\"${bg}/celenn-arcs.jpg\")" \
     /usr/share/cosmic/com.system76.CosmicBackground.Dark/v1/all
-grep -q "Path(\"${default}\")" \
+grep -q "Path(\"${bg}/celenn-arcs.jpg\")" \
     /usr/share/cosmic/com.system76.CosmicBackground.Light/v1/all
-# Constellations (COSMIC theme bundles) Sterenn Dark and Sterenn Light: the
+# Constellations (COSMIC theme bundles) Celenn Dark and Celenn Light: the
 # default themes and wallpaper under their names, so that COSMIC Settings
 # lists them and does not save the default look as an extra theme
 for mode in Dark Light; do
-    bundle="/usr/share/cosmic/com.system76.CosmicThemeBundle.sterenn-${mode,,}"
-    grep -qx "\"Sterenn ${mode}\"" "/usr/share/cosmic/com.system76.CosmicTheme.${mode}/v2/name"
-    grep -q "^    name: \"Sterenn ${mode}\",$" "${bundle}.Theme/v2/base"
-    grep -q "^    icon_theme: \"sterenn\",$" "${bundle}.Theme/v2/base"
-    grep -q "name: \"Sterenn ${mode}\"," "${bundle}.Builder/v2/base"
+    bundle="/usr/share/cosmic/com.system76.CosmicThemeBundle.celenn-${mode,,}"
+    grep -qx "\"Celenn ${mode}\"" "/usr/share/cosmic/com.system76.CosmicTheme.${mode}/v2/name"
+    grep -q "^    name: \"Celenn ${mode}\",$" "${bundle}.Theme/v2/base"
+    grep -q "^    icon_theme: \"celenn\",$" "${bundle}.Theme/v2/base"
+    grep -q "name: \"Celenn ${mode}\"," "${bundle}.Builder/v2/base"
     cmp "/usr/share/cosmic/com.system76.CosmicBackground.${mode}/v1/all" "${bundle}.Background/v1/base"
-    grep -qx "\"com.system76.CosmicThemeBundle.sterenn-${mode,,}\"" "${bundle}.Package/v1/package_id"
+    grep -qx "\"com.system76.CosmicThemeBundle.celenn-${mode,,}\"" "${bundle}.Package/v1/package_id"
 done
 # COSMIC's own constellations (cosmic-theme-bundles, see 20-cosmic.sh) next to
 # ours, each with its wallpaper
@@ -69,14 +66,14 @@ for slug in cosmic dunes mirror-grove still-peaks universe-blue; do
     done
 done
 test -s "/usr/share/icons/Universe - Blue/index.theme"
-test -s /usr/share/icons/hicolor/scalable/apps/sterenn-logo.svg
-# fastfetch: Sterenn OS logo and config instead of Bluefin's, a valid
+test -s /usr/share/icons/hicolor/scalable/apps/celenn-logo.svg
+# fastfetch: Celenn OS logo and config instead of Bluefin's, a valid
 # config, keys in the accent color, and Nerd Font symbols for its icons
 test ! -e /usr/share/ublue-os/bluefin-logos
 test ! -e /etc/ublue-os/fastfetch.json
-test -s /usr/share/ublue-os/fastfetch/sterenn-dark.txt
-test -s /usr/share/ublue-os/fastfetch/sterenn-light.txt
-grep -q 'sterenn-${MODE}.txt' /usr/bin/ublue-fastfetch
+test -s /usr/share/ublue-os/fastfetch/celenn-dark.txt
+test -s /usr/share/ublue-os/fastfetch/celenn-light.txt
+grep -q 'celenn-${MODE}.txt' /usr/bin/ublue-fastfetch
 sed '/^ *\/\//d' /usr/share/ublue-os/fastfetch.jsonc | jq empty
 if grep -qE 'fastfetch-user-count|bazaar' /usr/share/ublue-os/fastfetch.jsonc; then
     echo "Bluefin fastfetch config left in place"; exit 1
@@ -84,41 +81,41 @@ fi
 test "$(HOME=/tmp/fastfetch-test ublue-bling-fastfetch)" = "38;2;79;141;255"
 test "$(HOME=/tmp/fastfetch-test ublue-bling-fastfetch --mode)" = dark
 HOME=/tmp/fastfetch-test fastfetch --config /usr/share/ublue-os/fastfetch.jsonc \
-    --pipe true --structure os:kernel | grep 'Sterenn OS'
+    --pipe true --structure os:kernel | grep 'Celenn OS'
 # (no grep -q: it would end fc-list with SIGPIPE, exit 141 under pipefail)
 fc-list : family | grep 'Symbols Nerd Font' >/dev/null
 # Monospace is still an ordinary font, not the symbols-only one
 fc-match monospace family | grep -v 'Symbols Nerd Font' >/dev/null
 # Logo art: only background colors and upper half blocks (gapless in
 # COSMIC Terminal), and the ff alias
-if LC_ALL=C.UTF-8 grep -q '[▁▂▃▄▅▆▇█▏▎▍▌▋▊▉▐▖▗▘▝▚▞▙▛▜▟]' /usr/share/ublue-os/fastfetch/sterenn-*.txt; then
+if LC_ALL=C.UTF-8 grep -q '[▁▂▃▄▅▆▇█▏▎▍▌▋▊▉▐▖▗▘▝▚▞▙▛▜▟]' /usr/share/ublue-os/fastfetch/celenn-*.txt; then
     echo "fastfetch logo uses glyphs that leave gaps in COSMIC Terminal"; exit 1
 fi
-grep -q "alias ff='ublue-fastfetch'" /etc/profile.d/sterenn-fastfetch.sh
-# Terminal welcome banner (uwelcome): Sterenn OS links and tips, no
+grep -q "alias ff='ublue-fastfetch'" /etc/profile.d/celenn-fastfetch.sh
+# Terminal welcome banner (uwelcome): Celenn OS links and tips, no
 # Bluefin links, launchers or commands left
 # (uwelcome only reads config.toml since projectbluefin/common #1662)
 test ! -e /etc/uwelcome/config.json
-[[ "$(grep -E '^url = ' /etc/uwelcome/config.toml)" == 'url = "https://github.com/sterenn-os/sterenn/issues"
-url = "https://github.com/sterenn-os/sterenn/discussions"
-url = "https://sterenn-os.github.io/sterenn/docs/"' ]]
-grep -qx 'commands = \["sterenn-tips"\]' /etc/uwelcome/config.toml
+[[ "$(grep -E '^url = ' /etc/uwelcome/config.toml)" == 'url = "https://github.com/celenn-os/celenn/issues"
+url = "https://github.com/celenn-os/celenn/discussions"
+url = "https://celenn-os.github.io/celenn/docs/"' ]]
+grep -qx 'commands = \["celenn-tips"\]' /etc/uwelcome/config.toml
 # The banner's guard is only set in interactive shells (not in the shell
 # that starts the desktop session, whose environment every terminal inherits)
 grep -qx 'case \$- in' /etc/profile.d/uwelcome.sh
 # Tips: every language has all the tips, and the session language picks them
-tips_dir=/usr/share/sterenn/tips
+tips_dir=/usr/share/celenn/tips
 for tips in "${tips_dir}"/*.txt; do
     [[ "$(grep -c . "${tips}")" == "$(grep -c . "${tips_dir}/en.txt")" ]] \
         || { echo "${tips}: not the same number of tips as en.txt"; exit 1; }
 done
 for locale in en_US fr_FR de_DE es_ES it_IT pt_BR ja_JP; do
-    tip="$(env -u LANGUAGE -u LC_ALL -u LC_MESSAGES LANG="${locale}.UTF-8" sterenn-tips)"
+    tip="$(env -u LANGUAGE -u LC_ALL -u LC_MESSAGES LANG="${locale}.UTF-8" celenn-tips)"
     test -n "${tip}"
     file="${tips_dir}/${locale}.txt"
     [[ -f "${file}" ]] || file="${tips_dir}/${locale%%_*}.txt"
     [[ -f "${file}" ]] || file="${tips_dir}/en.txt"
-    grep -qF -- "${tip%%(*}" "${file}" || { echo "sterenn-tips: ${locale} tip not from ${file}"; exit 1; }
+    grep -qF -- "${tip%%(*}" "${file}" || { echo "celenn-tips: ${locale} tip not from ${file}"; exit 1; }
 done
 if grep -rlE 'projectbluefin\.io|bluefin-cli|ujust report([^-]|$)' /etc/uwelcome \
     || grep -rl 'projectbluefin\.io' /usr/share/ublue-os/just /usr/share/applications; then
@@ -126,9 +123,9 @@ if grep -rlE 'projectbluefin\.io|bluefin-cli|ujust report([^-]|$)' /etc/uwelcome
 fi
 test ! -e /usr/share/applications/discourse.desktop
 test ! -e /usr/share/applications/io.projectbluefin.Report.desktop
-grep -q '^Exec=/usr/bin/sterenn-docs$' /usr/share/applications/documentation.desktop
-grep -qx 'Icon=sterenn-docs' /usr/share/applications/documentation.desktop
-test -s /usr/share/icons/hicolor/scalable/apps/sterenn-docs.svg
+grep -q '^Exec=/usr/bin/celenn-docs$' /usr/share/applications/documentation.desktop
+grep -qx 'Icon=celenn-docs' /usr/share/applications/documentation.desktop
+test -s /usr/share/icons/hicolor/scalable/apps/celenn-docs.svg
 # No ChairLift (Bluefin's Control Center) or its helpers
 if compgen -G '/usr/share/applications/*chairlift*' >/dev/null \
     || compgen -G '/usr/share/polkit-1/actions/*chairlift*' >/dev/null \
@@ -150,38 +147,38 @@ for id in com.system76.CosmicTheme.Mode com.system76.CosmicBackground \
     fi
 done
 test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface color-scheme)" = "'prefer-dark'"
-# Dock: Sterenn OS Tools first (the launcher is in the panel). Firefox and
+# Dock: Celenn OS Tools first (the launcher is in the panel). Firefox and
 # Thunderbird are flatpaks (COSMIC's default lists the Firefox RPM id
 # "firefox"). Every pinned app is either a first-boot flatpak (its icon in
 # the theme's style: check_app_icons.py below) or in the image, with an icon
-# in the Sterenn OS icon theme (its layer, Tela and their aliases) or one of
-# our own (hicolor, as Tools' sterenn-tools). A first-boot flatpak is often
-# installed after the first login: sterenn-dock-refresh then shows its icon in
+# in the Celenn OS icon theme (its layer, Tela and their aliases) or one of
+# our own (hicolor, as Tools' celenn-tools). A first-boot flatpak is often
+# installed after the first login: celenn-dock-refresh then shows its icon in
 # the dock, which reads the launchers only when it starts.
 APP_LIST=/usr/share/cosmic/com.system76.CosmicAppList/v1/favorites
-test "$(grep -o '"[^"]*"' "${APP_LIST}" | head -n 1)" = '"io.github.sterenn_os.Tools"'
+test "$(grep -o '"[^"]*"' "${APP_LIST}" | head -n 1)" = '"io.github.celenn_os.Tools"'
 for app in org.mozilla.firefox org.mozilla.thunderbird; do
     grep -q "\"${app}\"" "${APP_LIST}"
 done
 dock_apps="$(grep -o '"[^"]*"' "${APP_LIST}" | tr -d '"')"
 [[ -n "${dock_apps}" ]]
 for app in ${dock_apps}; do
-    grep -q "^\[Flatpak Preinstall ${app}\]" /usr/share/flatpak/preinstall.d/sterenn.preinstall && continue
+    grep -q "^\[Flatpak Preinstall ${app}\]" /usr/share/flatpak/preinstall.d/celenn.preinstall && continue
     launcher="/usr/share/applications/${app}.desktop"
     [[ -e "${launcher}" ]] || { echo "Dock: ${app} is not installed, nor a first-boot app" >&2; exit 1; }
     icon="$(sed -n 's/^Icon=//p' "${launcher}" | head -n 1)"
-    [[ -n "${icon}" && -n "$(find /usr/share/icons/sterenn /usr/share/icons/Tela-circle-4f8dff-dark \
+    [[ -n "${icon}" && -n "$(find /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff-dark \
         /usr/share/icons/Tela-circle-4f8dff /usr/share/icons/hicolor -name "${icon}.svg" -print -quit)" ]] \
-        || { echo "Dock: no icon '${icon}' for ${app} in the Sterenn OS icon theme" >&2; exit 1; }
+        || { echo "Dock: no icon '${icon}' for ${app} in the Celenn OS icon theme" >&2; exit 1; }
 done
-test -x /usr/libexec/sterenn-dock-refresh
-grep -qx 'Exec=/usr/libexec/sterenn-dock-refresh' /etc/xdg/autostart/io.github.sterenn_os.DockRefresh.desktop
-# App Library: our own apps in a "Sterenn OS" group (and not in COSMIC's
+test -x /usr/libexec/celenn-dock-refresh
+grep -qx 'Exec=/usr/libexec/celenn-dock-refresh' /etc/xdg/autostart/io.github.celenn_os.DockRefresh.desktop
+# App Library: our own apps in a "Celenn OS" group (and not in COSMIC's
 # System/Utilities groups); every visible launcher of ours must be listed
 APP_GROUPS=/usr/share/cosmic/com.system76.CosmicAppLibrary/v1/groups
-grep -q 'name: "Sterenn OS"' "${APP_GROUPS}"
-test -s /usr/share/icons/hicolor/symbolic/apps/sterenn-logo-symbolic.svg
-for desktop in /usr/share/applications/io.github.sterenn_os.*.desktop \
+grep -q 'name: "Celenn OS"' "${APP_GROUPS}"
+test -s /usr/share/icons/hicolor/symbolic/apps/celenn-logo-symbolic.svg
+for desktop in /usr/share/applications/io.github.celenn_os.*.desktop \
     /usr/share/applications/documentation.desktop; do
     if grep -qx 'NoDisplay=true' "${desktop}"; then
         continue
@@ -201,7 +198,7 @@ for combo in '\[Ctrl, Alt\], key: "t"' '\[Super\], key: "e"' \
     if grep -q "${combo}" "${SHORTCUTS}/defaults"; then exit 1; fi
 done
 # The keyboard shortcuts sheet (Super + F1) only shows shortcuts COSMIC has
-/usr/libexec/sterenn-tour --check-shortcuts "${SHORTCUTS}/defaults" "${SHORTCUTS}/custom"
+/usr/libexec/celenn-tour --check-shortcuts "${SHORTCUTS}/defaults" "${SHORTCUTS}/custom"
 # Each program a custom shortcut starts is installed
 for program in $(grep -o 'Spawn("[^" ]*' "${SHORTCUTS}/custom" | cut -d'"' -f2); do
     command -v "${program}"
@@ -242,87 +239,87 @@ grep -qx L /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size
 grep -q 'workspace_layout: Horizontal' /usr/share/cosmic/com.system76.CosmicComp/v1/workspaces
 # Firefox defaults (policies), linked into the flatpak's systemconfig
 # extension at boot; Bluefin's prefs and copy hook are gone
-FIREFOX_POLICIES=/usr/share/sterenn/firefox/policies/policies.json
+FIREFOX_POLICIES=/usr/share/celenn/firefox/policies/policies.json
 jq -e '.policies.DisableTelemetry and .policies.DisableAppUpdate
     and .policies.HttpsOnlyMode == "enabled"
     and .policies.ShowHomeButton == true
     and .policies.ExtensionSettings."uBlock0@raymondhill.net".installation_mode == "normal_installed"' \
     "${FIREFOX_POLICIES}" >/dev/null
-# The Sterenn theme, installed from the systemconfig extension (/app/etc/firefox
+# The Celenn theme, installed from the systemconfig extension (/app/etc/firefox
 # in the flatpak); Lint checks that it is signed and matches its source
-jq -e '.policies.ExtensionSettings."theme@sterenn-os.github.io"
+jq -e '.policies.ExtensionSettings."theme@celenn-os.github.io"
     | .installation_mode == "normal_installed"
-      and .install_url == "file:///app/etc/firefox/sterenn-theme.xpi"' \
+      and .install_url == "file:///app/etc/firefox/celenn-theme.xpi"' \
     "${FIREFOX_POLICIES}" >/dev/null
-test -s /usr/share/sterenn/firefox/sterenn-theme.xpi
+test -s /usr/share/celenn/firefox/celenn-theme.xpi
 SYSTEMCONFIG=/var/lib/flatpak/extension/org.mozilla.firefox.systemconfig/x86_64/stable
 # (Fedora 45's systemd-tmpfiles refuses a --root that does not exist yet)
 mkdir -p /tmp/tmpfiles-root
 SYSTEMD_LOG_LEVEL=warning systemd-tmpfiles --create --root=/tmp/tmpfiles-root - \
-    </usr/lib/tmpfiles.d/sterenn-firefox.conf
-test "$(readlink "/tmp/tmpfiles-root${SYSTEMCONFIG}")" = /usr/share/sterenn/firefox
+    </usr/lib/tmpfiles.d/celenn-firefox.conf
+test "$(readlink "/tmp/tmpfiles-root${SYSTEMCONFIG}")" = /usr/share/celenn/firefox
 rm -rf /tmp/tmpfiles-root
 test ! -e /usr/share/ublue-os/firefox-config
 test ! -e /usr/share/ublue-os/privileged-setup.hooks.d/99-flatpaks.sh
-# Terminal: the Sterenn OS color schemes are the defaults, dark and light
+# Terminal: the Celenn OS color schemes are the defaults, dark and light
 TERM_CONFIG=/usr/share/cosmic/com.system76.CosmicTerm/v1
 for kind in dark light; do
-    grep -qx '"Sterenn"' "${TERM_CONFIG}/syntax_theme_${kind}"
-    grep -q 'name: "Sterenn"' "${TERM_CONFIG}/color_schemes_${kind}"
+    grep -qx '"Celenn"' "${TERM_CONFIG}/syntax_theme_${kind}"
+    grep -q 'name: "Celenn"' "${TERM_CONFIG}/color_schemes_${kind}"
 done
-# Shell prompt: the Sterenn OS Starship config is valid and renders a path
+# Shell prompt: the Celenn OS Starship config is valid and renders a path
 # segment (Starship prints a warning for each config error)
 mkdir -p /tmp/starship-test
 PROMPT_OUT="$(cd /tmp && HOME=/tmp/starship-test \
-    STARSHIP_CONFIG=/usr/share/sterenn/starship.toml starship prompt --status=1 2>&1)"
+    STARSHIP_CONFIG=/usr/share/celenn/starship.toml starship prompt --status=1 2>&1)"
 printf '%s\n' "${PROMPT_OUT}" | cat -v
 if printf '%s' "${PROMPT_OUT}" | grep -qiE 'warn|error'; then exit 1; fi
 printf '%s' "${PROMPT_OUT}" | grep -q '/tmp'
-grep -q 'STARSHIP_CONFIG="${STERENN_STARSHIP}"' /etc/profile.d/90-starship.sh
+grep -q 'STARSHIP_CONFIG="${CELENN_STARSHIP}"' /etc/profile.d/90-starship.sh
 # The prompt's arrows, logo and icons, and the fastfetch logo's cells, come
-# from the Sterenn Prompt font
+# from the Celenn Prompt font
 for cp in 10cb00 10cb01 10cb02 10cb03 10cb04 10cc00; do
-    fc-list --format '%{file}\n' ":charset=${cp}" | grep -F /sterenn-prompt.ttf >/dev/null
+    fc-list --format '%{file}\n' ":charset=${cp}" | grep -F /celenn-prompt.ttf >/dev/null
 done
-if grep -q 'Fedora\|\\ue0b0' /usr/share/sterenn/starship.toml; then exit 1; fi
+if grep -q 'Fedora\|\\ue0b0' /usr/share/celenn/starship.toml; then exit 1; fi
 # The system monitor is COSMIC Monitor (rpm)
 rpm -q cosmic-monitor
 # Fedora's own wallpapers stay available
 rpm -q "f${FEDORA_MAJOR_VERSION}-backgrounds-base"
 # Each wallpaper is listed once in COSMIC Settings: no aliases, no copies
 test -z "$(find /usr/share/backgrounds -type l)"
-# Sterenn OS's wallpapers come first in COSMIC Settings (folder order)
-test "$(find /usr/share/backgrounds -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort | head -n1)" = sterenn
+# Celenn OS's wallpapers come first in COSMIC Settings (folder order)
+test "$(find /usr/share/backgrounds -mindepth 1 -maxdepth 1 -printf '%f\n' | LC_ALL=C sort | head -n1)" = celenn
 test ! -e /usr/share/backgrounds/cosmic
 test -z "$(find /usr/share/backgrounds -type f -exec sha256sum {} + | cut -d' ' -f1 | sort | uniq -d)"
-grep -q '^LOGO=sterenn-logo$' /usr/lib/os-release
+grep -q '^LOGO=celenn-logo$' /usr/lib/os-release
 # The release's name and the version as people read it, with F for Fedora
-# (Sterenn OS Polaris, F45.20261130.1); the machine identifiers keep the
+# (Celenn OS Polaris, F45.20261130.1); the machine identifiers keep the
 # numbers alone (40-image-info.sh)
-grep -qE '^PRETTY_NAME="Sterenn OS [A-Z][a-z]+ \(F[0-9]+\.[0-9]{8}' /usr/lib/os-release
+grep -qE '^PRETTY_NAME="Celenn OS [A-Z][a-z]+ \(F[0-9]+\.[0-9]{8}' /usr/lib/os-release
 grep -qE '^VERSION="[A-Z][a-z]+ \(F[0-9]+\.[0-9]{8}' /usr/lib/os-release
 grep -qE '^VERSION_CODENAME=[a-z]+$' /usr/lib/os-release
 grep -qE '^IMAGE_VERSION="[0-9]+\.[0-9]{8}' /usr/lib/os-release
 grep -qE '^VERSION_ID="?[0-9]+"?$' /usr/lib/os-release
-# Links to the repository, also from sterenn-nvidia
-grep -qx 'HOME_URL="https://github.com/sterenn-os/sterenn"' /usr/lib/os-release
-grep -qx 'BUG_REPORT_URL="https://github.com/sterenn-os/sterenn/issues"' /usr/lib/os-release
+# Links to the repository, also from celenn-nvidia
+grep -qx 'HOME_URL="https://github.com/celenn-os/celenn"' /usr/lib/os-release
+grep -qx 'BUG_REPORT_URL="https://github.com/celenn-os/celenn/issues"' /usr/lib/os-release
 # The live ISO installer matches its profile on VARIANT_ID
-grep -qE '^VARIANT_ID=sterenn(-nvidia)?$' /usr/lib/os-release
+grep -qE '^VARIANT_ID=celenn(-nvidia)?$' /usr/lib/os-release
 # The computer's name until the person picks one, which NetworkManager
 # does not replace with a name from the network
-grep -qx 'DEFAULT_HOSTNAME="sterenn"' /usr/lib/os-release
+grep -qx 'DEFAULT_HOSTNAME="celenn"' /usr/lib/os-release
 nm_config="$(NetworkManager --print-config 2>/dev/null)"
 grep -qx 'hostname-mode=none' <<< "${nm_config}"
-# Boot screen (Plymouth): Sterenn OS theme by default, with our logo images,
+# Boot screen (Plymouth): Celenn OS theme by default, with our logo images,
 # the blue spinner and Fedora's other images, and included in the initramfs
-test "$(plymouth-set-default-theme)" = sterenn
-PLYMOUTH_THEME=/usr/share/plymouth/themes/sterenn
-grep -qx "ImageDir=${PLYMOUTH_THEME}" "${PLYMOUTH_THEME}/sterenn.plymouth"
-grep -qx 'ModuleName=two-step' "${PLYMOUTH_THEME}/sterenn.plymouth"
-grep -qx 'UseFirmwareBackground=true' "${PLYMOUTH_THEME}/sterenn.plymouth"
+test "$(plymouth-set-default-theme)" = celenn
+PLYMOUTH_THEME=/usr/share/plymouth/themes/celenn
+grep -qx "ImageDir=${PLYMOUTH_THEME}" "${PLYMOUTH_THEME}/celenn.plymouth"
+grep -qx 'ModuleName=two-step' "${PLYMOUTH_THEME}/celenn.plymouth"
+grep -qx 'UseFirmwareBackground=true' "${PLYMOUTH_THEME}/celenn.plymouth"
 for image in watermark.png bgrt-fallback.png; do
-    cmp "/ctx/system_files/sterenn/usr/share/plymouth/themes/sterenn/${image}" "${PLYMOUTH_THEME}/${image}"
+    cmp "/ctx/system_files/celenn/usr/share/plymouth/themes/celenn/${image}" "${PLYMOUTH_THEME}/${image}"
 done
 compgen -G "${PLYMOUTH_THEME}/throbber-*.png" >/dev/null
 test -e "${PLYMOUTH_THEME}/lock.png"
@@ -330,22 +327,22 @@ test -e "${PLYMOUTH_THEME}/entry.png"
 # Clean graphical boot: systemd status lines hidden, GRUB menu hidden after a
 # good boot (needs bootupd's static GRUB configuration and Fedora's
 # boot-success flag)
-grep -q '"systemd.show_status=error"' /usr/lib/bootc/kargs.d/10-sterenn-quiet-boot.toml
-grep -q '"rd.systemd.show_status=error"' /usr/lib/bootc/kargs.d/10-sterenn-quiet-boot.toml
+grep -q '"systemd.show_status=error"' /usr/lib/bootc/kargs.d/10-celenn-quiet-boot.toml
+grep -q '"rd.systemd.show_status=error"' /usr/lib/bootc/kargs.d/10-celenn-quiet-boot.toml
 test -f /usr/lib/bootupd/grub2-static/grub-static-pre.cfg
-test -f /usr/lib/bootupd/grub2-static/configs.d/12_sterenn-menu-auto-hide.cfg
+test -f /usr/lib/bootupd/grub2-static/configs.d/12_celenn-menu-auto-hide.cfg
 test -x /usr/sbin/grub2-set-bootflag
 test -f /usr/lib/systemd/user/grub-boot-success.timer
 systemctl --global is-enabled grub-boot-success.timer
 KVER="$(rpm -q --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' kernel-core | head -n1)"
 lsinitrd "/usr/lib/modules/${KVER}/initramfs.img" > /tmp/initramfs.txt
-grep -q 'plymouth/themes/sterenn/bgrt-fallback.png' /tmp/initramfs.txt
-grep -q 'plymouth/themes/sterenn/sterenn.plymouth' /tmp/initramfs.txt
+grep -q 'plymouth/themes/celenn/bgrt-fallback.png' /tmp/initramfs.txt
+grep -q 'plymouth/themes/celenn/celenn.plymouth' /tmp/initramfs.txt
 # TPM2 disk unlock (`ujust toggle-tpm2`): the recipe, our checks wrapping
 # common's script, and TPM2 support in the initramfs (systemd-cryptsetup token)
 grep -q '^toggle-tpm2:' /usr/share/ublue-os/just/shared.just
 grep -q '/usr/bin/luks-tpm2-autounlock' /usr/share/ublue-os/just/shared.just
-cmp /ctx/system_files/sterenn/usr/bin/luks-tpm2-autounlock /usr/bin/luks-tpm2-autounlock
+cmp /ctx/system_files/celenn/usr/bin/luks-tpm2-autounlock /usr/bin/luks-tpm2-autounlock
 test -x /usr/libexec/ublue-luks-tpm2-autounlock
 grep -q '^get_luks_uuid()' /usr/libexec/ublue-luks-tpm2-autounlock
 grep -q 'BASH_SOURCE' /usr/libexec/ublue-luks-tpm2-autounlock
@@ -353,12 +350,15 @@ for cmd in systemd-cryptenroll cryptsetup gum mokutil; do command -v "${cmd}"; d
 grep -q 'libcryptsetup-token-systemd-tpm2.so' /tmp/initramfs.txt
 grep -q 'libtss2-esys' /tmp/initramfs.txt
 
-# Sterenn OS signing key and policy, and the signed image reference
-test -s /etc/pki/containers/sterenn.pub
-jq -e '.transports.docker."ghcr.io/sterenn-os"[0].keyPath == "/etc/pki/containers/sterenn.pub"' \
+# Celenn OS signing key and policy, and the signed image reference
+test -s /etc/pki/containers/celenn.pub
+test ! -e /etc/pki/containers/cosmic-blue.pub
+jq -e '.transports.docker."ghcr.io/celenn-os"[0].keyPath == "/etc/pki/containers/celenn.pub"' \
     /etc/containers/policy.json >/dev/null
-grep -q 'ghcr.io/sterenn-os:' /etc/containers/registries.d/sterenn.yaml
-grep -q 'use-sigstore-attachments: true' /etc/containers/registries.d/sterenn.yaml
+jq -e '.transports.docker | has("ghcr.io/cosmic-blue-os") | not' /etc/containers/policy.json >/dev/null
+grep -q 'ghcr.io/celenn-os:' /etc/containers/registries.d/celenn.yaml
+grep -q 'use-sigstore-attachments: true' /etc/containers/registries.d/celenn.yaml
+if grep -q cosmic-blue /etc/containers/registries.d/celenn.yaml; then exit 1; fi
 jq -e '."image-ref" | startswith("ostree-image-signed:")' /usr/share/ublue-os/image-info.json >/dev/null
 
 # ujust and its recipes
@@ -366,7 +366,7 @@ for f in bin/ujust share/ublue-os/just/00-entry.just share/ublue-os/just/apps.ju
          share/ublue-os/just/default.just share/ublue-os/just/update.just; do
     test -e "/usr/${f}"
 done
-# Sterenn OS recipes (60-custom.just) parse and are listed by ujust
+# Celenn OS recipes (60-custom.just) parse and are listed by ujust
 recipes="$(just --justfile /usr/share/ublue-os/just/00-entry.just --summary)"
 for recipe in toggle-dark-mode reset-cosmic-theme reset-cosmic-config export-cosmic-config \
               install-microsoft-fonts install-cli-tools report-bug enroll-secure-boot-key \
@@ -376,8 +376,8 @@ done
 
 # `ujust report-bug`: the system details script runs anywhere (here without
 # deployments) and prints the image name
-test -x /usr/libexec/sterenn-system-info
-/usr/libexec/sterenn-system-info | grep "^Image: ${IMAGE_NAME} " >/dev/null
+test -x /usr/libexec/celenn-system-info
+/usr/libexec/celenn-system-info | grep "^Image: ${IMAGE_NAME} " >/dev/null
 
 test ! -e /usr/share/flatpak/preinstall.d/bazaar.preinstall
 # FlatPark (Bluefin's second Flatpak remote) is offered but off: not in
@@ -385,7 +385,7 @@ test ! -e /usr/share/flatpak/preinstall.d/bazaar.preinstall
 # also on Flathub only come from Flathub) ready for `ujust toggle-flatpark`
 test ! -e /usr/share/flatpak/remotes.d/flatpark.flatpakrepo
 if flatpak remotes --system --columns=name | grep -qx flatpark; then echo "FlatPark is on"; exit 1; fi
-FLATPARK=/usr/share/sterenn/flatpak/flatpark.flatpakrepo
+FLATPARK=/usr/share/celenn/flatpak/flatpark.flatpakrepo
 grep -q '^\[Flatpak Repo\]' "${FLATPARK}"
 filter="$(sed -n 's/^Filter=//p' "${FLATPARK}")"
 test "${filter}" = /usr/share/flatpak/flatpark.filter
@@ -393,7 +393,7 @@ grep -q '^deny ' "${filter}"
 grep -qw toggle-flatpark <<<"${recipes}"
 test ! -e /usr/lib/systemd/system/flatpark-filter-copy.path
 if grep -q flatpark /usr/lib/systemd/system-preset/*.preset; then exit 1; fi
-systemctl is-enabled --quiet sterenn-flatpark-off.service
+systemctl is-enabled --quiet celenn-flatpark-off.service
 # Bluefin leftovers removed in 10-system-files.sh
 for path in /etc/bazaar \
     /usr/lib/systemd/user/bazaar.service /usr/libexec/projectbluefin-countme \
@@ -411,7 +411,7 @@ done
 # renames Bluefin's that do not), and every install-<thing> has its
 # remove-<thing>; the earlier names and Bluefin's own installers still run,
 # unlisted
-# Developer tools: Sterenn OS's own menu, Bluefin's developer mode is gone
+# Developer tools: Celenn OS's own menu, Bluefin's developer mode is gone
 if grep -q '^toggle-devmode:' /usr/share/ublue-os/just/system.just; then echo "Bluefin's toggle-devmode left in place"; exit 1; fi
 grep -q '"Antigravity|cask|antigravity-ide-linux"' /usr/share/ublue-os/just/60-custom.just
 for recipe in $(tr ' ' '\n' <<<"${recipes}" | grep '^install-'); do
@@ -454,17 +454,17 @@ while IFS='=' read -r type apps; do
     app="${apps%%;*}"
     if [[ ! -f "/usr/share/applications/${app}" ]] \
         && ! grep -qx "\[Flatpak Preinstall ${app%.desktop}\]" \
-            /usr/share/flatpak/preinstall.d/sterenn.preinstall; then
+            /usr/share/flatpak/preinstall.d/celenn.preinstall; then
         echo "mimeapps.list: ${type} opens in ${app}, which is not installed"; exit 1
     fi
 done < <(sed -n '/^\[Default Applications\]/,/^\[/{/^[a-z].*=/p}' /etc/xdg/mimeapps.list)
 test ! -e /usr/share/applications/system-update.desktop
-test -s /usr/share/icons/hicolor/scalable/apps/sterenn-update.svg
-test -s /usr/share/icons/hicolor/scalable/apps/sterenn-tour-store.svg
+test -s /usr/share/icons/hicolor/scalable/apps/celenn-update.svg
+test -s /usr/share/icons/hicolor/scalable/apps/celenn-tour-store.svg
 test ! -e /usr/share/icons/hicolor/scalable/places/ublue-update.svg
-test -s /usr/share/icons/sterenn/layer/apps/system-software-update.svg
+test -s /usr/share/icons/celenn/layer/apps/system-software-update.svg
 for icon in help-browser org.gnome.Terminal cs-tiling; do
-    test -s "/usr/share/icons/sterenn/layer/apps/${icon}.svg"
+    test -s "/usr/share/icons/celenn/layer/apps/${icon}.svg"
 done
 if grep -q Bazaar /usr/share/ublue-os/homebrew/system-flatpaks.Brewfile; then exit 1; fi
 for remote in flathub cosmic; do
@@ -473,44 +473,44 @@ for remote in flathub cosmic; do
 done
 # Their app catalog (COSMIC Store's Explore page): downloaded at the first
 # boot before the first-boot apps, refreshed after each boot
-systemctl is-enabled sterenn-flatpak-catalog.service
+systemctl is-enabled celenn-flatpak-catalog.service
 systemctl is-enabled flatpak-appstream-refresh.timer
-grep -qx 'Before=flatpak-preinstall.service' /usr/lib/systemd/system/sterenn-flatpak-catalog.service
+grep -qx 'Before=flatpak-preinstall.service' /usr/lib/systemd/system/celenn-flatpak-catalog.service
 grep -q '^ExecStart=/usr/bin/flatpak update --appstream --system' /usr/lib/systemd/system/flatpak-appstream-refresh.service
-test -f /usr/share/flatpak/preinstall.d/sterenn.preinstall
+test -f /usr/share/flatpak/preinstall.d/celenn.preinstall
 # First-boot flatpaks and `ujust reset-default-apps` install the same apps
-diff <(sed -n 's/^\[Flatpak Preinstall \(.*\)\]$/\1/p' /usr/share/flatpak/preinstall.d/sterenn.preinstall | sort) \
+diff <(sed -n 's/^\[Flatpak Preinstall \(.*\)\]$/\1/p' /usr/share/flatpak/preinstall.d/celenn.preinstall | sort) \
      <(sed -n 's/^flatpak "\(.*\)"$/\1/p' /usr/share/ublue-os/homebrew/system-flatpaks.Brewfile | sort)
 # No flatpak that duplicates a COSMIC app (Mission Center: COSMIC Monitor) or
 # needs GNOME
 for app in io.github.flattool.Ignition org.gnome.FileRoller org.gnome.Showtime \
            org.gnome.Decibels page.tesk.Refine org.gnome.Calendar org.gnome.Contacts \
            io.missioncenter.MissionCenter; do
-    if grep -q "${app}" /usr/share/flatpak/preinstall.d/sterenn.preinstall; then exit 1; fi
+    if grep -q "${app}" /usr/share/flatpak/preinstall.d/celenn.preinstall; then exit 1; fi
 done
 test ! -e /usr/lib/systemd/system/flatpak-add-fedora-repos.service
 # AppImages: Gear Lever on first boot, and the host can run both AppImage
 # runtimes (older ones load libfuse.so.2, newer static ones need fusermount3)
-grep -q '^\[Flatpak Preinstall it.mijorus.gearlever\]' /usr/share/flatpak/preinstall.d/sterenn.preinstall
+grep -q '^\[Flatpak Preinstall it.mijorus.gearlever\]' /usr/share/flatpak/preinstall.d/celenn.preinstall
 test -e /usr/lib64/libfuse.so.2
 command -v fusermount >/dev/null
 command -v fusermount3 >/dev/null
-systemctl --global is-enabled sterenn-appimage-update.timer
-systemctl --global is-enabled sterenn-housekeeping.timer
+systemctl --global is-enabled celenn-appimage-update.timer
+systemctl --global is-enabled celenn-housekeeping.timer
 # The Games folder, made at login, and the icons Files shows for it and for
 # Projects (the patched Files reads both from user-dirs.dirs)
-test -x /usr/libexec/sterenn-games-folder
-systemctl --global is-enabled sterenn-games-folder.service
-test -s /usr/share/icons/sterenn/layer/places/folder-projects.svg
-test -e /usr/share/icons/sterenn/layer/places/folder-games.svg
+test -x /usr/libexec/celenn-games-folder
+systemctl --global is-enabled celenn-games-folder.service
+test -s /usr/share/icons/celenn/layer/places/folder-projects.svg
+test -e /usr/share/icons/celenn/layer/places/folder-games.svg
 grep -q XDG_GAMES_DIR /usr/bin/cosmic-files
 # Its warning and the Maintenance page's "Empty" (gio trash --empty)
 command -v notify-send >/dev/null
 command -v gio >/dev/null
 # LocalSend: first-boot app, its port open, the tour's QR code
-grep -q '^\[Flatpak Preinstall org.localsend.localsend_app\]' /usr/share/flatpak/preinstall.d/sterenn.preinstall
+grep -q '^\[Flatpak Preinstall org.localsend.localsend_app\]' /usr/share/flatpak/preinstall.d/celenn.preinstall
 firewall-offline-cmd --zone=public --query-service=localsend >/dev/null
-test -s /usr/share/sterenn/localsend-qr.svg
+test -s /usr/share/celenn/localsend-qr.svg
 # No Bluefin GNOME dconf settings (the folder itself may come from Fedora)
 if compgen -G '/etc/dconf/db/distro.d/*bluefin*' >/dev/null; then
     echo "Bluefin (GNOME) dconf settings present"; exit 1
@@ -605,26 +605,26 @@ test -f /usr/lib/tuned/profiles/balanced-battery/tuned.conf ||
     test -f /usr/lib/tuned/balanced-battery/tuned.conf
 
 # The avatar a user picks shows on the login screen too
-test -x /usr/libexec/sterenn-login-pictures
-systemctl is-enabled sterenn-login-pictures.path sterenn-login-pictures.service
+test -x /usr/libexec/celenn-login-pictures
+systemctl is-enabled celenn-login-pictures.path celenn-login-pictures.service
 # (started at each change, with no start limit that would stop the path unit)
-grep -qx 'StartLimitIntervalSec=0' /usr/lib/systemd/system/sterenn-login-pictures.service
+grep -qx 'StartLimitIntervalSec=0' /usr/lib/systemd/system/celenn-login-pictures.service
 
 # Installer keyboard layout and clock format copied to COSMIC user settings
-test -x /usr/libexec/sterenn-user-defaults
-systemctl is-enabled sterenn-user-defaults.service
+test -x /usr/libexec/celenn-user-defaults
+systemctl is-enabled celenn-user-defaults.service
 
 # COSMIC's first-run assistant is skipped for new accounts (our tour opens
 # instead, with its welcome illustration)
 test -f /etc/skel/.config/cosmic-initial-setup-done
-test -f /usr/share/sterenn/tour-welcome.svg
+test -f /usr/share/celenn/tour-welcome.svg
 
 # Virtual machines: guest agents, and the screen follows the window size
 # (tests/vm-boot-test.sh resizes the test virtual machine)
 rpm -q spice-vdagent qemu-guest-agent wlr-randr
-test -x /usr/libexec/sterenn-vm-display
-grep -qx 'Exec=/usr/libexec/sterenn-vm-display' \
-    /etc/xdg/autostart/io.github.sterenn_os.VmDisplay.desktop
+test -x /usr/libexec/celenn-vm-display
+grep -qx 'Exec=/usr/libexec/celenn-vm-display' \
+    /etc/xdg/autostart/io.github.celenn_os.VmDisplay.desktop
 
 # Backups (Déjà Dup, build_files/30-packages.sh): the package starts its
 # monitor at login in every desktop, which runs the automatic backups
@@ -634,7 +634,7 @@ grep -q '^Exec=.*deja-dup-monitor' "${monitor_desktop}"
 if grep -qE '^(OnlyShowIn|NotShowIn|Hidden)=' "${monitor_desktop}"; then
     echo "${monitor_desktop} is limited to some desktops" >&2; exit 1
 fi
-# Déjà Dup and Input Remapper in Sterenn OS's languages (32-app-translations.sh):
+# Déjà Dup and Input Remapper in Celenn OS's languages (32-app-translations.sh):
 # texts of their main screens, looked up as the apps do, for languages with
 # and without a country of their own translation
 python3 -I - <<'PY'
@@ -657,88 +657,88 @@ grep -qx 'Name\[fr\]=Sauvegardes Déjà Dup' /usr/share/applications/org.gnome.D
 
 # First steps tour: opened once for new accounts, at the first login;
 # it runs and every text has its French translation
-test -f /etc/skel/.config/sterenn/first-steps-pending
-test -x /usr/libexec/sterenn-tour
-test -x /usr/libexec/sterenn-first-steps-autostart
-grep -qx 'Exec=/usr/libexec/sterenn-first-steps-autostart' \
-    /etc/xdg/autostart/io.github.sterenn_os.FirstSteps.desktop
-test -f /usr/share/applications/io.github.sterenn_os.FirstSteps.desktop
-test -f /usr/share/icons/hicolor/scalable/apps/sterenn-welcome.svg
+test -f /etc/skel/.config/celenn/first-steps-pending
+test -x /usr/libexec/celenn-tour
+test -x /usr/libexec/celenn-first-steps-autostart
+grep -qx 'Exec=/usr/libexec/celenn-first-steps-autostart' \
+    /etc/xdg/autostart/io.github.celenn_os.FirstSteps.desktop
+test -f /usr/share/applications/io.github.celenn_os.FirstSteps.desktop
+test -f /usr/share/icons/hicolor/scalable/apps/celenn-welcome.svg
 # Color icons of the tour pages (build_files/first_steps/src/main.rs), found
-# in the Sterenn OS icon theme (its layer, Tela) or hicolor
-for icon in sterenn-welcome sterenn-tour-store sterenn-tour-computer sterenn-tour-keyboard \
-    sterenn-tour-files sterenn-tour-accessibility sterenn-tour-passwords org.gnome.DejaDup \
-    sterenn-update sterenn-parental-controls sterenn-tools com.system76.CosmicStore \
+# in the Celenn OS icon theme (its layer, Tela) or hicolor
+for icon in celenn-welcome celenn-tour-store celenn-tour-computer celenn-tour-keyboard \
+    celenn-tour-files celenn-tour-accessibility celenn-tour-passwords org.gnome.DejaDup \
+    celenn-update celenn-parental-controls celenn-tools com.system76.CosmicStore \
     webapp-manager org.mozilla.firefox steam cs-tiling org.gnome.Terminal; do
-    [[ -n "$(find /usr/share/icons/sterenn /usr/share/icons/Tela-circle-4f8dff \
+    [[ -n "$(find /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff \
         /usr/share/icons/hicolor -name "${icon}.svg" -print -quit)" ]] \
         || { echo "Tour icon ${icon} not found" >&2; exit 1; }
 done
 # Wallpaper choice: each wallpaper has its small thumbnail (branding/tour/thumbnails.py)
-for wallpaper in /usr/share/backgrounds/sterenn/*.jpg; do
-    test -s "/usr/share/sterenn/wallpapers/${wallpaper##*/}" \
+for wallpaper in /usr/share/backgrounds/celenn/*.jpg; do
+    test -s "/usr/share/celenn/wallpapers/${wallpaper##*/}" \
         || { echo "No tour thumbnail for ${wallpaper##*/}" >&2; exit 1; }
 done
 # Keyboard shortcuts sheet, and the dialog that explains Windows and other
 # distributions' packages, opened by default for them
-grep -qx 'Exec=/usr/libexec/sterenn-tour --shortcuts' \
-    /usr/share/applications/io.github.sterenn_os.Shortcuts.desktop
-grep -qx 'Exec=/usr/libexec/sterenn-tour --open %f' \
-    /usr/share/applications/io.github.sterenn_os.OpenPackage.desktop
-grep -qx 'Exec=/usr/libexec/sterenn-tour --phone' \
-    /usr/share/applications/io.github.sterenn_os.PhoneTransfer.desktop
-grep -qx 'Exec=/usr/libexec/sterenn-tour --belongings' \
-    /usr/share/applications/io.github.sterenn_os.Belongings.desktop
+grep -qx 'Exec=/usr/libexec/celenn-tour --shortcuts' \
+    /usr/share/applications/io.github.celenn_os.Shortcuts.desktop
+grep -qx 'Exec=/usr/libexec/celenn-tour --open %f' \
+    /usr/share/applications/io.github.celenn_os.OpenPackage.desktop
+grep -qx 'Exec=/usr/libexec/celenn-tour --phone' \
+    /usr/share/applications/io.github.celenn_os.PhoneTransfer.desktop
+grep -qx 'Exec=/usr/libexec/celenn-tour --belongings' \
+    /usr/share/applications/io.github.celenn_os.Belongings.desktop
 for type in application/x-ms-dos-executable application/x-msi application/vnd.debian.binary-package \
     application/x-rpm; do
-    grep -qx "${type}=io.github.sterenn_os.OpenPackage.desktop" /etc/xdg/mimeapps.list \
+    grep -qx "${type}=io.github.celenn_os.OpenPackage.desktop" /etc/xdg/mimeapps.list \
         || { echo "${type} does not open the package dialog" >&2; exit 1; }
 done
 # (libcosmic binary: its libraries resolve, and the check needs no display)
-if ldd /usr/libexec/sterenn-tour | grep 'not found'; then
-    echo "sterenn-tour: missing libraries"; exit 1
+if ldd /usr/libexec/celenn-tour | grep 'not found'; then
+    echo "celenn-tour: missing libraries"; exit 1
 fi
-/usr/libexec/sterenn-tour --check
+/usr/libexec/celenn-tour --check
 
-# Sterenn OS Tools: its launchers (the Updates one opens its Updates page;
+# Celenn OS Tools: its launchers (the Updates one opens its Updates page;
 # the earlier program name still does), its translations, the root helpers
 # it runs with pkexec (polkit actions, limited to those programs), the
 # scripts it shares with `ujust clean-system` and `ujust report-bug`, and
 # uupd going through the bootc wrapper that keeps a version left behind from
 # coming back
-grep -qx 'Exec=/usr/libexec/sterenn-tools' \
-    /usr/share/applications/io.github.sterenn_os.Tools.desktop
-grep -qx 'Icon=sterenn-tools' /usr/share/applications/io.github.sterenn_os.Tools.desktop
-test -s /usr/share/icons/hicolor/scalable/apps/sterenn-tools.svg
+grep -qx 'Exec=/usr/libexec/celenn-tools' \
+    /usr/share/applications/io.github.celenn_os.Tools.desktop
+grep -qx 'Icon=celenn-tools' /usr/share/applications/io.github.celenn_os.Tools.desktop
+test -s /usr/share/icons/hicolor/scalable/apps/celenn-tools.svg
 # The Change computers tool's own symbol (branding/icons/build.py)
-test -s /usr/share/icons/hicolor/scalable/apps/sterenn-tools-transfer-symbolic.svg
-grep -qx 'Exec=/usr/libexec/sterenn-tools --updates' \
-    /usr/share/applications/io.github.sterenn_os.Updates.desktop
-grep -qx 'Icon=sterenn-update' /usr/share/applications/io.github.sterenn_os.Updates.desktop
-test "$(readlink /usr/libexec/sterenn-updates)" = sterenn-tools
-if ldd /usr/libexec/sterenn-tools | grep 'not found'; then
-    echo "sterenn-tools: missing libraries"; exit 1
+test -s /usr/share/icons/hicolor/scalable/apps/celenn-tools-transfer-symbolic.svg
+grep -qx 'Exec=/usr/libexec/celenn-tools --updates' \
+    /usr/share/applications/io.github.celenn_os.Updates.desktop
+grep -qx 'Icon=celenn-update' /usr/share/applications/io.github.celenn_os.Updates.desktop
+test "$(readlink /usr/libexec/celenn-updates)" = celenn-tools
+if ldd /usr/libexec/celenn-tools | grep 'not found'; then
+    echo "celenn-tools: missing libraries"; exit 1
 fi
-/usr/libexec/sterenn-tools --check
-grep -qx 'Exec=/usr/libexec/sterenn-tools --quick' \
-    /usr/share/applications/io.github.sterenn_os.QuickMenu.desktop
+/usr/libexec/celenn-tools --check
+grep -qx 'Exec=/usr/libexec/celenn-tools --quick' \
+    /usr/share/applications/io.github.celenn_os.QuickMenu.desktop
 # Web apps (webapps.rs): the programs that make them and open them
 for program in curl gio update-desktop-database; do
     command -v "${program}"
 done
-for script in sterenn-clean sterenn-tools-helper sterenn-report-bug; do
+for script in celenn-clean celenn-tools-helper celenn-report-bug; do
     test -x "/usr/libexec/${script}"
 done
-grep -q '<annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/sterenn-tools-helper</annotate>' \
-    /usr/share/polkit-1/actions/io.github.sterenn_os.tools.policy
+grep -q '<annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/celenn-tools-helper</annotate>' \
+    /usr/share/polkit-1/actions/io.github.celenn_os.tools.policy
 # One polkit action per change, picked by pkexec from the helper's first
 # argument: the password prompt says what it is for
 for mode in clean disks driver-key hostname; do
     grep -qx "    <annotate key=\"org.freedesktop.policykit.exec.argv1\">${mode}</annotate>" \
-        /usr/share/polkit-1/actions/io.github.sterenn_os.tools.policy
+        /usr/share/polkit-1/actions/io.github.celenn_os.tools.policy
 done
-if /usr/libexec/sterenn-tools-helper clean everything 2>/dev/null; then
-    echo "sterenn-tools-helper accepted unknown arguments"; exit 1
+if /usr/libexec/celenn-tools-helper clean everything 2>/dev/null; then
+    echo "celenn-tools-helper accepted unknown arguments"; exit 1
 fi
 # Other disks (Tools, Other disks): only "UUID=on|off" changes; the computer's
 # name (What's inside): only a hostname, without dots. NTFS disks are opened
@@ -746,99 +746,100 @@ fi
 for args in "disks" "disks /dev/sda1=on" "disks 1234-ABCD=maybe" "disks 1234-ABCD=on;reboot" \
     "hostname" "hostname -x" "hostname a.b" "hostname a;reboot" "hostname a b"; do
     # shellcheck disable=SC2086 # each case is split into its arguments
-    if /usr/libexec/sterenn-tools-helper ${args} 2>/dev/null; then
-        echo "sterenn-tools-helper accepted: ${args}"; exit 1
+    if /usr/libexec/celenn-tools-helper ${args} 2>/dev/null; then
+        echo "celenn-tools-helper accepted: ${args}"; exit 1
     fi
 done
 for module in ntfs3 exfat; do
     find "/usr/lib/modules/${KVER}/kernel/fs" -name "${module}.ko*" | grep -q . \
         || { echo "Kernel module ${module} missing (Other disks in Tools)"; exit 1; }
 done
-grep -q '/usr/libexec/sterenn-clean' /usr/share/ublue-os/just/60-custom.just
-grep -q '/usr/libexec/sterenn-report-bug open' /usr/share/ublue-os/just/60-custom.just
-# Only Sterenn OS's own `ujust clean-system` (Bluefin's is dropped)
+grep -q '/usr/libexec/celenn-clean' /usr/share/ublue-os/just/60-custom.just
+grep -q '/usr/libexec/celenn-report-bug open' /usr/share/ublue-os/just/60-custom.just
+# Only Celenn OS's own `ujust clean-system` (Bluefin's is dropped)
 test "$(grep -h '^clean-system' /usr/share/ublue-os/just/*.just | wc -l)" -eq 1
-/usr/libexec/sterenn-report-bug url | grep -q '^https://github.com/sterenn-os/sterenn/issues/new?template=bug_report.yml&system-info=Image'
-test -x /usr/libexec/sterenn-updates-helper
-test -x /usr/libexec/sterenn-bootc
-grep -q '<annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/sterenn-updates-helper</annotate>' \
-    /usr/share/polkit-1/actions/io.github.sterenn_os.updates.policy
+/usr/libexec/celenn-report-bug url | grep -q '^https://github.com/celenn-os/celenn/issues/new?template=bug_report.yml&system-info=Image'
+test -x /usr/libexec/celenn-updates-helper
+test -x /usr/libexec/celenn-bootc
+grep -q '<annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/celenn-updates-helper</annotate>' \
+    /usr/share/polkit-1/actions/io.github.celenn_os.updates.policy
 command -v pkexec >/dev/null
 # "Check now" starts uupd-manual.service, which uupd's polkit rule lets any
 # user start without a password
 test -f /usr/lib/systemd/system/uupd-manual.service
 grep -q 'uupd-manual.service' /usr/share/polkit-1/rules.d/uupd.rules
 for unit in uupd.service uupd-manual.service; do
-    systemctl cat "${unit}" | grep -qx 'Environment=UUPD_BOOTC_BINARY=/usr/libexec/sterenn-bootc' \
-        || { echo "${unit} does not run bootc through sterenn-bootc"; exit 1; }
+    systemctl cat "${unit}" | grep -qx 'Environment=UUPD_BOOTC_BINARY=/usr/libexec/celenn-bootc' \
+        || { echo "${unit} does not run bootc through celenn-bootc"; exit 1; }
 done
 # Wrong arguments are refused before anything runs
-if /usr/libexec/sterenn-updates-helper channel dev 2>/dev/null; then
-    echo "sterenn-updates-helper accepted the dev channel"; exit 1
+if /usr/libexec/celenn-updates-helper channel dev 2>/dev/null; then
+    echo "celenn-updates-helper accepted the dev channel"; exit 1
 fi
-if /usr/libexec/sterenn-updates-helper edition amd 2>/dev/null; then
-    echo "sterenn-updates-helper accepted an unknown edition"; exit 1
+if /usr/libexec/celenn-updates-helper edition amd 2>/dev/null; then
+    echo "celenn-updates-helper accepted an unknown edition"; exit 1
 fi
 
 # Parental controls: the app (launcher, translations, warnings agent), its
 # root helpers run with pkexec (polkit actions limited to those programs, more
 # time asked every time), the service and its web filter, and the login check
 # (PAM), which lets in accounts without rules
-grep -qx 'Exec=/usr/libexec/sterenn-parental-controls' \
-    /usr/share/applications/io.github.sterenn_os.ParentalControls.desktop
-test -s /usr/share/icons/hicolor/scalable/apps/sterenn-parental-controls.svg
-grep -qx 'Exec=/usr/libexec/sterenn-parental-controls --agent' \
-    /etc/xdg/autostart/io.github.sterenn_os.ParentalControlsAgent.desktop
-for program in sterenn-parental-controls sterenn-parental-daemon; do
+grep -qx 'Exec=/usr/libexec/celenn-parental-controls' \
+    /usr/share/applications/io.github.celenn_os.ParentalControls.desktop
+test -s /usr/share/icons/hicolor/scalable/apps/celenn-parental-controls.svg
+grep -qx 'Exec=/usr/libexec/celenn-parental-controls --agent' \
+    /etc/xdg/autostart/io.github.celenn_os.ParentalControlsAgent.desktop
+for program in celenn-parental-controls celenn-parental-daemon; do
     if ldd "/usr/libexec/${program}" | grep 'not found'; then
         echo "${program}: missing libraries"; exit 1
     fi
 done
-/usr/libexec/sterenn-parental-controls --check
-for helper in sterenn-parental-helper sterenn-parental-extend; do
+/usr/libexec/celenn-parental-controls --check
+for helper in celenn-parental-helper celenn-parental-extend; do
     test -x "/usr/libexec/${helper}"
     grep -q "<annotate key=\"org.freedesktop.policykit.exec.path\">/usr/libexec/${helper}</annotate>" \
-        /usr/share/polkit-1/actions/io.github.sterenn_os.parental.policy
+        /usr/share/polkit-1/actions/io.github.celenn_os.parental.policy
 done
-grep -q '<allow_active>auth_admin</allow_active>' /usr/share/polkit-1/actions/io.github.sterenn_os.parental.policy
-systemctl is-enabled sterenn-parental-controls.service
+grep -q '<allow_active>auth_admin</allow_active>' /usr/share/polkit-1/actions/io.github.celenn_os.parental.policy
+systemctl is-enabled celenn-parental-controls.service
 command -v dnsmasq nft setfacl notify-send >/dev/null
 # Each child's web filter: "Only allowed sites" needs dnsmasq's nftset option
 dnsmasq --version | grep -qw nftset || { echo "dnsmasq has no nftset support"; exit 1; }
 # ... and SELinux lets it fill the sets (build_files/26-parental-controls.sh)
-semodule -l | grep -qx sterenn_parental_dns \
+semodule -l | grep -qx celenn_parental_dns \
     || { echo "The SELinux module for the web filter's nftables sets is missing"; exit 1; }
-test -f /usr/lib/systemd/system/sterenn-family-dns@.service
-test ! -e /usr/lib/systemd/system/sterenn-family-dns.service
+test -f /usr/lib/systemd/system/celenn-family-dns@.service
+test ! -e /usr/lib/systemd/system/celenn-family-dns.service
 for service in cosmic-greeter greetd; do
-    grep -qE '^account +required +pam_sterenn_parental\.so$' \
+    grep -qE '^account +required +pam_celenn_parental\.so$' \
         "/etc/pam.d/${service}"
 done
 # The login screen's PAM module loads (no symbol missing from libpam: a
 # module that does not load refuses every login)
-python3 -c "import ctypes; ctypes.CDLL('libpam.so.0', mode=ctypes.RTLD_GLOBAL); ctypes.CDLL('/usr/lib64/security/pam_sterenn_parental.so').pam_sm_acct_mgmt" \
-    || { echo "pam_sterenn_parental.so does not load"; exit 1; }
-/usr/libexec/sterenn-parental-daemon refusal | grep -q .
-PAM_USER=root /usr/libexec/sterenn-parental-daemon login-check \
+python3 -c "import ctypes; ctypes.CDLL('libpam.so.0', mode=ctypes.RTLD_GLOBAL); ctypes.CDLL('/usr/lib64/security/pam_celenn_parental.so').pam_sm_acct_mgmt" \
+    || { echo "pam_celenn_parental.so does not load"; exit 1; }
+test ! -e /usr/lib64/security/pam_cosmic_blue_parental.so
+/usr/libexec/celenn-parental-daemon refusal | grep -q .
+PAM_USER=root /usr/libexec/celenn-parental-daemon login-check \
     || { echo "The parental controls login check refuses root"; exit 1; }
 # Wrong arguments are refused before anything runs
-if /usr/libexec/sterenn-parental-helper set root </dev/null 2>/dev/null; then
-    echo "sterenn-parental-helper gave rules to root"; exit 1
+if /usr/libexec/celenn-parental-helper set root </dev/null 2>/dev/null; then
+    echo "celenn-parental-helper gave rules to root"; exit 1
 fi
-if /usr/libexec/sterenn-parental-extend root 600 2>/dev/null; then
-    echo "sterenn-parental-extend accepted 600 minutes"; exit 1
+if /usr/libexec/celenn-parental-extend root 600 2>/dev/null; then
+    echo "celenn-parental-extend accepted 600 minutes"; exit 1
 fi
-test ! -e /etc/sterenn/parental-controls
+test ! -e /etc/celenn/parental-controls
 # The child accounts' group and what it restricts: polkit (no VPN of their
 # own, no time zone change) and D-Bus (no lookups around the filter)
-grep -qx 'g sterenn-children -' /usr/lib/sysusers.d/sterenn-parental.conf
-grep -q 'isInGroup("sterenn-children")' /usr/share/polkit-1/rules.d/10-sterenn-parental.rules
+grep -qx 'g celenn-children -' /usr/lib/sysusers.d/celenn-parental.conf
+grep -q 'isInGroup("celenn-children")' /usr/share/polkit-1/rules.d/10-celenn-parental.rules
 # ... and a parent's password typed in a child's session asked again for each
 # change (55-parental-polkit.sh): the actions remembered a few minutes, not
 # the one "Switch user" and "Check now" need
-rules=/usr/share/polkit-1/rules.d/11-sterenn-parental-ask-again.rules
-grep -q 'isInGroup("sterenn-children")' "${rules}"
-for action in io.github.sterenn_os.parental.manage io.github.sterenn_os.tools.manage \
+rules=/usr/share/polkit-1/rules.d/11-celenn-parental-ask-again.rules
+grep -q 'isInGroup("celenn-children")' "${rules}"
+for action in io.github.celenn_os.parental.manage io.github.celenn_os.tools.manage \
         org.freedesktop.Flatpak.app-install org.freedesktop.accounts.user-administration; do
     grep -qF "\"${action}\"" "${rules}" || { echo "${action} missing from ${rules}"; exit 1; }
 done
@@ -846,9 +847,9 @@ if grep -qF '"org.freedesktop.systemd1.manage-units"' "${rules}"; then
     echo "${rules} would ask a child for a password to switch user"; exit 1
 fi
 python3 -c "import xml.dom.minidom, sys; xml.dom.minidom.parse(sys.argv[1])" \
-    /usr/share/dbus-1/system.d/sterenn-parental.conf
+    /usr/share/dbus-1/system.d/celenn-parental.conf
 
-# Login and lock screens: our rebuild, with the Sterenn OS wallpaper as the
+# Login and lock screens: our rebuild, with the Celenn OS wallpaper as the
 # background shown before a user has a saved one
 cmp /ctx/greeter/cosmic-greeter /usr/bin/cosmic-greeter
 
@@ -858,43 +859,43 @@ cmp /ctx/greeter/cosmic-greeter /usr/bin/cosmic-greeter
 # (23-greeter.sh), the login screen allowed to unlock the session it checked
 # the password of, and not to power off while a session is open (a child
 # needs a parent's password)
-for program in sterenn-switch-user sterenn-login-screen sterenn-other-login-screen; do
+for program in celenn-switch-user celenn-login-screen celenn-other-login-screen; do
     test -x "/usr/libexec/${program}"
     bash -n "/usr/libexec/${program}"
 done
-grep -q '/usr/libexec/sterenn-switch-user' /usr/bin/cosmic-greeter
+grep -q '/usr/libexec/celenn-switch-user' /usr/bin/cosmic-greeter
 # Its keyboard shortcut, Super + Ctrl + Escape, beside Super + Escape (lock)
 # and Super + Shift + Escape (log out); COSMIC's own binding there is a
 # debug view that Fedora's build leaves out
-grep -qF '(modifiers: [Super, Ctrl], key: "Escape", description: Some("Switch user")): Spawn("/usr/libexec/sterenn-switch-user"),' \
+grep -qF '(modifiers: [Super, Ctrl], key: "Escape", description: Some("Switch user")): Spawn("/usr/libexec/celenn-switch-user"),' \
     /usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/custom
-grep -qx 'ExecStart=/usr/libexec/sterenn-login-screen' /usr/lib/systemd/system/sterenn-switch-user.service
-grep -qx 'ExecStart=/usr/bin/greetd --config /usr/share/sterenn/greetd/switch-user.toml --vt %i' \
-    /usr/lib/systemd/system/sterenn-login-screen@.service
-systemd-analyze verify sterenn-switch-user.service sterenn-login-screen@7.service
-grep -qx 'service = "cosmic-greeter"' /usr/share/sterenn/greetd/switch-user.toml
-grep -qx 'switch = false' /usr/share/sterenn/greetd/switch-user.toml
+grep -qx 'ExecStart=/usr/libexec/celenn-login-screen' /usr/lib/systemd/system/celenn-switch-user.service
+grep -qx 'ExecStart=/usr/bin/greetd --config /usr/share/celenn/greetd/switch-user.toml --vt %i' \
+    /usr/lib/systemd/system/celenn-login-screen@.service
+systemd-analyze verify celenn-switch-user.service celenn-login-screen@7.service
+grep -qx 'service = "cosmic-greeter"' /usr/share/celenn/greetd/switch-user.toml
+grep -qx 'switch = false' /usr/share/celenn/greetd/switch-user.toml
 getent passwd cosmic-greeter >/dev/null
-rules=/usr/share/polkit-1/rules.d/20-sterenn-switch-user.rules
-grep -q '"sterenn-switch-user.service"' "${rules}"
+rules=/usr/share/polkit-1/rules.d/20-celenn-switch-user.rules
+grep -q '"celenn-switch-user.service"' "${rules}"
 grep -q 'subject.user !== "cosmic-greeter"' "${rules}"
 grep -q '"org.freedesktop.login1.lock-sessions"' "${rules}"
 grep -q '"org.freedesktop.login1.power-off-multiple-sessions"' "${rules}"
 grep -q '"org.freedesktop.login1.power-off-multiple-sessions"' \
-    /usr/share/polkit-1/rules.d/10-sterenn-parental.rules
+    /usr/share/polkit-1/rules.d/10-celenn-parental.rules
 
 # The login screen takes over from the boot screen without waiting for it to
 # quit and clear the screen (20-cosmic.sh, cosmic-greeter.service.d)
 if grep -q 'plymouth-quit-wait' /usr/lib/systemd/system/cosmic-greeter.service; then exit 1; fi
 grep -q '^After=' /usr/lib/systemd/system/cosmic-greeter.service
 grep -qx 'ExecStartPost=-/usr/bin/plymouth quit --retain-splash' \
-    /usr/lib/systemd/system/cosmic-greeter.service.d/10-sterenn-boot-screen.conf
+    /usr/lib/systemd/system/cosmic-greeter.service.d/10-celenn-boot-screen.conf
 
 # Panel applets: our rebuild, with "Switch user" in the power menu
 # (build_files/applets/build.sh); every applet is a link to that one program
 cmp /ctx/applets/cosmic-applets /usr/bin/cosmic-applets
 cmp "$(readlink -f /usr/bin/cosmic-applet-power)" /ctx/applets/cosmic-applets
-grep -q '/usr/libexec/sterenn-switch-user' /usr/bin/cosmic-applets
+grep -q '/usr/libexec/celenn-switch-user' /usr/bin/cosmic-applets
 
 # COSMIC compositor: our rebuild, black until the wallpaper is drawn
 # (build_files/compositor/build.sh)
@@ -903,7 +904,7 @@ cmp /ctx/compositor/cosmic-comp /usr/bin/cosmic-comp
 # COSMIC Store: our rebuild, with FlatPark as a recommended source (off) read
 # from the descriptor that `ujust toggle-flatpark` uses too
 cmp /ctx/store/cosmic-store /usr/bin/cosmic-store
-grep -q /usr/share/sterenn/flatpak/flatpark.flatpakrepo /usr/bin/cosmic-store
+grep -q /usr/share/celenn/flatpak/flatpark.flatpakrepo /usr/bin/cosmic-store
 
 # COSMIC Files: our rebuild, which gives the user folders their own icons
 # under /var/home (build_files/filemanager/patch.py)
@@ -932,7 +933,7 @@ for theme in Dark Light; do
     for dir in "${theme}" "${theme}.Builder"; do
         grep -q '160' "/usr/share/cosmic/com.system76.CosmicTheme.${dir}/v2/corner_radii"
         # Our icon theme, which apps read from the theme since COSMIC 1.12
-        grep -qx '"sterenn"' "/usr/share/cosmic/com.system76.CosmicTheme.${dir}/v2/icon_theme"
+        grep -qx '"celenn"' "/usr/share/cosmic/com.system76.CosmicTheme.${dir}/v2/icon_theme"
     done
 done
 
@@ -940,45 +941,45 @@ done
 test -s /usr/share/icons/Tela-circle-4f8dff-dark/index.theme
 test -s /usr/share/icons/Tela-circle-4f8dff/scalable/places/default-folder.svg
 grep -q '4f8dff' /usr/share/icons/Tela-circle-4f8dff/scalable/places/default-folder.svg
-test -s /usr/share/icons/sterenn/index.theme
-grep -qx 'Inherits=Tela-circle-4f8dff-dark,Cosmic,Pop,Adwaita,hicolor' /usr/share/icons/sterenn/index.theme
-grep -qx '"sterenn"' /usr/share/cosmic/com.system76.CosmicTk/v1/icon_theme
-test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface icon-theme)" = "'sterenn'"
-test -n "$(find /usr/share/icons/sterenn/tela/symbolic -name 'audio-volume-high-symbolic.svg' -print -quit)"
-test -n "$(find /usr/share/icons/sterenn/cosmic -name '*-symbolic.svg' -print -quit)"
+test -s /usr/share/icons/celenn/index.theme
+grep -qx 'Inherits=Tela-circle-4f8dff-dark,Cosmic,Pop,Adwaita,hicolor' /usr/share/icons/celenn/index.theme
+grep -qx '"celenn"' /usr/share/cosmic/com.system76.CosmicTk/v1/icon_theme
+test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface icon-theme)" = "'celenn'"
+test -n "$(find /usr/share/icons/celenn/tela/symbolic -name 'audio-volume-high-symbolic.svg' -print -quit)"
+test -n "$(find /usr/share/icons/celenn/cosmic -name '*-symbolic.svg' -print -quit)"
 # The COSMIC apps take a Tela icon (COSMIC_APPS in compose.py)
 for app in CosmicEdit CosmicMonitor CosmicPlayer CosmicScreenshot CosmicTerm; do
-    test -n "$(find /usr/share/icons/sterenn/tela -name "com.system76.${app}.svg" -print -quit)"
+    test -n "$(find /usr/share/icons/celenn/tela -name "com.system76.${app}.svg" -print -quit)"
 done
-# Sterenn OS layer (branding/icons/build.py) in front of Tela, with Tela's aliases
-grep -q '^\[layer/places\]' /usr/share/icons/sterenn/index.theme
-grep -q '^\[layer/mimetypes\]' /usr/share/icons/sterenn/index.theme
-grep -q '^\[layer/apps\]' /usr/share/icons/sterenn/index.theme
+# Celenn OS layer (branding/icons/build.py) in front of Tela, with Tela's aliases
+grep -q '^\[layer/places\]' /usr/share/icons/celenn/index.theme
+grep -q '^\[layer/mimetypes\]' /usr/share/icons/celenn/index.theme
+grep -q '^\[layer/apps\]' /usr/share/icons/celenn/index.theme
 for icon in apps/com.system76.CosmicPanelAppButton apps/com.system76.CosmicPanelWorkspacesButton \
     apps/com.system76.CosmicPanelLauncherButton apps/com.system76.CosmicAppLibrary \
     apps/com.system76.CosmicStore apps/com.system76.CosmicSettings apps/com.system76.CosmicFiles \
     places/default-folder places/folder places/folder-download places/inode-directory \
     places/user-home places/user-trash mimetypes/text-plain mimetypes/image-jpeg mimetypes/application-zip; do
-    test -s "/usr/share/icons/sterenn/layer/${icon}.svg"
+    test -s "/usr/share/icons/celenn/layer/${icon}.svg"
 done
 # Every app the tour and Tools offer has an icon in the theme's style
 python3 /ctx/build_files/icon_theme/check_app_icons.py \
-    /ctx/build_files/first_steps/src /usr/share/flatpak/preinstall.d/sterenn.preinstall \
-    /usr/share/icons/sterenn /usr/share/icons/Tela-circle-4f8dff-dark /usr/share/icons/Tela-circle-4f8dff
-test -s /usr/share/icons/sterenn/layer/apps/org.kde.kalzium.svg
+    /ctx/build_files/first_steps/src /usr/share/flatpak/preinstall.d/celenn.preinstall \
+    /usr/share/icons/celenn /usr/share/icons/Tela-circle-4f8dff-dark /usr/share/icons/Tela-circle-4f8dff
+test -s /usr/share/icons/celenn/layer/apps/org.kde.kalzium.svg
 # Every link of the theme points to an existing icon
-broken="$(find /usr/share/icons/sterenn -xtype l)"
+broken="$(find /usr/share/icons/celenn -xtype l)"
 [[ -z "${broken}" ]] || { echo "Broken icon links:"; echo "${broken}"; exit 1; }
-# Cursor theme: Bibata Modern in the Sterenn OS colors, the system default
+# Cursor theme: Bibata Modern in the Celenn OS colors, the system default
 # (COSMIC, login screen, X11 apps) and the GTK setting
-CURSORS=/usr/share/icons/Bibata-Modern-sterenn
-grep -qx 'Name=Bibata Modern Sterenn' "${CURSORS}/index.theme"
+CURSORS=/usr/share/icons/Bibata-Modern-celenn
+grep -qx 'Name=Bibata Modern Celenn' "${CURSORS}/index.theme"
 for cursor in default pointer text wait progress grabbing not-allowed nwse-resize; do
     test -s "${CURSORS}/cursors/${cursor}"
 done
 test -z "$(find "${CURSORS}" -xtype l)"
-grep -qx 'Inherits=Bibata-Modern-sterenn' /usr/share/icons/default/index.theme
-test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface cursor-theme)" = "'Bibata-Modern-sterenn'"
+grep -qx 'Inherits=Bibata-Modern-celenn' /usr/share/icons/default/index.theme
+test "$(GSETTINGS_BACKEND=memory gsettings get org.gnome.desktop.interface cursor-theme)" = "'Bibata-Modern-celenn'"
 
 # Theme colors built around the logo blue (see build_files/theme/src/main.rs).
 # Prints the first color of a COSMIC config file as #rrggbb
@@ -1001,13 +1002,13 @@ check_color "${builder}.Light.Builder/v2/bg_color" '#d3d8e0'
 grep -qx None "${builder}.Dark.Builder/v2/window_hint"
 grep -qx None "${builder}.Light.Builder/v2/window_hint"
 
-# New image defaults reach existing accounts (sterenn-migrate-defaults):
+# New image defaults reach existing accounts (celenn-migrate-defaults):
 # the list of defaults covers COSMIC and GSettings, earlier defaults are known
 # (Fedora's packaged ones, COSMIC's teal theme, COSMIC's icon theme), and the
 # migration keeps the users' own choices
-DEFAULTS_LIST=/usr/share/sterenn/defaults.list
-PREVIOUS_LIST=/usr/share/sterenn/previous-defaults.list
-MIGRATE=/usr/libexec/sterenn-migrate-defaults
+DEFAULTS_LIST=/usr/share/celenn/defaults.list
+PREVIOUS_LIST=/usr/share/celenn/previous-defaults.list
+MIGRATE=/usr/libexec/celenn-migrate-defaults
 grep -q ' com.system76.CosmicTk/v1/icon_theme$' "${DEFAULTS_LIST}"
 grep -q ' com.system76.CosmicTheme.Dark.Builder/v2/accent$' "${DEFAULTS_LIST}"
 grep -q ' gsettings/org.gnome.desktop.interface/icon-theme$' "${DEFAULTS_LIST}"
@@ -1021,12 +1022,12 @@ for variant in /ctx/previous_defaults/theme/stock/cosmic /ctx/previous_defaults/
     missing="$(comm -23 <("${MIGRATE}" --hash-tree "${variant}" | sort) <(sort "${PREVIOUS_LIST}"))"
     [[ -z "${missing}" ]] || { echo "Not in ${PREVIOUS_LIST}:"; echo "${missing}"; exit 1; }
 done
-test -L /etc/systemd/system/multi-user.target.wants/sterenn-migrate-defaults.service
+test -L /etc/systemd/system/multi-user.target.wants/celenn-migrate-defaults.service
 /ctx/build_files/migrate-defaults-test.sh "${MIGRATE}"
 
 # Secure Boot: the Universal Blue akmods key (enrolled with
 # `ujust enroll-secure-boot-key`) is in every image, so it can be enrolled
-# before switching to sterenn-nvidia
+# before switching to celenn-nvidia
 AKMODS_CERT=/etc/pki/akmods/certs/akmods-ublue.der
 test -s "${AKMODS_CERT}"
 grep -q '^enroll-secure-boot-key:' /usr/share/ublue-os/just/60-custom.just
@@ -1074,7 +1075,7 @@ if [[ "${IMAGE_NAME}" == *-nvidia ]]; then
     grep -q 'nvidia-drm' /tmp/initramfs.txt
     grep -q 'nvidia-drm.modeset=1' /usr/lib/bootc/kargs.d/00-nvidia.toml
     grep -q 'modprobe.blacklist=nouveau' /usr/lib/bootc/kargs.d/00-nvidia.toml
-    systemctl is-enabled sterenn-nvidia-flatpak-gl.service
+    systemctl is-enabled celenn-nvidia-flatpak-gl.service
     # The NVIDIA repositories used for the install are disabled again
     if dnf5 repolist --enabled | grep -i nvidia; then
         echo "NVIDIA repositories left enabled"; exit 1
@@ -1097,18 +1098,18 @@ fi
 # (50-services.sh)
 [[ "$(readlink /etc/systemd/system-generators/systemd-gpt-auto-generator)" == /dev/null ]]
 
-# Signature check turned on for systems switched to Sterenn OS without it
-test -x /usr/libexec/sterenn-signed-updates
-systemctl is-enabled sterenn-signed-updates.timer
+# Signature check turned on for systems switched to Celenn OS without it
+test -x /usr/libexec/celenn-signed-updates
+systemctl is-enabled celenn-signed-updates.timer
 
 # Repair of the bootc aleph of early installs (bootloader-update.service)
-test -x /usr/libexec/sterenn-fix-aleph
-grep -q sterenn-fix-aleph /usr/lib/systemd/system/bootloader-update.service.d/10-sterenn-aleph.conf
+test -x /usr/libexec/celenn-fix-aleph
+grep -q celenn-fix-aleph /usr/lib/systemd/system/bootloader-update.service.d/10-celenn-aleph.conf
 # ISO installs: no systemd-remount-fs on the composefs root (fstab "/" line)
-grep -q "ConditionPathExists=!/run/ostree-booted" /usr/lib/systemd/system/systemd-remount-fs.service.d/10-sterenn-ostree.conf
+grep -q "ConditionPathExists=!/run/ostree-booted" /usr/lib/systemd/system/systemd-remount-fs.service.d/10-celenn-ostree.conf
 # ...whose btrfs options (compression) are applied to the root btrfs
-test -x /usr/libexec/sterenn-root-mount-options
-systemctl is-enabled sterenn-root-mount-options.service
+test -x /usr/libexec/celenn-root-mount-options
+systemctl is-enabled celenn-root-mount-options.service
 
 # System tuning shared with Bluefin and Aurora (most of it comes from Fedora,
 # ublue-os/main and projectbluefin/common; tests/vm-lib.sh vm_check_tuning

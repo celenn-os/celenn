@@ -1,4 +1,4 @@
-// Sterenn OS Tools: "Show technical details" (For experienced users), this
+// Celenn OS Tools: "Show technical details" (For experienced users), this
 // account's choice: the ujust command under each tool (tools_view.rs), the
 // version's number on Update's tile (overview.rs), the exact version and
 // the update log on Update's page (updates_details.rs). Off by default, as
@@ -14,7 +14,7 @@ pub const TEXTS: &[&str] = &[
 ];
 
 fn file() -> PathBuf {
-    system::config_dir().join("sterenn-tools/technical-details")
+    system::config_dir().join("celenn-tools/technical-details")
 }
 
 /// Whether this account shows them

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Write glyphs.json: the outlines of the wordmark "sterenn" and of the full
-name "Sterenn OS" (the wallpaper and the boot screen), in Manrope SemiBold
+"""Write glyphs.json: the outlines of the wordmark "celenn" and of the full
+name "Celenn OS" (the wallpaper and the boot screen), in Manrope SemiBold
 (weight 600), each word as one SVG path laid out with the font's own spacing
 and a slightly tighter tracking. Units are the font's (2000 per em), y down,
 the baseline at 0 and the first letter's left edge at 0. Each word also
@@ -21,7 +21,7 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.ttLib import TTFont
 from fontTools.varLib.instancer import instantiateVariableFont
 
-WORDS = ("sterenn", "Sterenn OS")
+WORDS = ("celenn", "Celenn OS")
 WEIGHT = 600
 TRACKING_EM = -0.01  # added after each letter, in em
 

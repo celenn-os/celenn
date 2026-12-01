@@ -1,4 +1,4 @@
-// Sterenn OS Tools: what the rows of more.rs show, read from the computer in
+// Celenn OS Tools: what the rows of more.rs show, read from the computer in
 // the background and again after each change (the printers, the disks, the
 // battery limit, the NVIDIA edition and its driver key, what is installed,
 // the look), and what is known before the first frame, for the toolbox to
@@ -39,7 +39,7 @@ pub struct State {
     pub(super) brew: bool,
     /// The disk the files are on (What's inside)
     pub(super) storage: Option<crate::maintenance::Disk>,
-    /// The version of Sterenn OS that runs (os-release)
+    /// The version of Celenn OS that runs (os-release)
     pub(super) version: Option<String>,
     /// The name of its release ("Polaris", os-release)
     pub(super) release: Option<String>,
@@ -271,7 +271,7 @@ mod tests {
     /// threshold, not a mouse's, not one without
     #[test]
     fn battery_limit_from_sysfs() {
-        let root = std::env::temp_dir().join(format!("sterenn-power-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("celenn-power-{}", std::process::id()));
         let supply = |name: &str, files: &[(&str, &str)]| {
             let dir = root.join(name);
             std::fs::create_dir_all(&dir).unwrap();

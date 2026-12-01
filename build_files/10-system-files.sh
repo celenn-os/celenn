@@ -54,13 +54,13 @@ GNOME_ONLY+=(
     usr/share/pixmaps/fedora_whitelogo_med.png
     usr/share/pixmaps/system-logo-white.png
 )
-# Bluefin's profile pictures (photos): Sterenn OS ships its own avatars
+# Bluefin's profile pictures (photos): Celenn OS ships its own avatars
 # (system_files/usr/share/pixmaps/faces, made by branding/avatars).
 GNOME_ONLY+=(
     usr/share/pixmaps/faces
 )
 # Bluefin's fastfetch logos (dinosaurs and a chicken), its global config and
-# its Bluefin and Bazaar user counters: Sterenn OS ships its own fastfetch
+# its Bluefin and Bazaar user counters: Celenn OS ships its own fastfetch
 # (system_files/usr/bin/ublue-fastfetch and usr/share/ublue-os/fastfetch*).
 GNOME_ONLY+=(
     etc/ublue-os/fastfetch.json
@@ -76,17 +76,17 @@ GNOME_ONLY+=(
 )
 # Bluefin's Firefox prefs force hardware video decoding past Firefox's GPU
 # blocklist: Firefox's own defaults are safer. Our Firefox defaults are
-# policies (usr/lib/tmpfiles.d/sterenn-firefox.conf).
+# policies (usr/lib/tmpfiles.d/celenn-firefox.conf).
 GNOME_ONLY+=(
     usr/share/ublue-os/firefox-config
 )
-# More Bluefin leftovers that have no use on Sterenn OS:
+# More Bluefin leftovers that have no use on Celenn OS:
 # - the rest of Bazaar (background service, config, flatpak override);
 # - projectbluefin-countme, a usage counter for other Bluefin images that
-#   exits at once on Sterenn OS;
+#   exits at once on Celenn OS;
 # - the AI agent notes about Bluefin's repositories;
 # - get-geoclue-latitude, used only by Bluefin's GNOME dynamic wallpaper;
-# - `ujust changelogs`, which shows Bluefin's release notes (Sterenn OS's
+# - `ujust changelogs`, which shows Bluefin's release notes (Celenn OS's
 #   are on its GitHub releases page);
 # - opt-in Brewfiles for GNOME apps and Bluefin wallpapers, offered by
 #   ChairLift only: Bluefin's "full desktop" GNOME Circle list, Hidamari and
@@ -110,8 +110,8 @@ GNOME_ONLY+=(
     usr/share/ublue-os/homebrew/artwork.Brewfile
 )
 # Bluefin's community and help launchers, and its Report a Problem app, which
-# files issues in Bluefin's repositories. Sterenn OS's own Documentation
-# launcher (system_files) opens the Sterenn OS guide instead. Bluefin's
+# files issues in Bluefin's repositories. Celenn OS's own Documentation
+# launcher (system_files) opens the Celenn OS guide instead. Bluefin's
 # icons of these launchers and of System Update go too: ours have their own.
 GNOME_ONLY+=(
     usr/share/applications/discourse.desktop
@@ -145,14 +145,14 @@ GNOME_ONLY+=(
     usr/share/glib-2.0/schemas/io.projectbluefin.chairlift.printers.gschema.xml
 )
 # FlatPark, the second Flatpak remote of projectbluefin/common: how far its
-# apps can be trusted is not established yet, so Sterenn OS offers it but
+# apps can be trusted is not established yet, so Celenn OS offers it but
 # leaves it off. Its descriptor moves out of remotes.d (which flatpak adds by
 # itself) to where `ujust toggle-flatpark` finds it; its filter, which hides
 # the apps that are also on Flathub, stays in /usr/share/flatpak. The filter
 # copy service is dropped: it only serves Bazaar's sandbox, and `flatpak
 # remote-add --filter` keeps its own copy of the filter in the repository.
-install -d "${STAGE}/usr/share/sterenn/flatpak"
-mv "${STAGE}/usr/share/flatpak/remotes.d/flatpark.flatpakrepo" "${STAGE}/usr/share/sterenn/flatpak/"
+install -d "${STAGE}/usr/share/celenn/flatpak"
+mv "${STAGE}/usr/share/flatpak/remotes.d/flatpark.flatpakrepo" "${STAGE}/usr/share/celenn/flatpak/"
 GNOME_ONLY+=(
     usr/lib/systemd/system/flatpark-filter-copy.path
     usr/lib/systemd/system/flatpark-filter-copy.service
@@ -168,14 +168,14 @@ done
 # `toggle-testing`, Bluefin's way to its testing tag, which `ujust
 # switch-channel testing` replaces (with stable and dev). Also `bluefin-cli`, which `ujust install-cli-tools` replaces,
 # and Bluefin's developer mode (`toggle-devmode` and its alias `devmode`):
-# Sterenn OS's own `ujust install-dev-tools` offers the same list as the tour
+# Celenn OS's own `ujust install-dev-tools` offers the same list as the tour
 # and Tools.
 python3 -I /ctx/build_files/drop-just-recipes.py \
     "${STAGE}/usr/share/ublue-os/just/shared.just" contribute
 python3 -I /ctx/build_files/drop-just-recipes.py \
     "${STAGE}/usr/share/ublue-os/just/system.just" \
     bluespeed bluefin-apps bazaar-preview toggle-testing bluefin-cli devmode toggle-devmode
-# Every listed ujust command reads verb-object, like Sterenn OS's own in
+# Every listed ujust command reads verb-object, like Celenn OS's own in
 # 60-custom.just: install- (adds apps or tools) and remove-,
 # toggle- (on/off), reset-, check-, show-, switch-, report-... Bluefin's names
 # that do not are renamed, regrouped (Apps installs things, System looks
@@ -258,10 +258,10 @@ path.write_text(text.replace(old, "").replace("\n\n\n", "\n\n"))
 PY
 
 # `ujust enroll-secure-boot-key` (projectbluefin/common) queues the akmods key
-# with Universal Blue's password: 60-custom.just has Sterenn OS's own, with
-# the password "sterennos" that the ISO uses too. Its `ujust clean-system`
+# with Universal Blue's password: 60-custom.just has Celenn OS's own, with
+# the password "celennos" that the ISO uses too. Its `ujust clean-system`
 # asks question after question: 60-custom.just's runs the script of the
-# "Clean up" button of Sterenn OS Tools (/usr/libexec/sterenn-clean).
+# "Clean up" button of Celenn OS Tools (/usr/libexec/celenn-clean).
 python3 -I /ctx/build_files/drop-just-recipes.py \
     "${STAGE}/usr/share/ublue-os/just/default.just" enroll-secure-boot-key clean-system
 
@@ -270,8 +270,8 @@ python3 -I /ctx/build_files/drop-just-recipes.py \
 sed -i '/^export LC_[A-Z_]*=en_US/d' "${STAGE}/etc/zsh/zprofile"
 
 # `ujust` with no recipe prints a link to Bluefin's documentation first:
-# point it to the Sterenn OS guide.
-sed -i 's|https://docs.projectbluefin.io/[^"]*|https://sterenn-os.github.io/sterenn/docs/|' \
+# point it to the Celenn OS guide.
+sed -i 's|https://docs.projectbluefin.io/[^"]*|https://celenn-os.github.io/celenn/docs/|' \
     "${STAGE}/usr/share/ublue-os/just/00-entry.just"
 
 # `ujust toggle-tpm2` (projectbluefin/common) runs /usr/bin/luks-tpm2-autounlock:
@@ -281,14 +281,14 @@ install -d "${STAGE}/usr/libexec"
 mv "${STAGE}/usr/bin/luks-tpm2-autounlock" "${STAGE}/usr/libexec/ublue-luks-tpm2-autounlock"
 
 cp -a "${STAGE}/." /
-# Only Sterenn OS's avatars in the profile picture folder
+# Only Celenn OS's avatars in the profile picture folder
 rm -rf /usr/share/pixmaps/faces
-cp -a /ctx/system_files/sterenn/. /
-# The wallpaper of the Sterenn Dark and Sterenn Light constellations (theme
+cp -a /ctx/system_files/celenn/. /
+# The wallpaper of the Celenn Dark and Celenn Light constellations (theme
 # bundles written by build_files/theme): our per-theme default
 for mode in Dark Light; do
     install -D -m 0644 "/usr/share/cosmic/com.system76.CosmicBackground.${mode}/v1/all" \
-        "/usr/share/cosmic/com.system76.CosmicThemeBundle.sterenn-${mode,,}.Background/v1/base"
+        "/usr/share/cosmic/com.system76.CosmicThemeBundle.celenn-${mode,,}.Background/v1/base"
 done
 
 # No Homebrew usage statistics (brew sends them unless told not to), for
@@ -298,19 +298,19 @@ install -d /etc/homebrew
 grep -qsx 'HOMEBREW_NO_ANALYTICS=1' /etc/homebrew/brew.env \
     || echo 'HOMEBREW_NO_ANALYTICS=1' >>/etc/homebrew/brew.env
 
-# Only accept key-signed Sterenn OS images (cosign.pub, signed by build.yml).
-# The scope is the whole namespace, so that switching between sterenn and
-# sterenn-nvidia is verified too.
+# Only accept key-signed Celenn OS images (cosign.pub, signed by build.yml).
+# The scope is the whole namespace, so that switching between celenn and
+# celenn-nvidia is verified too.
 IMAGE="ghcr.io/${IMAGE_VENDOR}"
-jq --arg image "$IMAGE" 'del(.transports.docker[$image + "/sterenn"])
+jq --arg image "$IMAGE" 'del(.transports.docker[$image + "/celenn"])
     | .transports.docker[$image] = [{
     "type": "sigstoreSigned",
-    "keyPath": "/etc/pki/containers/sterenn.pub",
+    "keyPath": "/etc/pki/containers/celenn.pub",
     "signedIdentity": {"type": "matchRepository"}
 }]' /etc/containers/policy.json > /tmp/policy.json
 mv /tmp/policy.json /etc/containers/policy.json
 mkdir -p /etc/containers/registries.d
-cat > /etc/containers/registries.d/sterenn.yaml <<EOF
+cat > /etc/containers/registries.d/celenn.yaml <<EOF
 docker:
   ${IMAGE}:
     use-sigstore-attachments: true

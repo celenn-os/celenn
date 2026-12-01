@@ -1,19 +1,19 @@
 #!/usr/bin/python3
-"""Patches COSMIC Files for Sterenn OS: special folder icons under /var/home.
+"""Patches COSMIC Files for Celenn OS: special folder icons under /var/home.
 
 COSMIC Files gives the XDG user folders (Documents, Downloads, Music, ...)
 their own icons (folder-documents, folder-download, ...) by looking up each
 folder's path in a table built from the user's folders ($HOME/Documents...).
-But it opens every location by its canonical path, and on Sterenn OS, as on
+But it opens every location by its canonical path, and on Celenn OS, as on
 every Fedora Atomic system, $HOME is /home/<user> while /home is a link to
 /var/home: the folders are shown as /var/home/<user>/Documents, never found in
 the table, and all get the plain folder icon.
 
 The patch also puts the canonical path of each user folder in the table,
 and two folders the table does not know: Projects (xdg-user-dirs, its
-XDG_PROJECTS_DIR) and Games (made by /usr/libexec/sterenn-games-folder, its
+XDG_PROJECTS_DIR) and Games (made by /usr/libexec/celenn-games-folder, its
 XDG_GAMES_DIR), read from the user's user-dirs.dirs, with the icons of the
-Sterenn OS icon theme (branding/icons/build.py).
+Celenn OS icon theme (branding/icons/build.py).
 Each replacement must match exactly once, so the build fails loudly when a
 new upstream version changes this code. Usage: patch.py <source dir>
 """
@@ -47,7 +47,7 @@ replace(
 """,
     r"""        special_dirs.insert(dir, "user-home");
     }
-    // Sterenn OS: the Projects and Games folders, which the dirs crate does
+    // Celenn OS: the Projects and Games folders, which the dirs crate does
     // not know, from user-dirs.dirs (lines like XDG_GAMES_DIR="$HOME/Games",
     // the path shell-escaped). A folder set to the home itself means none.
     if let (Some(config), Some(home)) = (dirs::config_dir(), dirs::home_dir()) {
@@ -79,7 +79,7 @@ replace(
             }
         }
     }
-    // Sterenn OS: locations are opened by their canonical path (/home is a
+    // Celenn OS: locations are opened by their canonical path (/home is a
     // link to /var/home on Fedora Atomic systems), so find them by it too
     let canonical: Vec<_> = special_dirs
         .iter()

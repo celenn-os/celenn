@@ -1,7 +1,7 @@
 #!/usr/bin/bash
 # Tests of the helpers that run as root through pkexec (system_files/usr/
-# libexec: sterenn-tools-helper, sterenn-updates-helper, sterenn-parental-helper,
-# sterenn-parental-extend). They are the privilege boundary: whatever the
+# libexec: celenn-tools-helper, celenn-updates-helper, celenn-parental-helper,
+# celenn-parental-extend). They are the privilege boundary: whatever the
 # calling user passes, a helper must only do the few changes it documents.
 #
 # Each helper runs from a copy whose system paths point into a temporary
@@ -34,7 +34,7 @@ stub() { # name [body]
     chmod +x "${STUBS}/$1"
 }
 for name in flatpak rpm-ostree umount mount chown groupadd usermod \
-    userdel sterenn-bootc hostnamectl; do
+    userdel celenn-bootc hostnamectl; do
     stub "${name}"
 done
 # Fail on request: FAILING="chpasswd" or "systemctl"
@@ -73,20 +73,20 @@ copy() { # helper sed-expression...
         exit 1
     fi
 }
-copy sterenn-tools-helper \
+copy celenn-tools-helper \
     -e "s|^FSTAB=/etc/fstab$|FSTAB=${T}/fstab|" \
     -e "s|^MOUNT_ROOT=/var/mnt$|MOUNT_ROOT=${T}/mnt|" \
     -e "s|/var/lib/flatpak/overrides|${T}/overrides|g" \
     -e "s|/etc/pki/akmods/certs/akmods-ublue.der|${T}/key.der|"
-copy sterenn-updates-helper \
-    -e "s|^HOLD=/var/lib/sterenn/update-hold$|HOLD=${T}/hold/update-hold|" \
-    -e "s|/usr/libexec/sterenn-bootc|${STUBS}/sterenn-bootc|g" \
+copy celenn-updates-helper \
+    -e "s|^HOLD=/var/lib/celenn/update-hold$|HOLD=${T}/hold/update-hold|" \
+    -e "s|/usr/libexec/celenn-bootc|${STUBS}/celenn-bootc|g" \
     -e "s|/etc/pki/akmods/certs/akmods-ublue.der|${T}/key.der|"
-copy sterenn-parental-helper \
-    -e "s|^CONFIG_DIR=/etc/sterenn/parental-controls$|CONFIG_DIR=${T}/rules|"
-copy sterenn-parental-extend \
-    -e "s|^STATE_DIR=/var/lib/sterenn/parental-controls$|STATE_DIR=${T}/state|" \
-    -e "s|/etc/sterenn/parental-controls/|${T}/rules/|"
+copy celenn-parental-helper \
+    -e "s|^CONFIG_DIR=/etc/celenn/parental-controls$|CONFIG_DIR=${T}/rules|"
+copy celenn-parental-extend \
+    -e "s|^STATE_DIR=/var/lib/celenn/parental-controls$|STATE_DIR=${T}/state|" \
+    -e "s|/etc/celenn/parental-controls/|${T}/rules/|"
 touch "${T}/key.der"
 
 # Runs a helper copy with the stubs: sets $status and $output, empties the log
@@ -106,65 +106,65 @@ refused() { # helper args...
         ok
     fi
 }
-refused sterenn-tools-helper
-refused sterenn-tools-helper clean now
-refused sterenn-tools-helper driver-key x
-refused sterenn-tools-helper disks
-refused sterenn-tools-helper disks 1234-ABCD
-refused sterenn-tools-helper disks 1234-ABCD=maybe
-refused sterenn-tools-helper disks "../../etc=on"
-refused sterenn-tools-helper disks "1234-ABCD=on;reboot"
-refused sterenn-tools-helper disks "1234-ABCD=on" "x=off"
-refused sterenn-tools-helper format 1234-ABCD
-refused sterenn-tools-helper hostname
-refused sterenn-tools-helper hostname ""
-refused sterenn-tools-helper hostname -sterenn
-refused sterenn-tools-helper hostname sterenn-
-refused sterenn-tools-helper hostname "Léa"
-refused sterenn-tools-helper hostname "my pc"
-refused sterenn-tools-helper hostname my.pc
-refused sterenn-tools-helper hostname "pc;reboot"
-refused sterenn-tools-helper hostname "$(printf 'a%.0s' {1..64})"
-refused sterenn-tools-helper hostname pc other
-refused sterenn-updates-helper
-refused sterenn-updates-helper rollback now
-refused sterenn-updates-helper channel dev
-refused sterenn-updates-helper channel "stable;reboot"
-refused sterenn-updates-helper channel stable testing
-refused sterenn-updates-helper pin stable-2026
-refused sterenn-updates-helper pin latest
-refused sterenn-updates-helper pin "stable-20261124 x"
-refused sterenn-updates-helper edition amd
-refused sterenn-parental-helper
-refused sterenn-parental-helper set
-refused sterenn-parental-helper set Bob
-refused sterenn-parental-helper set ../root
-refused sterenn-parental-helper set "bob;id"
-refused sterenn-parental-helper add-child bob
-refused sterenn-parental-helper remove bob
-refused sterenn-parental-extend
-refused sterenn-parental-extend bob
-refused sterenn-parental-extend bob 4
-refused sterenn-parental-extend bob 241
-refused sterenn-parental-extend bob 05
-refused sterenn-parental-extend bob 10 forever
-refused sterenn-parental-extend bob day late
+refused celenn-tools-helper
+refused celenn-tools-helper clean now
+refused celenn-tools-helper driver-key x
+refused celenn-tools-helper disks
+refused celenn-tools-helper disks 1234-ABCD
+refused celenn-tools-helper disks 1234-ABCD=maybe
+refused celenn-tools-helper disks "../../etc=on"
+refused celenn-tools-helper disks "1234-ABCD=on;reboot"
+refused celenn-tools-helper disks "1234-ABCD=on" "x=off"
+refused celenn-tools-helper format 1234-ABCD
+refused celenn-tools-helper hostname
+refused celenn-tools-helper hostname ""
+refused celenn-tools-helper hostname -celenn
+refused celenn-tools-helper hostname celenn-
+refused celenn-tools-helper hostname "Léa"
+refused celenn-tools-helper hostname "my pc"
+refused celenn-tools-helper hostname my.pc
+refused celenn-tools-helper hostname "pc;reboot"
+refused celenn-tools-helper hostname "$(printf 'a%.0s' {1..64})"
+refused celenn-tools-helper hostname pc other
+refused celenn-updates-helper
+refused celenn-updates-helper rollback now
+refused celenn-updates-helper channel dev
+refused celenn-updates-helper channel "stable;reboot"
+refused celenn-updates-helper channel stable testing
+refused celenn-updates-helper pin stable-2026
+refused celenn-updates-helper pin latest
+refused celenn-updates-helper pin "stable-20261124 x"
+refused celenn-updates-helper edition amd
+refused celenn-parental-helper
+refused celenn-parental-helper set
+refused celenn-parental-helper set Bob
+refused celenn-parental-helper set ../root
+refused celenn-parental-helper set "bob;id"
+refused celenn-parental-helper add-child bob
+refused celenn-parental-helper remove bob
+refused celenn-parental-extend
+refused celenn-parental-extend bob
+refused celenn-parental-extend bob 4
+refused celenn-parental-extend bob 241
+refused celenn-parental-extend bob 05
+refused celenn-parental-extend bob 10 forever
+refused celenn-parental-extend bob day late
 
-# --- sterenn-tools-helper ----------------------------------------------------
-run sterenn-tools-helper clean
+# --- celenn-tools-helper ----------------------------------------------------
+run celenn-tools-helper clean
 { [[ "${status}" == 0 ]] && logged "flatpak uninstall --system --unused --noninteractive -y" \
     && logged "rpm-ostree cleanup --base --repomd"; } && ok || fail "clean: ${output}"
 
 # The computer's name: hostnamectl with the name, nothing else
-run sterenn-tools-helper hostname Leas-laptop
+run celenn-tools-helper hostname Leas-laptop
 { [[ "${status}" == 0 && "$(cat "${LOG}")" == "hostnamectl hostname Leas-laptop" ]]; } \
     && ok || fail "hostname: ${output}"
-run sterenn-tools-helper hostname "$(printf 'a%.0s' {1..63})"
+run celenn-tools-helper hostname "$(printf 'a%.0s' {1..63})"
 [[ "${status}" == 0 ]] && ok || fail "hostname of 63 characters: ${output}"
 
 # A disk that is not there
 printf 'UUID=0000-1111 / ext4 defaults 0 1\n' > "${T}/fstab"
-run sterenn-tools-helper disks 1234-ABCD=on
+run celenn-tools-helper disks 1234-ABCD=on
 [[ "${status}" == 1 && "${output}" == "1234-ABCD not-found" ]] && ok || fail "missing disk: ${output}"
 
 # Turning off our line only: the other lines stay, a copy is kept
@@ -172,16 +172,16 @@ mkdir -p "${T}/mnt/Games" "${T}/overrides"
 cat > "${T}/fstab" <<'EOF'
 UUID=0000-1111 / ext4 defaults 0 1
 UUID=AAAA-BBBB /data ext4 defaults 0 2
-UUID=1234-ABCD /var/mnt/Games ext4 defaults,nosuid,nodev,nofail,x-gvfs-show,x-sterenn-disk 0 2
+UUID=1234-ABCD /var/mnt/Games ext4 defaults,nosuid,nodev,nofail,x-gvfs-show,x-celenn-disk 0 2
 EOF
 sed -i "s|/var/mnt/Games|${T}/mnt/Games|" "${T}/fstab"
 printf '[Context]\nfilesystems=%s;home;\n\n[Environment]\nA=1\n' "${T}/mnt/Games" \
     > "${T}/overrides/com.valvesoftware.Steam"
 printf '[Context]\nfilesystems=%s;\n' "${T}/mnt/Games" > "${T}/overrides/net.lutris.Lutris"
 cp "${T}/fstab" "${T}/fstab.before"
-run sterenn-tools-helper disks AAAA-BBBB=off 1234-ABCD=off
+run celenn-tools-helper disks AAAA-BBBB=off 1234-ABCD=off
 if [[ "${status}" != 0 ]] || grep -q 1234-ABCD "${T}/fstab" || ! grep -q AAAA-BBBB "${T}/fstab" \
-    || ! cmp -s "${T}/fstab.before" "${T}/fstab.sterenn.bak" || [[ -e "${T}/mnt/Games" ]]; then
+    || ! cmp -s "${T}/fstab.before" "${T}/fstab.celenn.bak" || [[ -e "${T}/mnt/Games" ]]; then
     fail "disk off: ${output}"; cat "${T}/fstab" >&2
 else
     ok
@@ -193,13 +193,13 @@ steam="$(cat "${T}/overrides/com.valvesoftware.Steam")"
 
 # An fstab that would not be valid any more is not written
 cp "${T}/fstab.before" "${T}/fstab"
-VERIFY_NEW=1 run sterenn-tools-helper disks 1234-ABCD=off
+VERIFY_NEW=1 run celenn-tools-helper disks 1234-ABCD=off
 { [[ "${status}" == 1 && "${output}" == "1234-ABCD not-closed" ]] && cmp -s "${T}/fstab.before" "${T}/fstab"; } \
     && ok || fail "invalid fstab written: ${output}"
 
 # Folder names from labels: no way out of the disks' folder
 # shellcheck source=/dev/null
-source <(sed -n '/^mount_name() {/,/^}/p' "${T}/sterenn-tools-helper")
+source <(sed -n '/^mount_name() {/,/^}/p' "${T}/celenn-tools-helper")
 # shellcheck disable=SC2034 # read by mount_name
 FSTAB="${T}/fstab" MOUNT_ROOT="${T}/mnt"
 mkdir -p "${T}/mnt/Photos" && touch "${T}/mnt/Photos/x"
@@ -210,7 +210,7 @@ for case in "My Disk|1234|My-Disk" "../../etc|1234|etc" "|12345678ABCD|Disk-1234
     [[ "${got}" == "${want}" ]] && ok || fail "mount_name '${label}': ${got}, not ${want}"
 done
 
-# --- sterenn-updates-helper --------------------------------------------------
+# --- celenn-updates-helper --------------------------------------------------
 status_json() { # image [rollback digest] [queued] [booted image, when another is staged]
     jq -n --arg image "$1" --arg rollback "${2:-}" --argjson queued "${3:-false}" \
         --arg booted "${4:-$1}" '{
@@ -223,54 +223,54 @@ status_json() { # image [rollback digest] [queued] [booted image, when another i
         }}'
 }
 mkdir -p "${T}/hold" && touch "${T}/hold/update-hold"
-BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable)" run sterenn-updates-helper channel testing
-{ [[ "${status}" == 0 ]] && logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/sterenn-os/sterenn:testing" \
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:stable)" run celenn-updates-helper channel testing
+{ [[ "${status}" == 0 ]] && logged "celenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/celenn:testing" \
     && [[ ! -e "${T}/hold/update-hold" ]]; } && ok || fail "channel testing: ${output}"
 # Turned back before the restart: the testing version waiting for it is
 # dropped, stable is not downloaded again
-BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:testing "" false ghcr.io/sterenn-os/sterenn:stable)" \
-    run sterenn-updates-helper channel stable
-{ [[ "${status}" == 0 ]] && logged "rpm-ostree cleanup --pending" && ! grep -q sterenn-bootc "${LOG}"; } \
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:testing "" false ghcr.io/celenn-os/celenn:stable)" \
+    run celenn-updates-helper channel stable
+{ [[ "${status}" == 0 ]] && logged "rpm-ostree cleanup --pending" && ! grep -q celenn-bootc "${LOG}"; } \
     && ok || fail "channel turned back before the restart: ${output}"
 # Running testing, nothing waiting: switching to stable downloads it
-BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:testing "" false ghcr.io/sterenn-os/sterenn:testing)" \
-    run sterenn-updates-helper channel stable
-{ logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/sterenn-os/sterenn:stable" \
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:testing "" false ghcr.io/celenn-os/celenn:testing)" \
+    run celenn-updates-helper channel stable
+{ logged "celenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/celenn:stable" \
     && ! grep -q "rpm-ostree" "${LOG}"; } && ok || fail "channel stable from testing: ${output}"
-BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn-nvidia:testing)" run sterenn-updates-helper pin stable-20261124
-logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/sterenn-os/sterenn-nvidia:stable-20261124" \
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn-nvidia:testing)" run celenn-updates-helper pin stable-20261124
+logged "celenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/celenn-nvidia:stable-20261124" \
     && ok || fail "pin: ${output}"
-for image in ghcr.io/sterenn-os-evil/sterenn:stable quay.io/other/image:stable \
-    ghcr.io/sterenn-os/sterenn@sha256:0000 ghcr.io/sterenn-os/sterenn ""; do
-    BOOTC_STATUS="$(status_json "${image}")" run sterenn-updates-helper channel stable
-    { [[ "${status}" == 1 ]] && ! grep -q sterenn-bootc "${LOG}"; } && ok || fail "image ${image:-none} followed: ${output}"
+for image in ghcr.io/celenn-os-evil/celenn:stable quay.io/other/image:stable \
+    ghcr.io/celenn-os/celenn@sha256:0000 ghcr.io/celenn-os/celenn ""; do
+    BOOTC_STATUS="$(status_json "${image}")" run celenn-updates-helper channel stable
+    { [[ "${status}" == 1 ]] && ! grep -q celenn-bootc "${LOG}"; } && ok || fail "image ${image:-none} followed: ${output}"
 done
-BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable)" run sterenn-updates-helper edition nvidia
-{ logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/sterenn-os/sterenn-nvidia:stable" \
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:stable)" run celenn-updates-helper edition nvidia
+{ logged "celenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/celenn-nvidia:stable" \
     && ! grep -q "mokutil --import" "${LOG}"; } && ok || fail "edition nvidia: ${output}"
-SECURE_BOOT=1 BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:testing)" run sterenn-updates-helper edition nvidia
+SECURE_BOOT=1 BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:testing)" run celenn-updates-helper edition nvidia
 logged "mokutil --import ${T}/key.der" && ok || fail "driver key not queued with Secure Boot: ${output}"
-BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn-nvidia:stable)" run sterenn-updates-helper edition nvidia
-{ [[ "${status}" == 0 ]] && ! grep -q sterenn-bootc "${LOG}"; } && ok || fail "nvidia again: ${output}"
-BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable sha256:previous)" run sterenn-updates-helper rollback
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn-nvidia:stable)" run celenn-updates-helper edition nvidia
+{ [[ "${status}" == 0 ]] && ! grep -q celenn-bootc "${LOG}"; } && ok || fail "nvidia again: ${output}"
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:stable sha256:previous)" run celenn-updates-helper rollback
 { logged "bootc rollback" && [[ "$(cat "${T}/hold/update-hold")" == "sha256:booted 45.20261127" ]]; } \
     && ok || fail "rollback: ${output}"
-BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable)" run sterenn-updates-helper rollback
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:stable)" run celenn-updates-helper rollback
 { [[ "${status}" == 1 ]] && ! logged "bootc rollback"; } && ok || fail "rollback without a previous version: ${output}"
-BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable sha256:previous true)" run sterenn-updates-helper rollback
+BOOTC_STATUS="$(status_json ghcr.io/celenn-os/celenn:stable sha256:previous true)" run celenn-updates-helper rollback
 { [[ "${status}" == 0 ]] && ! logged "bootc rollback"; } && ok || fail "rollback queued twice: ${output}"
 
-# --- sterenn-parental-helper -------------------------------------------------
+# --- celenn-parental-helper -------------------------------------------------
 export UID_bob=1001 UID_admin=1000 GROUPS_admin=wheel UID_daemon=2
 rules='{"limit":{"enabled":true,"weekdays":5000,"weekend":-3.5},"bedtime":{"enabled":false,"start":1260,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox","a;b","../x",3,"org.mozilla.firefox"]},"sites":{"blocked":["roblox.com","Bad.com","a.com --server=1.2.3.4","x","-a.com",3],"exceptions":["vikidia.org","a b.com"],"allowed":["lumni.fr"],"social":true},"extra":"x"}'
 printf '%s\n' "${rules}" > "${T}/input"
-INPUT="${T}/input" run sterenn-parental-helper set bob
+INPUT="${T}/input" run celenn-parental-helper set bob
 want='{"limit":{"enabled":true,"weekdays":1440,"weekend":0},"bedtime":{"enabled":false,"start":1260,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox"]},"sites":{"blocked":["roblox.com"],"exceptions":["vikidia.org"],"allowed":["lumni.fr"],"social":true,"only_allowed":false}}'
 { [[ "${status}" == 0 && "$(cat "${T}/rules/bob.json")" == "${want}" ]] \
-    && logged "usermod -aG sterenn-children bob" && logged "systemctl start sterenn-parental-controls.service"; } \
+    && logged "usermod -aG celenn-children bob" && logged "systemctl start celenn-parental-controls.service"; } \
     && ok || fail "set bob: ${output} $(cat "${T}/rules/bob.json" 2>/dev/null)"
 for user in admin daemon nobody; do
-    INPUT="${T}/input" run sterenn-parental-helper set "${user}"
+    INPUT="${T}/input" run celenn-parental-helper set "${user}"
     { [[ "${status}" == 1 && ! -e "${T}/rules/${user}.json" ]] && ! grep -q usermod "${LOG}"; } \
         && ok || fail "rules for ${user}: ${output}"
 done
@@ -279,7 +279,7 @@ for bad in '{"limit":{"enabled":"yes","weekdays":60,"weekend":60}}' \
     'not json' ''; do
     printf '%s\n' "${bad}" > "${T}/input"
     cp "${T}/rules/bob.json" "${T}/bob.before"
-    INPUT="${T}/input" run sterenn-parental-helper set bob
+    INPUT="${T}/input" run celenn-parental-helper set bob
     { [[ "${status}" == 1 ]] && cmp -s "${T}/rules/bob.json" "${T}/bob.before"; } \
         && ok || fail "rules '${bad}' taken: ${output}"
 done
@@ -287,22 +287,22 @@ printf 'secret\n%s\n' "${rules}" > "${T}/input"
 for args in "léa|Léa|/etc/shadow" "lea|Léa|/usr/share/pixmaps/faces/../../../etc/shadow.png" \
     "lea|Léa:0:0|" "lea||" "bob|Bob|"; do
     IFS='|' read -r user name picture <<<"${args}"
-    INPUT="${T}/input" run sterenn-parental-helper add-child "${user}" "${name}" ${picture:+"${picture}"}
+    INPUT="${T}/input" run celenn-parental-helper add-child "${user}" "${name}" ${picture:+"${picture}"}
     { [[ "${status}" != 0 ]] && ! grep -q useradd "${LOG}"; } && ok || fail "add-child ${args}: ${output}"
 done
 printf '\n%s\n' "${rules}" > "${T}/input"
-INPUT="${T}/input" run sterenn-parental-helper add-child lea Léa
+INPUT="${T}/input" run celenn-parental-helper add-child lea Léa
 { [[ "${status}" == 1 ]] && ! grep -q useradd "${LOG}"; } && ok || fail "add-child without a password: ${output}"
 # Rules that are not understood: no account is made
 printf 'secret\n%s\n' '{"limit":{"enabled":"yes"}}' > "${T}/input"
-INPUT="${T}/input" run sterenn-parental-helper add-child lea Léa
+INPUT="${T}/input" run celenn-parental-helper add-child lea Léa
 { [[ "${status}" == 1 ]] && ! grep -q useradd "${LOG}"; } && ok || fail "add-child with bad rules: ${output}"
 # A password that is refused, or rules that cannot be applied: the account is
 # removed again, with its rules, so that trying again works
 printf 'secret\n%s\n' "${rules}" > "${T}/input"
 for failing in chpasswd systemctl; do
     rm -f "${T}/created"
-    FAILING="${failing}" INPUT="${T}/input" run sterenn-parental-helper add-child lea Léa
+    FAILING="${failing}" INPUT="${T}/input" run celenn-parental-helper add-child lea Léa
     { [[ "${status}" != 0 ]] && logged "useradd --create-home --comment Léa lea" \
         && logged "userdel --remove lea" && [[ ! -e "${T}/rules/lea.json" ]] \
         && grep -q "The account lea was not created" <<<"${output}"; } \
@@ -310,26 +310,26 @@ for failing in chpasswd systemctl; do
 done
 # All goes well: the account, its password, its rules, its picture
 rm -f "${T}/created"
-INPUT="${T}/input" run sterenn-parental-helper add-child lea Léa
+INPUT="${T}/input" run celenn-parental-helper add-child lea Léa
 { [[ "${status}" == 0 && "$(cat "${T}/rules/lea.json")" == "${want}" ]] \
     && logged "useradd --create-home --comment Léa lea" && logged "chpasswd " \
-    && logged "usermod -aG sterenn-children lea" && ! grep -q userdel "${LOG}" \
+    && logged "usermod -aG celenn-children lea" && ! grep -q userdel "${LOG}" \
     && grep -q "Account lea created" <<<"${output}"; } \
     && ok || fail "add-child lea: ${output} ($(tr '\n' ';' < "${LOG}"))"
 rm -f "${T}/created" "${T}/rules/lea.json"
 
-# --- sterenn-parental-extend -------------------------------------------------
+# --- celenn-parental-extend -------------------------------------------------
 mkdir -p "${T}/state"
 now="$(date +%s)"
 printf '%s 30 bedtime\n%s 0\n' "$((now - 3 * 86400))" "$((now - 3600))" > "${T}/state/bob.extra"
-run sterenn-parental-extend bob 30 late
+run celenn-parental-extend bob 30 late
 mapfile -t lines < "${T}/state/bob.extra"
 { [[ "${status}" == 0 && "${#lines[@]}" == 2 && "${lines[0]}" == "$((now - 3600)) 0" \
     && "${lines[1]}" =~ ^[0-9]+\ 30\ late$ ]]; } && ok || fail "extend bob 30 late: ${output} ${lines[*]}"
-run sterenn-parental-extend bob day
+run celenn-parental-extend bob day
 [[ "$(tail -n 1 "${T}/state/bob.extra")" =~ ^[0-9]+\ 0$ ]] && ok || fail "extend bob day: ${output}"
 for user in lea ../bob; do
-    run sterenn-parental-extend "${user}" 30
+    run celenn-parental-extend "${user}" 30
     { [[ "${status}" == 1 ]] && [[ ! -e "${T}/state/${user}.extra" ]]; } && ok || fail "extend ${user}: ${output}"
 done
 

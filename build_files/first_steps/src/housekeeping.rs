@@ -1,7 +1,7 @@
 // Housekeeping, like Windows' Storage Sense and the Mac's "Optimize
-// storage": what Sterenn OS Tools does on its own, a few times a day, in
-// each person's session (sterenn-housekeeping.timer, a systemd user
-// timer, runs `sterenn-tools --housekeeping`, with no window).
+// storage": what Celenn OS Tools does on its own, a few times a day, in
+// each person's session (celenn-housekeeping.timer, a systemd user
+// timer, runs `celenn-tools --housekeeping`, with no window).
 //
 //   - Files that stayed in the trash for more than 30 days are deleted. The
 //     trash of the home folder only, not those of USB drives.
@@ -16,7 +16,7 @@
 //     at once.
 //
 // Both are on by default; the Free up space tool turns them off. Off is a
-// file in ~/.config/sterenn/ (keep-trash, no-disk-warning), so nothing
+// file in ~/.config/celenn/ (keep-trash, no-disk-warning), so nothing
 // is written while they stay on.
 
 use crate::common::{fill, spawn};
@@ -36,8 +36,8 @@ const LOW_SHARE: u64 = 10;
 const LOW_MAX: u64 = 20_000_000_000;
 /// A warning comes back after a week when nothing changed
 const AGAIN: Duration = Duration::from_secs(7 * 24 * 3600);
-const PARENTAL_RULES: &str = "/etc/sterenn/parental-controls";
-const ICON: &str = "sterenn-tools";
+const PARENTAL_RULES: &str = "/etc/celenn/parental-controls";
+const ICON: &str = "celenn-tools";
 
 pub const TEXTS: &[&str] = &[
     "The disk is almost full",
@@ -46,12 +46,12 @@ pub const TEXTS: &[&str] = &[
 ];
 
 fn config(name: &str) -> PathBuf {
-    xdg("XDG_CONFIG_HOME", ".config").join("sterenn").join(name)
+    xdg("XDG_CONFIG_HOME", ".config").join("celenn").join(name)
 }
 
 fn warned_file() -> PathBuf {
     xdg("XDG_STATE_HOME", ".local/state")
-        .join("sterenn")
+        .join("celenn")
         .join("disk-warned")
 }
 
@@ -213,7 +213,7 @@ fn notify(free: u64) {
     let output = std::process::Command::new("notify-send")
         .args([
             "--app-name",
-            tr("Sterenn OS Tools"),
+            tr("Celenn OS Tools"),
             "--icon",
             ICON,
             "--action",
@@ -229,14 +229,14 @@ fn notify(free: u64) {
         .output();
     match output {
         Ok(output) if String::from_utf8_lossy(&output.stdout).trim() == "open" => {
-            spawn("/usr/libexec/sterenn-tools", &["--tool", "space"]);
+            spawn("/usr/libexec/celenn-tools", &["--tool", "space"]);
         }
         Ok(_) => {}
         Err(error) => eprintln!("notify-send: {error}"),
     }
 }
 
-/// `sterenn-tools --housekeeping`: the timer's run
+/// `celenn-tools --housekeeping`: the timer's run
 pub fn run() -> i32 {
     crate::webapps::update_older();
     // The popular sites' logos, ready when the Web apps page opens

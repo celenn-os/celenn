@@ -1,4 +1,4 @@
-// Sterenn OS Tools, Update, with "Show technical details" on
+// Celenn OS Tools, Update, with "Show technical details" on
 // (tools_details.rs): the exact version, as rpm-ostree gives it with the
 // image it comes from, to copy into a question or a report; and the update
 // log, what the daily check (uupd.service) and Check now
@@ -22,7 +22,7 @@ pub const TEXTS: &[&str] = &[
 ];
 
 /// The version and its image, as `rpm-ostree status` gives them:
-/// "45.20261128.1, ghcr.io/sterenn-os/sterenn:stable"
+/// "45.20261128.1, ghcr.io/celenn-os/celenn:stable"
 fn exact(status: &Status) -> String {
     format!("{}, {}", status.booted.version, status.booted.image())
 }

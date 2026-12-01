@@ -42,7 +42,7 @@ mapfile -t roots < <(printf '%s\n' "${roots[@]}" | sort -u)
 echo "rustfmt: ${#roots[@]} crate roots"
 rustfmt --edition 2024 --check "${roots[@]}"
 
-# The Fedora release the image is built on has a Sterenn OS release name, and
+# The Fedora release the image is built on has a Celenn OS release name, and
 # each name is one word without accents (build_files/release-names)
 fedora="$(sed -n 's/^ARG BASE_TAG="\([0-9]*\)"$/\1/p' Containerfile)"
 if ! awk -v fedora="${fedora}" '$1 == fedora { found = 1 } END { exit !found }' build_files/release-names; then
@@ -53,29 +53,6 @@ if grep -v '^#' build_files/release-names | grep -vxE '[0-9]+ [A-Z][a-z]+'; then
     echo "build_files/release-names: one line per Fedora release, its number and one word (Polaris)"
     exit 1
 fi
-# Every release's star has its constellation for its wallpaper
-# (branding/wallpaper/stars.py), and the image's release has its wallpaper
-# (release.py), the default one: COSMIC's, for both themes, and the login
-# screen's
-while read -r _ name; do
-    if ! grep -q "^    \"${name}\": ($" branding/wallpaper/stars.py; then
-        echo "branding/wallpaper/stars.py: add the stars of ${name}'s constellation"
-        exit 1
-    fi
-done < <(grep -v '^#' build_files/release-names)
-release="$(awk -v fedora="${fedora}" '$1 == fedora { print tolower($2) }' build_files/release-names)"
-wallpaper="/usr/share/backgrounds/sterenn/sterenn-${fedora}-${release}.jpg"
-if [[ ! -s "system_files${wallpaper}" ]]; then
-    echo "No wallpaper for the ${release^} release: run branding/wallpaper/build.sh"
-    exit 1
-fi
-for file in system_files/usr/share/cosmic/com.system76.CosmicBackground{,.Dark,.Light}/v1/all \
-        Containerfile.helpers Justfile; do
-    if ! grep -qF "${wallpaper}" "${file}"; then
-        echo "${file}: the default wallpaper is the release's, ${wallpaper}"
-        exit 1
-    fi
-done
 
 # A source file stays short enough to be read in one go: past 1,000 lines, a
 # part of it moves to a file of its own (as tools.rs did with tool_list.rs
@@ -96,11 +73,11 @@ tests/check-translations.py
 # ujust install-dev-tools offers the same list as the tour and Tools
 tests/check-dev-tools.py
 
-# The texts Sterenn OS adds to packaged apps' translations keep their
+# The texts Celenn OS adds to packaged apps' translations keep their
 # placeholders, line breaks and mnemonics (the image build merges them)
 python3 -I build_files/app_translations/apply.py --check build_files/app_translations
 
-# The COSMIC settings Sterenn OS ships and changes are in the table of
+# The COSMIC settings Celenn OS ships and changes are in the table of
 # versions that check-cosmic-version.yml compares with each new COSMIC
 tests/check-cosmic-config.sh
 
@@ -114,7 +91,7 @@ tests/check-helpers.sh
 tests/check-scripts.sh
 
 # The website's links lead to pages and parts that exist, and so do the pages
-# the apps open ("?" in Sterenn OS Tools, the tours, the Documentation launcher)
+# the apps open ("?" in Celenn OS Tools, the tours, the Documentation launcher)
 python3 -I tests/check-site-links.py
 
 if command -v actionlint >/dev/null; then

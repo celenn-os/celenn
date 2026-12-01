@@ -1,4 +1,4 @@
-//! Writes the Sterenn OS default COSMIC themes (dark and light) with the
+//! Writes the Celenn OS default COSMIC themes (dark and light) with the
 //! frosted glass effect turned on, to $XDG_CONFIG_HOME/cosmic.
 //!
 //! COSMIC apps read the computed theme (com.system76.CosmicTheme.*), not the
@@ -22,7 +22,7 @@ use cosmic_theme::{AlphaMap, BlurStrength, Theme, ThemeBuilder};
 
 /// Dark theme accent: the middle band of the logo mark (#4f8dff).
 const ACCENT_DARK: Srgb<u8> = Srgb::new(0x4f, 0x8d, 0xff);
-/// Dark theme accent of earlier images (reverted: the cyan
+/// Dark theme accent of the images of 2026-11-26 (#266, reverted: the cyan
 /// side felt harsh and not "space" enough)
 const ACCENT_DARK_3A9DFF: Srgb<u8> = Srgb::new(0x3a, 0x9d, 0xff);
 /// Light theme accent: the deep blue of the logo's bottom band (#1d47c4), dark
@@ -98,10 +98,10 @@ fn frosted_glass(mut builder: ThemeBuilder, thickness: BlurStrength, glass: f32)
     builder
 }
 
-/// The Sterenn OS dark and light themes with the given dark accent and
+/// The Celenn OS dark and light themes with the given dark accent and
 /// frosted glass (thickness, glass opacity of the dark theme, of the light
 /// theme).
-fn sterenn(
+fn celenn(
     accent_dark: Srgb<u8>,
     thickness: BlurStrength,
     glass_dark: f32,
@@ -126,22 +126,22 @@ fn sterenn(
 /// The icon theme, part of the theme since COSMIC 1.12 (libcosmic 4c853eb;
 /// COSMIC 1.11 read it from com.system76.CosmicTk, still shipped in
 /// system_files for older accounts).
-const ICON_THEME: &str = "sterenn";
+const ICON_THEME: &str = "celenn";
 
 /// The names COSMIC Settings shows for the default themes (Appearance), and
 /// the constellations (theme bundles) that hold them. The same in every
 /// language.
-const NAME_DARK: &str = "Sterenn Dark";
-const NAME_LIGHT: &str = "Sterenn Light";
-const SLUG_DARK: &str = "sterenn-dark";
-const SLUG_LIGHT: &str = "sterenn-light";
+const NAME_DARK: &str = "Celenn Dark";
+const NAME_LIGHT: &str = "Celenn Light";
+const SLUG_DARK: &str = "celenn-dark";
+const SLUG_LIGHT: &str = "celenn-light";
 
 fn named(mut builder: ThemeBuilder, name: &str) -> ThemeBuilder {
     builder.palette.as_mut().name = name.to_owned();
     builder
 }
 
-/// The constellations (COSMIC theme bundles) "Sterenn Dark" and "Sterenn
+/// The constellations (COSMIC theme bundles) "Celenn Dark" and "Celenn
 /// Light", in the form that COSMIC Settings lists as the system's own
 /// themes (the same as System76's, pop-os/cosmic-theme-bundles): a preset
 /// ("base") of the theme and of its builder, and a package id. Their
@@ -191,18 +191,18 @@ fn write(dark: ThemeBuilder, light: ThemeBuilder) {
         .expect("write light theme");
 }
 
-/// Without an argument: the Sterenn OS themes. With "stock", "frosted",
+/// Without an argument: the Celenn OS themes. With "stock", "frosted",
 /// "glass-0.8", "glass-0.65" or "accent-3a9dff": themes from earlier images,
 /// which accounts may still hold as a copy (COSMIC's own default, written by
 /// the first-run assistant, the same with frosted glass, the default before
 /// the blue colors, the blue themes with earlier frosted glass settings, and
 /// the short-lived cyan accent). They go into
-/// /usr/share/sterenn/previous-defaults.list, so that
-/// sterenn-migrate-defaults can tell them from a user's own choice.
+/// /usr/share/celenn/previous-defaults.list, so that
+/// celenn-migrate-defaults can tell them from a user's own choice.
 fn main() {
     match std::env::args().nth(1).as_deref() {
         None => {
-            let [dark, light] = sterenn(
+            let [dark, light] = celenn(
                 ACCENT_DARK,
                 THICKNESS,
                 GLASS_OPACITY_DARK,
@@ -212,16 +212,14 @@ fn main() {
             write(dark.clone(), light.clone());
             bundles(&dark, &light);
         }
-        Some("accent-3a9dff") => write_pair(sterenn(
+        Some("accent-3a9dff") => write_pair(celenn(
             ACCENT_DARK_3A9DFF,
             THICKNESS,
             GLASS_OPACITY_DARK,
             GLASS_OPACITY_LIGHT,
         )),
-        Some("glass-0.8") => {
-            write_pair(sterenn(ACCENT_DARK, GLASS_0_8.0, GLASS_0_8.1, GLASS_0_8.1))
-        }
-        Some("glass-0.65") => write_pair(sterenn(
+        Some("glass-0.8") => write_pair(celenn(ACCENT_DARK, GLASS_0_8.0, GLASS_0_8.1, GLASS_0_8.1)),
+        Some("glass-0.65") => write_pair(celenn(
             ACCENT_DARK,
             GLASS_0_65.0,
             GLASS_0_65.1,
@@ -266,7 +264,7 @@ mod tests {
     }
 
     fn themes() -> [Theme; 2] {
-        let [dark, light] = sterenn(
+        let [dark, light] = celenn(
             ACCENT_DARK,
             THICKNESS,
             GLASS_OPACITY_DARK,
@@ -290,7 +288,7 @@ mod tests {
     }
 
     #[test]
-    fn the_sterenn_themes() {
+    fn the_celenn_themes() {
         let [dark, light] = themes();
         assert!(dark.is_dark && !light.is_dark);
         assert_eq!(

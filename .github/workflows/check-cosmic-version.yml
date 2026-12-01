@@ -4,7 +4,7 @@ name: Check Fedora and COSMIC versions
 #   - the Fedora release of Bluefin's stable tag (ghcr.io/ublue-os/bluefin),
 #     which moves to a new Fedora once Universal Blue has tested it,
 #   - the COSMIC version that this Fedora release ships.
-# It also checks that the COSMIC settings Sterenn OS ships and changes are at
+# It also checks that the COSMIC settings Celenn OS ships and changes are at
 # the versions this COSMIC reads (tests/check-cosmic-config.sh).
 # When one of them changed, it:
 #   1. opens a pull request that moves BASE_TAG and BASE_IMAGE to the new
@@ -112,7 +112,7 @@ jobs:
           fi
           echo "Fedora ${target_tag}: COSMIC ${current}, pinned: ${pinned}"
 
-          # The settings Sterenn OS ships and changes are at the versions this
+          # The settings Celenn OS ships and changes are at the versions this
           # COSMIC reads: one that moved stops the update until it is adapted
           tests/check-cosmic-config.sh "${current}"
 
@@ -257,11 +257,11 @@ jobs:
             fi
             {
               if [ "${TARGET_TAG}" != "${BASE_TAG}" ]; then
-                echo "\`${REFERENCE_IMAGE}\` is now based on Fedora ${TARGET_TAG}: move Sterenn OS from Fedora ${BASE_TAG} to Fedora ${TARGET_TAG}."
+                echo "\`${REFERENCE_IMAGE}\` is now based on Fedora ${TARGET_TAG}: move Celenn OS from Fedora ${BASE_TAG} to Fedora ${TARGET_TAG}."
                 echo
                 echo "- \`Containerfile\`: \`BASE_TAG\` ${TARGET_TAG}, \`BASE_IMAGE\` \`ghcr.io/ublue-os/base-main:${TARGET_TAG}\`."
               fi
-              echo "- Fedora ${TARGET_TAG} ships COSMIC ${CURRENT} (Sterenn OS was pinned to ${PINNED})."
+              echo "- Fedora ${TARGET_TAG} ships COSMIC ${CURRENT} (Celenn OS was pinned to ${PINNED})."
               echo "- \`build_files/theme/Cargo.toml\` and \`Cargo.lock\`: libcosmic revision and crate versions locked by cosmic-settings ${CURRENT}."
               echo "- \`build_files/first_steps/Cargo.lock\`: crate versions locked by cosmic-initial-setup ${CURRENT}."
               echo "- \`build_files/cosmic-version\`: ${CURRENT}."
