@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Packaged apps in Celenn OS's languages (French, German, Spanish, Italian,
+# Packaged apps in Sterenn OS's languages (French, German, Spanish, Italian,
 # Brazilian Portuguese). Déjà Dup's French and Italian translations lag
 # behind its texts, and Input Remapper has a partial French one and no German
 # or Spanish one: the texts they lack, in build_files/app_translations/, are

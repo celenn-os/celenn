@@ -1,4 +1,4 @@
-// Celenn OS Tools, Go back (updates_page.rs): the version that starts at
+// Sterenn OS Tools, Go back (updates_page.rs): the version that starts at
 // the next restart, the one set aside, the previous version and its button,
 // said with their days ("the version of 27 November") rather than their
 // numbers; then how it works.

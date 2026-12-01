@@ -2,7 +2,7 @@
 // window, until it is answered (a toast goes away before it is read, and a
 // card in the page would push its rows down). It says what did not work and
 // why, in plain words, and what to do: retry, open the network settings, or
-// report the problem. The same in the welcome tour, Celenn OS Tools and
+// report the problem. The same in the welcome tour, Sterenn OS Tools and
 // Parental controls: a failure is never silent, and never shown another
 // way. (One screen shows the card as its content: Update, when the system
 // version cannot be read and there is nothing else to show.)
@@ -15,7 +15,7 @@
 // failure too.
 //
 // "Report a problem" first says what the report holds, in the card, then
-// runs /usr/libexec/celenn-report-bug (the script of `ujust
+// runs /usr/libexec/sterenn-report-bug (the script of `ujust
 // report-bug`) with the error added to the system details: the form opens in
 // the browser, filled in, and nothing is sent until it is submitted there.
 
@@ -29,14 +29,14 @@ use cosmic::{Apply, Element, theme};
 use std::process::Stdio;
 use std::time::Duration;
 
-const REPORT: &str = "/usr/libexec/celenn-report-bug";
+const REPORT: &str = "/usr/libexec/sterenn-report-bug";
 /// Lines of the error output kept for the details and the report
 const DETAIL_LINES: usize = 12;
 
 pub const TEXTS: &[&str] = &[
     "“{}” did not work",
     "No internet connection. Connect to a network, then try again. Nothing was changed.",
-    "The disk is full ({} free). Free up space with Celenn OS Tools, then try again.",
+    "The disk is full ({} free). Free up space with Sterenn OS Tools, then try again.",
     "The server does not answer. Try again in a few minutes.",
     "Something unexpected went wrong. Nothing was changed.",
     "Try again",
@@ -232,7 +232,7 @@ fn launch_log() -> Option<(std::path::PathBuf, std::fs::File)> {
         .map(std::path::PathBuf::from)
         .filter(|path| path.is_absolute())
         .or_else(|| Some(std::path::PathBuf::from(std::env::var_os("HOME")?).join(".cache")))?
-        .join("celenn");
+        .join("sterenn");
     std::fs::create_dir_all(&dir).ok()?;
     let path = dir.join(format!(
         "started-{}-{}.log",
@@ -357,7 +357,7 @@ fn free_space() -> Option<u64> {
 }
 
 /// What "Report the problem" says before it opens the report
-const REPORT_NOTE: &str = "The report opens in your browser, filled in: the Celenn OS version, the hardware and this error. No files or personal data. You read it before sending it; write in your own language. Sending needs a GitHub account.";
+const REPORT_NOTE: &str = "The report opens in your browser, filled in: the Sterenn OS version, the hardware and this error. No files or personal data. You read it before sending it; write in your own language. Sending needs a GitHub account.";
 
 #[derive(Clone, Debug)]
 pub enum CardMessage {
@@ -416,7 +416,7 @@ impl<J: Clone> Card<J> {
             CardMessage::ReportOpen => {
                 self.reporting = false;
                 let error = format!("{}\n{}", self.title, self.failure.details);
-                spawn_with(REPORT, &["open"], Some(("CELENN_REPORT_ERROR", &error)));
+                spawn_with(REPORT, &["open"], Some(("STERENN_REPORT_ERROR", &error)));
             }
             CardMessage::Details => self.details = !self.details,
             CardMessage::Close => return CardAction::Close,
@@ -433,7 +433,7 @@ impl<J: Clone> Card<J> {
             )
             .to_owned(),
             Cause::DiskFull => tr(
-                "The disk is full ({} free). Free up space with Celenn OS Tools, then try again.",
+                "The disk is full ({} free). Free up space with Sterenn OS Tools, then try again.",
             )
             .replacen("{}", &free_space().map(size).unwrap_or_default(), 1),
             Cause::Server => tr("The server does not answer. Try again in a few minutes.").to_owned(),
@@ -667,7 +667,7 @@ mod tests {
         // The helper failed: its message is shown
         assert!(!cancelled(
             Some(127),
-            "/usr/libexec/celenn-updates-helper: line 40: jq: command not found\n"
+            "/usr/libexec/sterenn-updates-helper: line 40: jq: command not found\n"
         ));
         assert!(!cancelled(
             Some(127),
@@ -696,10 +696,10 @@ mod tests {
             assert_eq!(started_within("true", Vec::new(), short).await, None);
             // Still running after the watch: it works
             assert_eq!(started_within("sleep", args(&["2"]), short).await, None);
-            let missing = started_within("/usr/bin/celenn-not-there", Vec::new(), short)
+            let missing = started_within("/usr/bin/sterenn-not-there", Vec::new(), short)
                 .await
                 .expect("a program that is not there is a failure");
-            assert!(missing.details.contains("/usr/bin/celenn-not-there"));
+            assert!(missing.details.contains("/usr/bin/sterenn-not-there"));
             let failed =
                 started_within("sh", args(&["-c", "echo not installed >&2; exit 3"]), short)
                     .await

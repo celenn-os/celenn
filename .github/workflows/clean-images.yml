@@ -38,7 +38,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [celenn, celenn-nvidia]
+        image: [sterenn, sterenn-nvidia]
     permissions:
       packages: write
     steps:

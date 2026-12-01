@@ -1,4 +1,4 @@
-"""The Celenn OS mark, "sky layers": a disc cut into three bands by two curved
+"""The Sterenn OS mark, "sky layers": a disc cut into three bands by two curved
 gaps, like the layers of the sky seen from space, tilted a little.
 
 Logo units: the disc is centred on (0, 0) with radius R, y pointing down

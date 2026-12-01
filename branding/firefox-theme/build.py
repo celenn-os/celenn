@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build the Celenn theme for Firefox: a static theme (colors and pictures,
+"""Build the Sterenn theme for Firefox: a static theme (colors and pictures,
 no code).
 
 One theme holds both looks: "theme" is the light one and "dark_theme" the
@@ -24,7 +24,7 @@ across the window's width, the orbits stay at the right end, past the
 address bar.
 
 Firefox installs only add-ons signed by Mozilla, themes included. The image
-ships the signed file, system_files/usr/share/celenn/firefox/celenn-theme.xpi,
+ships the signed file, system_files/usr/share/sterenn/firefox/sterenn-theme.xpi,
 made by .github/workflows/sign-firefox-theme.yml from this script's output.
 Any change here needs a new VERSION (Mozilla signs each version once) and a
 new signed file. Firefox installs a newer version when it starts and turns it
@@ -46,8 +46,8 @@ import zipfile
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "logo"))
 import mark  # noqa: E402  (the logo mark, ../logo/mark.py)
 
-ID = "theme@celenn-os.github.io"
-VERSION = "1.1"
+ID = "theme@sterenn-os.github.io"
+VERSION = "1.0"
 
 DARK_ACCENT = "#4f8dff"
 LIGHT_ACCENT = "#1d47c4"
@@ -196,9 +196,9 @@ def files():
     """The theme's files, by path inside the add-on."""
     manifest = {
         "manifest_version": 2,
-        "name": "Celenn",
+        "name": "Sterenn",
         "version": VERSION,
-        "description": "The colors of Celenn OS, in light and dark mode.",
+        "description": "The colors of Sterenn OS, in light and dark mode.",
         "browser_specific_settings": {
             "gecko": {"id": ID, "strict_min_version": "128.0"},
         },

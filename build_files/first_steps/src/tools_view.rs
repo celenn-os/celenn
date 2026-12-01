@@ -1,4 +1,4 @@
-// Celenn OS Tools: a tool's page in the window (tools.rs). Its header (its
+// Sterenn OS Tools: a tool's page in the window (tools.rs). Its header (its
 // symbol, its name, what it does, the "?" of its guide), its rows, which
 // come from the pages that hold their state, then the way back to the
 // toolbox and, with technical details shown (tools_details.rs), the

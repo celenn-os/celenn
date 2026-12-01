@@ -1,5 +1,5 @@
 // Parental controls: every text of the app, for the translation check
-// (`celenn-parental-controls --check`, run when the image is built).
+// (`sterenn-parental-controls --check`, run when the image is built).
 
 /// Every text, for the translation check
 pub(super) const TEXTS: &[&str] = &[

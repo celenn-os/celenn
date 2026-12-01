@@ -1,4 +1,4 @@
-# Celenn OS branding
+# Sterenn OS branding
 
 ## Logo
 
@@ -6,38 +6,38 @@
 layers of the sky seen from space, tilted a little, from the palest blue at
 the top to the deepest at the bottom. `logo/mark.py` draws it with exact arcs
 (no masks), for the SVGs, the prompt font and the icons that carry it; marks
-in one color have wider gaps. The wordmark "celenn" is Manrope SemiBold,
+in one color have wider gaps. The wordmark "sterenn" is Manrope SemiBold,
 stored as outlines in `logo/glyphs.json` (written by `logo/glyphs.py`) so the
-SVGs need no font. The same file holds the full name "Celenn OS", which the
+SVGs need no font. The same file holds the full name "Sterenn OS", which the
 default wallpaper and the boot screen show.
 
-- `logo/celenn-logo.svg`: the mark (installed as the `celenn-logo` icon)
-- `logo/celenn-logo-symbolic.svg`: the mark in one color (installed as
-  `celenn-logo-symbolic`, the icon of the Celenn OS group in the App
+- `logo/sterenn-logo.svg`: the mark (installed as the `sterenn-logo` icon)
+- `logo/sterenn-logo-symbolic.svg`: the mark in one color (installed as
+  `sterenn-logo-symbolic`, the icon of the Sterenn OS group in the App
   Library)
-- `logo/celenn-readme-banner.svg`: the README header, the logo and the
+- `logo/sterenn-readme-banner.svg`: the README header, the logo and the
   name in white on the night sky of the tour (`tour/build.py`)
-- `logo/celenn-logo.png`: the mark, 512 px (Artifact Hub)
-- `logo/celenn-logo-horizontal-dark.svg` / `-light.svg`: mark + wordmark,
+- `logo/sterenn-logo.png`: the mark, 512 px (Artifact Hub)
+- `logo/sterenn-logo-horizontal-dark.svg` / `-light.svg`: mark + wordmark,
   for dark and light backgrounds
-- `logo/celenn-os-logo-horizontal-dark.svg`: mark + "Celenn OS", for dark
+- `logo/sterenn-os-logo-horizontal-dark.svg`: mark + "Sterenn OS", for dark
   backgrounds; its text alone is the name on the boot screen and in the
   default wallpaper's corner
-- `logo/celenn-os-name-dark.svg`: "Celenn OS" alone, its box fitted to the
+- `logo/sterenn-os-name-dark.svg`: "Sterenn OS" alone, its box fitted to the
   letters, beside the mark in the website's header and footer
-- `logo/celenn-favicon.svg`: the website's tab icon, the mark in its colors
+- `logo/sterenn-favicon.svg`: the website's tab icon, the mark in its colors
   for light backgrounds when the browser is light
 
 ## Boot screen
 
-The `Celenn OS` Plymouth theme, in
-`system_files/usr/share/plymouth/themes/celenn/`. It is Fedora's BGRT
+The `Sterenn OS` Plymouth theme, in
+`system_files/usr/share/plymouth/themes/sterenn/`. It is Fedora's BGRT
 theme (the PC maker's logo from the firmware, for a flicker-free boot) with
 our images:
 
 - `bgrt-fallback.png`: the mark at 192x192, shown in the middle when the
   firmware has no logo (virtual machines, some PCs)
-- `watermark.png`: "Celenn OS" alone, 70 px high, at the bottom (the
+- `watermark.png`: "Sterenn OS" alone, 70 px high, at the bottom (the
   middle of the screen already shows the mark when the PC has no logo)
 
 Regenerate both with `node plymouth/render.js` (Playwright).
@@ -51,44 +51,79 @@ Regenerate the SVGs with `python3 logo/build.py`.
 
 ## Wallpaper
 
-All 5120x2880, in `system_files/usr/share/backgrounds/celenn/`:
+All 5120x2880, in `system_files/usr/share/backgrounds/sterenn/`:
 
-- `celenn-arcs.jpg`: the logo mark, left of centre, with fainter orbits
-  around it, and the name "Celenn OS" small near the
+- `sterenn-45-polaris.jpg`, and one per later release
+  (`sterenn-<Fedora release>-<name>.jpg`): the release's wallpaper, the
+  default COSMIC wallpaper and the greeter background of its release (see
+  below)
+- `sterenn-arcs.jpg`: the logo mark, left of centre, with fainter orbits
+  around it, and the name "Sterenn OS" small near the
   bottom right corner, whole on 16:9, 16:10 and 3:2 screens once COSMIC crops the
   wallpaper to fill (4:3, 5:4 and 21:9 screens cut part of it), with no stars
   next to it (`wallpaper/shaders/echoes.frag`, `wallpaper/logo_mark.py`), the
-  default COSMIC wallpaper and the greeter background
-- `celenn-comet.jpg`: a comet high on the right, its straight blue ion tail
+  default before Sterenn OS Polaris, offered in Settings
+- `sterenn-comet.jpg`: a comet high on the right, its straight blue ion tail
   and its wider, curved dust tail streaming towards the lower left, offered
   in Settings
-- `celenn-crescent.jpg`: a large night-blue planet lit from behind, only a
+- `sterenn-crescent.jpg`: a large night-blue planet lit from behind, only a
   thin crescent showing on its left, opening to the right, with a small
   moon in the opening, offered in Settings
-- `celenn-deep-spiral.jpg`: a flat illustration, a calm night-blue field
+- `sterenn-deep-spiral.jpg`: a flat illustration, a calm night-blue field
   with a large tone-on-tone spiral and small round stars, offered in Settings
-- `celenn-eclipse.jpg`: a deep blue planet in front of its star, ringed with
+- `sterenn-eclipse.jpg`: a deep blue planet in front of its star, ringed with
   blue light and soft rays, offered in Settings
-- `celenn-galaxy.jpg`: a tilted spiral galaxy, offered in Settings
-- `celenn-gas-veils.jpg`: veils of blue gas around a star cluster, offered
+- `sterenn-galaxy.jpg`: a tilted spiral galaxy, offered in Settings
+- `sterenn-gas-veils.jpg`: veils of blue gas around a star cluster, offered
   in Settings
-- `celenn-line-orbits.jpg`: line art, bundles of orbit lines from two
+- `sterenn-line-orbits.jpg`: line art, bundles of orbit lines from two
   corners, offered in Settings
-- `celenn-milky-way.jpg`: the Milky Way rising above the curve of a deep
+- `sterenn-milky-way.jpg`: the Milky Way rising above the curve of a deep
   blue planet along the bottom, its thin atmosphere glowing where its star
   is about to rise, offered in Settings
-- `celenn-ringed-planet.jpg`: a giant ringed planet towards the lower
+- `sterenn-ringed-planet.jpg`: a giant ringed planet towards the lower
   right, its thin rings sweeping across the frame, offered in Settings
-- `celenn-orbits.jpg`: a planetary system seen from above its plane (a
+- `sterenn-orbits.jpg`: a planetary system seen from above its plane (a
   bright star, shaded planets, a ringed giant, an asteroid belt) over the
   Milky Way, the previous default, offered in Settings
-- `celenn-waves.jpg`: layered ribbons of light, offered in Settings
+- `sterenn-waves.jpg`: layered ribbons of light, offered in Settings
 
 COSMIC Settings lists the wallpapers in the order of the folders on disk
-(alphabetical in the deployed image), so the file names put the default
-(arcs) first, then the others in alphabetical order. The build moves
+(alphabetical in the deployed image), so the file names put the release
+wallpapers first (a digit sorts before a letter), oldest first, then the
+others in alphabetical order. The build moves
 COSMIC's own wallpapers to `/usr/share/backgrounds/cosmic-desktop` so that they
 come after ours (`build_files/20-cosmic.sh`).
+
+### Release wallpapers
+
+Each release is named after a star (`build_files/release-names`) and has its
+own wallpaper, drawn by `wallpaper/release.py` with the same rules so that
+they make a series:
+
+- the release's star sits where the logo sits on the arcs wallpaper, left of
+  centre, the only star with four thin rays
+- its constellation is drawn from its stars' real positions
+  (`wallpaper/stars.py`, J2000), as on a sky chart: thin lines that stop
+  short of the stars, dots sized by magnitude, turned so that it unfolds from
+  the star towards the lower right, the same size on every release, clear of
+  the panel, the dock and the name, and whole on 4:3 screens
+- circles around the star, as far apart on every release, echo the orbits
+  of the arcs wallpaper, over its night-blue field and in the logo's blues
+  (`wallpaper/shaders/release.frag`); only the scatter of the small stars
+  changes from one release to the next
+- "Sterenn OS" and the release's name, in Manrope Regular and pale blue
+  (`wallpaper/release-glyphs.json`, written by `wallpaper/release_glyphs.py`),
+  sit in the bottom right corner where the arcs wallpaper has its name
+
+The names follow the same idea: after Polaris, the brightest stars seen from
+Europe, one per constellation, so that no two release wallpapers show the
+same one. A new release name needs its constellation in `wallpaper/stars.py`
+(lint checks it); a new Fedora release in the Containerfile needs its
+wallpaper rendered and set as the default (`wallpaper/build.sh`, then the
+three `com.system76.CosmicBackground*` defaults, `Containerfile.helpers` and
+the `Justfile`; lint checks them too). The previous releases' wallpapers stay
+in the image for the accounts that picked them.
 
 Keep the main elements inside the centre so they survive cropping to 16:10,
 4:3 and 21:9. `wallpaper/build.sh` renders them all; the output is
@@ -96,11 +131,11 @@ deterministic (fixed seeds). Keep the file names: accounts that picked a
 wallpaper in Settings point to its path, and cosmic-bg shows no wallpaper at
 all when that file is gone. To take a wallpaper out, add it with the one
 that replaces it to `REPLACED_WALLPAPERS` in
-`system_files/usr/libexec/celenn-migrate-defaults`, which moves those
+`system_files/usr/libexec/sterenn-migrate-defaults`, which moves those
 accounts to the replacement at boot.
 
 The first steps tour shows the wallpapers as small thumbnails (224x126 JPEGs
-in `system_files/usr/share/celenn/wallpapers/`, same file names): run
+in `system_files/usr/share/sterenn/wallpapers/`, same file names): run
 `python3 branding/tour/thumbnails.py` from the repository root after adding, removing or changing a wallpaper
 (the image build checks that each wallpaper has its thumbnail).
 
@@ -120,7 +155,7 @@ the sky of `wallpaper/sky.py`. The waves are drawn as SVG by
 `wallpaper/concept.py`, rendered by `wallpaper/render.js` and finished by
 `wallpaper/compose.py concept` (a fine grain against banding).
 
-`wallpaper/celenn-logo-scene.jpg`, the logo as a scene, is the website's
+`wallpaper/sterenn-logo-scene.jpg`, the logo as a scene, is the website's
 header image. It was offered in Settings until 2026-11 and is kept out of the
 image for now (it may come back). It is built from two layers:
 
@@ -139,9 +174,9 @@ writes the JPEG.
 `fastfetch` (an alias of `ublue-fastfetch`) shows the mark as terminal art
 next to the system information, in place of Bluefin's dinosaurs:
 
-- `system_files/usr/share/ublue-os/fastfetch/celenn-dark.txt` /
+- `system_files/usr/share/ublue-os/fastfetch/sterenn-dark.txt` /
   `-light.txt`: the mark as text, 20 rows by 47 columns. Each cell holding
-  part of the mark is a glyph of the Celenn Prompt font (`prompt-font/`)
+  part of the mark is a glyph of the Sterenn Prompt font (`prompt-font/`)
   that draws the mark's exact shape inside that cell, in that cell's color,
   laid out for COSMIC Terminal's cells (8.4 by 20 pixels at its default
   size). So the disc is as round and smooth as text. Cells have no
@@ -158,10 +193,10 @@ next to the system information, in place of Bluefin's dinosaurs:
 
 ## Shell prompt font
 
-`system_files/usr/share/fonts/celenn/celenn-prompt.ttf`, generated
+`system_files/usr/share/fonts/sterenn/sterenn-prompt.ttf`, generated
 by `python3 prompt-font/build.py <output>` (fontTools): the arrows, the logo
 mark and the icons of the Starship prompt
-(`system_files/usr/share/celenn/starship.toml`), and the cells of the
+(`system_files/usr/share/sterenn/starship.toml`), and the cells of the
 fastfetch logo, in plane 16 private use code points. The arrows span COSMIC Terminal's whole line (1.4 times the font
 size, with its default font Noto Sans Mono); Nerd Font arrows only reach the
 font's own height there. Rebuild the font after any change to the script:
@@ -170,7 +205,7 @@ not the one the script builds (`python3 prompt-font/build.py --check <font>`).
 
 ## Icons
 
-The `Celenn OS` icon theme is Tela circle, recolored with the accent
+The `Sterenn OS` icon theme is Tela circle, recolored with the accent
 (`build_files/icon_theme/`), with a few icons of our own in front of it.
 `icons/build.py` draws them as SVG:
 
@@ -186,7 +221,7 @@ The `Celenn OS` icon theme is Tela circle, recolored with the accent
 - the live ISO's welcome tour and installer (`iso_files/welcome/*.svg`): the
   mark on a night-blue disk
 - the first steps tour's page icons and the Keyboard shortcuts app's icon
-  (`system_files/usr/share/icons/hicolor/scalable/apps/celenn-tour-*.svg`),
+  (`system_files/usr/share/icons/hicolor/scalable/apps/sterenn-tour-*.svg`),
   in the style of the dock buttons: an accent disk, white symbols, the less
   important parts in translucent white
 
@@ -224,6 +259,7 @@ repository's Apache-2.0 license. Third-party parts shipped in the image:
 | Part | Source | License |
 |------|--------|---------|
 | Wordmark letters (outlines in `logo/glyphs.json`) | [Manrope](https://github.com/sharanda/manrope) SemiBold | SIL Open Font License 1.1 |
+| Release names on the release wallpapers (outlines in `wallpaper/release-glyphs.json`) | [Manrope](https://github.com/sharanda/manrope) Regular | SIL Open Font License 1.1 |
 | Land outlines of the Earth avatar (`avatars/earth-land.txt`) | [Natural Earth](https://www.naturalearthdata.com), 1:110m land | Public domain |
 | Icon theme base | [Tela circle](https://github.com/vinceliuice/Tela-circle-icon-theme), recolored | No license file in the upstream repository (the author's other themes are GPL-3.0) |
 | Cursor theme | [Bibata](https://github.com/ful1e5/Bibata_Cursor), recolored | GPL-3.0 (its LICENSE ships with the theme) |

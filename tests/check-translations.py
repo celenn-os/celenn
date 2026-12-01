@@ -20,10 +20,10 @@ import sys
 CRATE = pathlib.Path(__file__).resolve().parent.parent / "build_files/first_steps"
 # Each program: its source root and its template
 PROGRAMS = {
-    "src/main.rs": "po/celenn-tour.pot",
-    "src/tools.rs": "po/tools/celenn-tools.pot",
-    "src/parental.rs": "po/parental/celenn-parental-controls.pot",
-    "src/parental_daemon.rs": "po/parental/celenn-parental-controls.pot",
+    "src/main.rs": "po/sterenn-tour.pot",
+    "src/tools.rs": "po/tools/sterenn-tools.pot",
+    "src/parental.rs": "po/parental/sterenn-parental-controls.pot",
+    "src/parental_daemon.rs": "po/parental/sterenn-parental-controls.pot",
 }
 TR = re.compile(r'\btr\(\s*"((?:[^"\\]|\\.)*)"\s*\)', re.S)
 # A module declaration, with the file named by #[path = "..."] when it has one
@@ -31,10 +31,10 @@ MOD = re.compile(
     r'^\s*(?:#\[path\s*=\s*"([^"]+)"\]\s*)?(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;', re.M
 )
 # The modules a program takes from the libraries the programs share
-# (celenn_apps: lib.rs, celenn_core: core.rs): `use celenn_apps::{a, b};`,
-# `use celenn_core::a::...;`, and the modules those use (crate::a)
-SHARED_LIST = re.compile(r"\bcelenn_(?:apps|core)::\{([^}]*)\}")
-SHARED_ONE = re.compile(r"\b(?:celenn_(?:apps|core)|crate)::(\w+)")
+# (sterenn_apps: lib.rs, sterenn_core: core.rs): `use sterenn_apps::{a, b};`,
+# `use sterenn_core::a::...;`, and the modules those use (crate::a)
+SHARED_LIST = re.compile(r"\bsterenn_(?:apps|core)::\{([^}]*)\}")
+SHARED_ONE = re.compile(r"\b(?:sterenn_(?:apps|core)|crate)::(\w+)")
 MSGID = re.compile(r'^msgid "((?:[^"\\]|\\.)*)"\n((?:"(?:[^"\\]|\\.)*"\n)*)', re.M)
 ENTRY = re.compile(
     r'^msgid "((?:[^"\\]|\\.)*)"\n((?:"(?:[^"\\]|\\.)*"\n)*)'

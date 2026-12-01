@@ -1,15 +1,15 @@
 #!/usr/bin/bash
-# Checks celenn-migrate-defaults on a made-up account and image defaults.
+# Checks sterenn-migrate-defaults on a made-up account and image defaults.
 # Run by 99-tests.sh; also runs outside the image:
-#   build_files/migrate-defaults-test.sh system_files/usr/libexec/celenn-migrate-defaults
+#   build_files/migrate-defaults-test.sh system_files/usr/libexec/sterenn-migrate-defaults
 set -euo pipefail
 
-SCRIPT="$(realpath "${1:-/usr/libexec/celenn-migrate-defaults}")"
+SCRIPT="$(realpath "${1:-/usr/libexec/sterenn-migrate-defaults}")"
 WORK="$(mktemp -d)"
 trap 'rm -rf "${WORK}"' EXIT
-export CELENN_DEFAULTS_DIR="${WORK}/defaults"
-export CELENN_MANIFEST="${WORK}/defaults.list"
-export CELENN_PREVIOUS="${WORK}/previous.list"
+export STERENN_DEFAULTS_DIR="${WORK}/defaults"
+export STERENN_MANIFEST="${WORK}/defaults.list"
+export STERENN_PREVIOUS="${WORK}/previous.list"
 export HOME="${WORK}/home"
 unset XDG_CONFIG_HOME XDG_STATE_HOME
 CONFIG="${HOME}/.config/cosmic"
@@ -25,13 +25,13 @@ put() { # file value
     printf '%s' "$2" >"$1"
 }
 image() { # path value: an image default
-    put "${CELENN_DEFAULTS_DIR}/$1" "$2"
+    put "${STERENN_DEFAULTS_DIR}/$1" "$2"
 }
 account() { # path value: the account's own copy
     put "${CONFIG}/$1" "$2"
 }
 manifest() {
-    "${SCRIPT}" --manifest >"${CELENN_MANIFEST}"
+    "${SCRIPT}" --manifest >"${STERENN_MANIFEST}"
 }
 migrate() { "${SCRIPT}" --user; }
 kept() { [[ "$(cat "${CONFIG}/$1")" == "$2" ]] || fail "$1 should be kept as $2"; }
@@ -47,7 +47,7 @@ LBG=com.system76.CosmicTheme.Light.Builder/v2/bg_color
 XKB=com.system76.CosmicComp/v1/xkb_config
 
 # An image from before: COSMIC's default icons, teal theme, a dock
-image "${ICONS}" '"celenn"'
+image "${ICONS}" '"sterenn"'
 image "${FONT}" '"Open Sans"'
 image "${DOCK}" '["firefox"]'
 image "${ACCENT}" 'Some("#63D0DF")'
@@ -58,7 +58,7 @@ image "${XKB}" '(layout: "us")'
 # Fedora's packaged icon theme default, and a built-in one
 mkdir -p "${WORK}/previous/com.system76.CosmicTk/v1"
 printf '"Cosmic"' >"${WORK}/previous/${ICONS}"
-"${SCRIPT}" --hash-tree "${WORK}/previous" >"${CELENN_PREVIOUS}"
+"${SCRIPT}" --hash-tree "${WORK}/previous" >"${STERENN_PREVIOUS}"
 manifest
 
 # The account: icons from the old built-in default (no choice), a font of the
@@ -84,7 +84,7 @@ gone "${BG}"
 kept "${LACCENT}" 'Some("#FF00FF")'  # light theme: user's own accent, kept as a whole
 kept "${LBG}" 'None'
 kept "${XKB}" '(layout: "us")'       # set from the installer, never touched
-grep -q '^manifest ' "${HOME}/.local/state/celenn/defaults.list" || fail "no state written"
+grep -q '^manifest ' "${HOME}/.local/state/sterenn/defaults.list" || fail "no state written"
 
 # The user then picks values equal to defaults again: with no image change,
 # nothing is looked at
@@ -136,17 +136,17 @@ kept "${WP_OUTPUT}" '(output: "Virtual-1", source: Path("/home/me/Pictures/cat.j
 # An app the image moved in the dock (MOVED_FAVORITES): in a dock of the
 # user's own where it was pinned at the end, it moves to the image's place,
 # once; moved back by the user, it stays there
-rm -f "${HOME}/.local/state/celenn/moved-favorites"
-account "${DOCK}" $'[\n    "org.mozilla.firefox",\n    "org.gnome.Calculator",\n    "io.github.celenn_os.Tools",\n]'
+rm -f "${HOME}/.local/state/sterenn/moved-favorites"
+account "${DOCK}" $'[\n    "org.mozilla.firefox",\n    "org.gnome.Calculator",\n    "io.github.sterenn_os.Tools",\n]'
 migrate
-kept "${DOCK}" $'[\n    "io.github.celenn_os.Tools",\n    "org.mozilla.firefox",\n    "org.gnome.Calculator",\n]'
-account "${DOCK}" $'[\n    "org.mozilla.firefox",\n    "io.github.celenn_os.Tools",\n]'
+kept "${DOCK}" $'[\n    "io.github.sterenn_os.Tools",\n    "org.mozilla.firefox",\n    "org.gnome.Calculator",\n]'
+account "${DOCK}" $'[\n    "org.mozilla.firefox",\n    "io.github.sterenn_os.Tools",\n]'
 migrate
-kept "${DOCK}" $'[\n    "org.mozilla.firefox",\n    "io.github.celenn_os.Tools",\n]'
+kept "${DOCK}" $'[\n    "org.mozilla.firefox",\n    "io.github.sterenn_os.Tools",\n]'
 # A dock in another format is left as it is
-rm -f "${HOME}/.local/state/celenn/moved-favorites"
-account "${DOCK}" '["org.mozilla.firefox", "io.github.celenn_os.Tools"]'
+rm -f "${HOME}/.local/state/sterenn/moved-favorites"
+account "${DOCK}" '["org.mozilla.firefox", "io.github.sterenn_os.Tools"]'
 migrate
-kept "${DOCK}" '["org.mozilla.firefox", "io.github.celenn_os.Tools"]'
+kept "${DOCK}" '["org.mozilla.firefox", "io.github.sterenn_os.Tools"]'
 
 echo "migrate-defaults-test: OK"

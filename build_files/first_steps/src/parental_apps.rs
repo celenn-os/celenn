@@ -27,9 +27,9 @@ pub const APP_DIRS: &[&str] = &[
 /// Launchers never listed: the parental controls themselves (the child asks
 /// for more time with them)
 const NEVER_LISTED: &[&str] = &[
-    "io.github.celenn_os.ParentalControls",
-    "io.github.celenn_os.ParentalControls.MoreTime",
-    "io.github.celenn_os.ParentalControlsAgent",
+    "io.github.sterenn_os.ParentalControls",
+    "io.github.sterenn_os.ParentalControls.MoreTime",
+    "io.github.sterenn_os.ParentalControlsAgent",
 ];
 
 /// Categories left unticked when a parent turns the option on (the rest of
@@ -263,9 +263,7 @@ fn launchers_in(dirs: &[PathBuf], lang: &str, every: bool) -> Vec<App> {
 }
 
 /// The line that marks the launchers hiding an application from a child
-const MARK: &str = "X-Celenn-Parental=true";
-/// The same line, written before the project was renamed
-const MARK_BEFORE_RENAME: &str = "X-CosmicBlue-Parental=true";
+const MARK: &str = "X-Sterenn-Parental=true";
 
 /// Hides from a child's launcher the applications not allowed (None: all
 /// shown), with launchers of the same id in its own applications
@@ -317,10 +315,7 @@ pub fn hide(dir: &Path, apps: &[App], allowed: Option<&BTreeSet<String>>) {
 }
 
 fn is_ours(path: &Path) -> bool {
-    std::fs::read_to_string(path).is_ok_and(|text| {
-        text.lines()
-            .any(|line| matches!(line.trim(), MARK | MARK_BEFORE_RENAME))
-    })
+    std::fs::read_to_string(path).is_ok_and(|text| text.lines().any(|line| line.trim() == MARK))
 }
 
 #[cfg(test)]
@@ -329,7 +324,7 @@ mod tests {
 
     #[test]
     fn launchers_not_listed() {
-        let dir = std::env::temp_dir().join(format!("celenn-launchers-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sterenn-launchers-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let write = |id: &str, extra: &str| {
             std::fs::write(
@@ -341,7 +336,7 @@ mod tests {
         write("org.example.Shown", "");
         write("org.example.Quiet", "NoDisplay=true\n");
         write("org.example.Gone", "Hidden=true\n");
-        write("io.github.celenn_os.ParentalControls", "");
+        write("io.github.sterenn_os.ParentalControls", "");
         let ids = |apps: Vec<App>| apps.into_iter().map(|a| a.id).collect::<Vec<_>>();
         let dirs = [dir.clone()];
         assert_eq!(
@@ -354,12 +349,12 @@ mod tests {
         assert_eq!(
             every.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(),
             [
-                "io.github.celenn_os.ParentalControls fr",
+                "io.github.sterenn_os.ParentalControls fr",
                 "org.example.Quiet fr",
                 "org.example.Shown fr"
             ]
         );
-        assert!(is_own("io.github.celenn_os.ParentalControls"));
+        assert!(is_own("io.github.sterenn_os.ParentalControls"));
         assert!(!is_own("org.example.Shown"));
     }
 

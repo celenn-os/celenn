@@ -1,9 +1,9 @@
 #!/usr/bin/bash
-# Celenn OS build entry point. Each step is a separate script.
+# Sterenn OS build entry point. Each step is a separate script.
 set -euox pipefail
 
-: "${IMAGE_NAME:=celenn}"
-: "${IMAGE_VENDOR:=celenn-os}"
+: "${IMAGE_NAME:=sterenn}"
+: "${IMAGE_VENDOR:=sterenn-os}"
 : "${UBLUE_IMAGE_TAG:=latest}"
 : "${VERSION:=}"
 export IMAGE_NAME IMAGE_VENDOR UBLUE_IMAGE_TAG VERSION

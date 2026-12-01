@@ -1,8 +1,8 @@
-// The Maintenance page of Celenn OS Tools (tools.rs): what `ujust` offers
+// The Maintenance page of Sterenn OS Tools (tools.rs): what `ujust` offers
 // to keep the computer in shape, as buttons.
 //
 //   - Disk space: how full the disk is (the Disk Usage Analyzer shows the
-//     details) and "Clean up", which runs /usr/libexec/celenn-clean, the
+//     details) and "Clean up", which runs /usr/libexec/sterenn-clean, the
 //     same script as `ujust clean-system`: app parts no app uses any more,
 //     unused container images, old Homebrew downloads, then (administrator
 //     password) the same for everyone's apps and the system's caches. The
@@ -10,7 +10,7 @@
 //   - The trash: how much it holds, "Empty". Files in it for more than 30
 //     days go by themselves, and a notification warns when the disk is
 //     almost full (housekeeping.rs); two switches turn these off.
-//   - The apps that come with Celenn OS (/usr/share/flatpak/preinstall.d):
+//   - The apps that come with Sterenn OS (/usr/share/flatpak/preinstall.d):
 //     when some were removed, "Reinstall" puts them back, as the first boot
 //     installed them.
 //   - Firmware updates: opens GNOME Firmware.
@@ -29,7 +29,7 @@ use cosmic::{Element, cosmic_theme, theme};
 use std::collections::BTreeSet;
 use std::process::{Command, Stdio};
 
-const CLEAN: &str = "/usr/libexec/celenn-clean";
+const CLEAN: &str = "/usr/libexec/sterenn-clean";
 const DISK_USAGE: &str = "org.gnome.baobab";
 const FIRMWARE: &str = "org.gnome.Firmware";
 
@@ -54,7 +54,7 @@ pub const TEXTS: &[&str] = &[
     "Like on Windows and the Mac. Newer ones can still be put back.",
     "Warn when the disk is almost full",
     "A notification when less than 10 % is free (20 GB at most).",
-    "Apps that come with Celenn OS",
+    "Apps that come with Sterenn OS",
     "All of them are installed.",
     "One of them was removed. Put it back?",
     "{} of them were removed. Put them back?",
@@ -124,7 +124,7 @@ pub struct Page {
 }
 
 /// The parts of the page, each in its own tool (tools.rs): disk space and
-/// the trash; putting back the apps that come with Celenn OS; firmware
+/// the trash; putting back the apps that come with Sterenn OS; firmware
 /// updates
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Part {
@@ -357,7 +357,7 @@ impl Page {
         self.state.as_ref().is_some_and(|state| state.firmware_app)
     }
 
-    /// How many of the apps that come with Celenn OS were removed
+    /// How many of the apps that come with Sterenn OS were removed
     pub fn missing(&self) -> usize {
         self.state.as_ref().map_or(0, |state| state.missing.len())
     }
@@ -501,14 +501,14 @@ impl Page {
         content.push(disk).push(automatic).into()
     }
 
-    /// The apps that come with Celenn OS, and the button that puts back
+    /// The apps that come with Sterenn OS, and the button that puts back
     /// the ones removed
     fn apps(&self, state: &State) -> Element<'_, Message> {
         let cosmic_theme::Spacing {
             space_xxs, space_s, ..
         } = theme::spacing();
         let idle = self.busy.is_none();
-        // Apps that come with Celenn OS
+        // Apps that come with Sterenn OS
         let caption = if state.missing.is_empty() {
             tr("All of them are installed.").to_owned()
         } else {
@@ -527,7 +527,7 @@ impl Page {
             } else {
                 Standing::Plain("view-app-grid-symbolic")
             }),
-            label(tr("Apps that come with Celenn OS"), caption),
+            label(tr("Apps that come with Sterenn OS"), caption),
         ];
         if self.busy == Some(Busy::Reinstalling) {
             apps_row.push(

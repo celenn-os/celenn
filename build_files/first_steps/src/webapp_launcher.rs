@@ -1,14 +1,14 @@
 // Web apps (webapps.rs): what makes one. A web app is Firefox (the Flatpak
-// that comes with Celenn OS) with a profile of its own and without its
+// that comes with Sterenn OS) with a profile of its own and without its
 // toolbars:
-//   ~/.local/share/applications/io.github.celenn_os.WebApp_<host>.desktop
+//   ~/.local/share/applications/io.github.sterenn_os.WebApp_<host>.desktop
 //       the launcher: `flatpak run org.mozilla.firefox --name <id>
 //       --profile <profile> <address>`; --name gives the window the
 //       launcher's id (its Wayland app_id), so the dock shows it as its own
 //       app with its own icon
 //   ~/.local/share/icons/hicolor/{256x256,scalable}/apps/<id>.{png,svg}
 //       its icon (webapp_icons.rs)
-//   ~/.var/app/org.mozilla.firefox/data/celenn-web-apps/<host>/
+//   ~/.var/app/org.mozilla.firefox/data/sterenn-web-apps/<host>/
 //       the profile (Firefox's folder, so the Flatpak can use it): its
 //       user.js hides the tabs and the address bar (chrome/userChrome.css),
 //       and opens what would be a new tab in a new window instead
@@ -17,16 +17,13 @@
 use std::path::{Path, PathBuf};
 
 /// What launchers of web apps start with
-pub const ID_PREFIX: &str = "io.github.celenn_os.WebApp_";
+pub const ID_PREFIX: &str = "io.github.sterenn_os.WebApp_";
 
 /// The launchers' own category, which the app list's folder shows
-pub const CATEGORY: &str = "X-Celenn-WebApp";
+pub const CATEGORY: &str = "X-Sterenn-WebApp";
 
 /// The launcher's key that keeps the web app's address
-pub const URL_KEY: &str = "X-Celenn-WebApp-Url";
-
-/// The same key, in launchers made before the project was renamed
-pub const URL_KEY_BEFORE_RENAME: &str = "X-CosmicBlue-WebApp-Url";
+pub const URL_KEY: &str = "X-Sterenn-WebApp-Url";
 
 pub const FIREFOX: &str = "org.mozilla.firefox";
 
@@ -79,7 +76,7 @@ pub fn icon_file(id: &str) -> Option<PathBuf> {
 /// Its Firefox profile (in Firefox's own folder, which the Flatpak sees)
 pub fn profile(id: &str) -> PathBuf {
     let name = id.strip_prefix(ID_PREFIX).unwrap_or(id);
-    crate::system::home().join(format!(".var/app/{FIREFOX}/data/celenn-web-apps/{name}"))
+    crate::system::home().join(format!(".var/app/{FIREFOX}/data/sterenn-web-apps/{name}"))
 }
 
 pub fn firefox_installed() -> bool {
@@ -106,7 +103,7 @@ pub fn host(url: &str) -> Option<&str> {
 }
 
 /// The launcher id of a site: one per host ("web.whatsapp.com" →
-/// io.github.celenn_os.WebApp_web_whatsapp_com). A dot becomes "_" and a
+/// io.github.sterenn_os.WebApp_web_whatsapp_com). A dot becomes "_" and a
 /// hyphen "__", so that two hosts never share an id: a host has no "_",
 /// and no "-" next to a dot.
 pub fn app_id(url: &str) -> Option<String> {
@@ -197,7 +194,7 @@ pub fn installed() -> Vec<WebApp> {
             Some(WebApp {
                 id: id.to_owned(),
                 name: value("Name")?,
-                url: value(URL_KEY).or_else(|| value(URL_KEY_BEFORE_RENAME))?,
+                url: value(URL_KEY)?,
             })
         })
         .collect();
@@ -233,7 +230,7 @@ pub fn write_profile(profile: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(profile.join("chrome"))?;
     std::fs::write(
         profile.join("user.js"),
-        "// Celenn OS web app (Celenn OS Tools)\n\
+        "// Sterenn OS web app (Sterenn OS Tools)\n\
          user_pref(\"toolkit.legacyUserProfileCustomizations.stylesheets\", true);\n\
          user_pref(\"browser.tabs.inTitlebar\", 0);\n\
          user_pref(\"browser.toolbars.bookmarks.visibility\", \"never\");\n\
@@ -249,7 +246,7 @@ pub fn write_profile(profile: &Path) -> std::io::Result<()> {
     )?;
     std::fs::write(
         profile.join("chrome/userChrome.css"),
-        "/* Celenn OS web app: only the page */\n\
+        "/* Sterenn OS web app: only the page */\n\
          #TabsToolbar, #nav-bar, #PersonalToolbar, #sidebar-main, #sidebar-box {\n  \
          visibility: collapse !important;\n}\n",
     )
@@ -294,7 +291,7 @@ pub fn pin(id: &str, on: bool) {
 /// pinned after that, as a new web app's, gets a blank icon that opens
 /// nothing. COSMIC's panel starts the app list again at once when it ends:
 /// it is ended (this person's own) so that it reads the new launcher.
-/// (/usr/libexec/celenn-dock-refresh does the same for the apps installed on
+/// (/usr/libexec/sterenn-dock-refresh does the same for the apps installed on
 /// the first boot.)
 pub fn restart_dock() {
     use std::os::unix::fs::MetadataExt;
@@ -334,7 +331,7 @@ mod tests {
     fn ids_per_host() {
         assert_eq!(
             app_id("https://web.whatsapp.com/").as_deref(),
-            Some("io.github.celenn_os.WebApp_web_whatsapp_com")
+            Some("io.github.sterenn_os.WebApp_web_whatsapp_com")
         );
         assert_eq!(
             app_id("https://www.netflix.com/"),
@@ -345,7 +342,7 @@ mod tests {
         assert_ne!(app_id("https://a-b.com/"), app_id("https://a.b.com/"));
         assert_eq!(
             app_id("https://a-b.com/").as_deref(),
-            Some("io.github.celenn_os.WebApp_a__b_com")
+            Some("io.github.sterenn_os.WebApp_a__b_com")
         );
         for (_, url, _) in crate::webapps::SITES {
             assert!(normalize(url).is_some(), "{url}");
@@ -355,26 +352,26 @@ mod tests {
 
     #[test]
     fn validates_ids() {
-        assert!(valid_id("io.github.celenn_os.WebApp_laposte_fr"));
-        assert!(!valid_id("io.github.celenn_os.WebApp_"));
-        assert!(!valid_id("io.github.celenn_os.WebApp_.."));
-        assert!(!valid_id("io.github.celenn_os.WebApp_a/b"));
-        assert!(!valid_id("io.github.celenn_os.WebApp_a b"));
+        assert!(valid_id("io.github.sterenn_os.WebApp_laposte_fr"));
+        assert!(!valid_id("io.github.sterenn_os.WebApp_"));
+        assert!(!valid_id("io.github.sterenn_os.WebApp_.."));
+        assert!(!valid_id("io.github.sterenn_os.WebApp_a/b"));
+        assert!(!valid_id("io.github.sterenn_os.WebApp_a b"));
         assert!(!valid_id("org.mozilla.firefox"));
     }
 
     #[test]
     fn launcher_runs_firefox() {
         let entry = desktop_entry(
-            "io.github.celenn_os.WebApp_laposte_fr",
+            "io.github.sterenn_os.WebApp_laposte_fr",
             "La Poste",
             "https://laposte.fr/?a=1%20",
-            Path::new("/home/a/.var/app/org.mozilla.firefox/data/celenn-web-apps/laposte_fr"),
+            Path::new("/home/a/.var/app/org.mozilla.firefox/data/sterenn-web-apps/laposte_fr"),
         );
         assert!(entry.contains(
-            "Exec=flatpak run org.mozilla.firefox --name io.github.celenn_os.WebApp_laposte_fr --profile \"/home/a/.var/app/org.mozilla.firefox/data/celenn-web-apps/laposte_fr\" \"https://laposte.fr/?a=1%%20\"\n"
+            "Exec=flatpak run org.mozilla.firefox --name io.github.sterenn_os.WebApp_laposte_fr --profile \"/home/a/.var/app/org.mozilla.firefox/data/sterenn-web-apps/laposte_fr\" \"https://laposte.fr/?a=1%%20\"\n"
         ));
-        assert!(entry.contains("StartupWMClass=io.github.celenn_os.WebApp_laposte_fr\n"));
+        assert!(entry.contains("StartupWMClass=io.github.sterenn_os.WebApp_laposte_fr\n"));
     }
 
     /// The system's dock favorites (system_files) read as cosmic-app-list

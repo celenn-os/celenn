@@ -1,4 +1,4 @@
-// Celenn OS Tools, the toolbox (the window's first page): where things
+// Sterenn OS Tools, the toolbox (the window's first page): where things
 // stand, in one line; a search through every tool and setting; then the
 // tools as tiles, in groups, each saying how things are (tools.rs asks the
 // pages that know), and under them the tools for experienced users, the

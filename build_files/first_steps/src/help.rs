@@ -1,9 +1,9 @@
-// The Help page of Celenn OS Tools (tools.rs): the guide first, the first
+// The Help page of Sterenn OS Tools (tools.rs): the guide first, the first
 // steps again, then a place to ask questions and the bug report of `ujust
 // report-bug`, as buttons.
-// "Report a problem" runs /usr/libexec/celenn-report-bug, the same
+// "Report a problem" runs /usr/libexec/sterenn-report-bug, the same
 // script as `ujust report-bug`: it opens the bug report form with the system
-// details filled in (celenn-system-info: no personal data). The page
+// details filled in (sterenn-system-info: no personal data). The page
 // shows those details first, and can copy them. A page or a form that does
 // not open is handed to the window, which shows its card (tools.rs).
 
@@ -15,10 +15,10 @@ use cosmic::iced::{Alignment, Length};
 use cosmic::widget::{self, settings, text};
 use cosmic::{Apply, Element, cosmic_theme, theme};
 
-const DOCS: &str = "/usr/bin/celenn-docs";
-const QUESTIONS: &str = "https://github.com/celenn-os/celenn/discussions/categories/q-a";
-const REPORT: &str = "/usr/libexec/celenn-report-bug";
-const SYSTEM_INFO: &str = "/usr/libexec/celenn-system-info";
+const DOCS: &str = "/usr/bin/sterenn-docs";
+const QUESTIONS: &str = "https://github.com/sterenn-os/sterenn/discussions/categories/q-a";
+const REPORT: &str = "/usr/libexec/sterenn-report-bug";
+const SYSTEM_INFO: &str = "/usr/libexec/sterenn-system-info";
 
 pub const TEXTS: &[&str] = &[
     "Find answers, ask a question, or tell us what goes wrong.",
@@ -29,7 +29,7 @@ pub const TEXTS: &[&str] = &[
     "The guided tour of the first start.",
     "Talk to someone",
     "Ask a question",
-    "Other users and the makers of Celenn OS answer. Needs a free GitHub account.",
+    "Other users and the makers of Sterenn OS answer. Needs a free GitHub account.",
     "Report a problem",
     "Prepares a report with the details of this computer, without personal data. Needs a GitHub account.",
     "Show the details",
@@ -184,7 +184,7 @@ impl Page {
             .add(row(
                 "dialog-question-symbolic",
                 tr("Ask a question"),
-                "Other users and the makers of Celenn OS answer. Needs a free GitHub account.",
+                "Other users and the makers of Sterenn OS answer. Needs a free GitHub account.",
                 open(Message::Questions),
             ))
             .add(
