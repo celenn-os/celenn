@@ -297,6 +297,19 @@ pub fn is_admin() -> bool {
     })
 }
 
+/// What getent answers ("" when it knows nothing, or is not there)
+fn getent(args: &[&str]) -> String {
+    Command::new("getent")
+        .args(args)
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned())
+        .unwrap_or_default()
+}
+
 /// The administrators' first names, as their accounts give them (the
 /// first word of the full name, else the login): the wheel group's
 /// members, which every account can read. For "A padlock marks what asks
@@ -304,17 +317,6 @@ pub fn is_admin() -> bool {
 pub fn admin_names() -> &'static [String] {
     static NAMES: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
     NAMES.get_or_init(|| {
-        let getent = |args: &[&str]| {
-            Command::new("getent")
-                .args(args)
-                .stdin(Stdio::null())
-                .stderr(Stdio::null())
-                .output()
-                .ok()
-                .filter(|output| output.status.success())
-                .map(|output| String::from_utf8_lossy(&output.stdout).trim().to_owned())
-                .unwrap_or_default()
-        };
         // wheel:x:10:marie,paul
         let group = getent(&["group", "wheel"]);
         group
@@ -330,6 +332,15 @@ pub fn admin_names() -> &'static [String] {
             })
             .collect()
     })
+}
+
+/// The first name of the person whose session this is (the first word of
+/// their account's full name, else their login): "Welcome, Léa" in a
+/// child's first steps tour
+pub fn own_first_name() -> String {
+    let login = std::env::var("USER").unwrap_or_default();
+    let account = getent(&["passwd", &login]);
+    first_name(&account).unwrap_or(&login).to_owned()
 }
 
 /// The first word of the full name of an account (a line of passwd), if
