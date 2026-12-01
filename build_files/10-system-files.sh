@@ -271,7 +271,7 @@ sed -i '/^export LC_[A-Z_]*=en_US/d' "${STAGE}/etc/zsh/zprofile"
 
 # `ujust` with no recipe prints a link to Bluefin's documentation first:
 # point it to the Sterenn OS guide.
-sed -i 's|https://docs.projectbluefin.io/[^"]*|https://celenn-os.github.io/sterenn/docs/|' \
+sed -i 's|https://docs.projectbluefin.io/[^"]*|https://sterenn-os.github.io/sterenn/docs/|' \
     "${STAGE}/usr/share/ublue-os/just/00-entry.just"
 
 # `ujust toggle-tpm2` (projectbluefin/common) runs /usr/bin/luks-tpm2-autounlock:
