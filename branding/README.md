@@ -22,7 +22,7 @@ default wallpaper and the boot screen show.
   for dark and light backgrounds
 - `logo/sterenn-os-logo-horizontal-dark.svg`: mark + "Sterenn OS", for dark
   backgrounds; its text alone is the name on the boot screen and in the
-  default wallpaper's corner
+  release wallpapers' corner
 - `logo/sterenn-os-name-dark.svg`: "Sterenn OS" alone, its box fitted to the
   letters, beside the mark in the website's header and footer
 - `logo/sterenn-favicon.svg`: the website's tab icon, the mark in its colors
@@ -58,10 +58,7 @@ All 5120x2880, in `system_files/usr/share/backgrounds/sterenn/`:
   default COSMIC wallpaper and the greeter background of its release (see
   below)
 - `sterenn-arcs.jpg`: the logo mark, left of centre, with fainter orbits
-  around it, and the name "Sterenn OS" small near the
-  bottom right corner, whole on 16:9, 16:10 and 3:2 screens once COSMIC crops the
-  wallpaper to fill (4:3, 5:4 and 21:9 screens cut part of it), with no stars
-  next to it (`wallpaper/shaders/echoes.frag`, `wallpaper/logo_mark.py`), the
+  around it (`wallpaper/shaders/echoes.frag`, `wallpaper/logo_mark.py`), the
   default before Sterenn OS Polaris, offered in Settings
 - `sterenn-comet.jpg`: a comet high on the right, its straight blue ion tail
   and its wider, curved dust tail streaming towards the lower left, offered
@@ -105,7 +102,9 @@ they make a series:
   changes from one release to the next
 - "Sterenn OS" and the release's name, in Manrope Regular and pale blue
   (`wallpaper/release-glyphs.json`, written by `wallpaper/release_glyphs.py`),
-  sit in the bottom right corner where the arcs wallpaper has its name
+  sit in the bottom right corner, whole on 16:9, 16:10 and 3:2 screens once
+  COSMIC crops the wallpaper to fill (4:3, 5:4 and 21:9 screens cut part of
+  it), with no stars next to them
 
 The names follow the same idea: after Polaris, the brightest stars seen from
 Europe, one per constellation, so that no two release wallpapers show the

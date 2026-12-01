@@ -13,7 +13,7 @@ follow the same rules, so that they make a series:
   orbits of the arcs wallpaper, over its night-blue field
   (shaders/release.frag); only the scatter of the small stars changes
 - "Sterenn OS" and the release's name in the bottom right corner, where
-  the arcs wallpaper has the name, the release's name in Manrope Regular,
+  the arcs wallpaper had its name, the release's name in Manrope Regular,
   pale blue (release-glyphs.json, written by release_glyphs.py)
 Usage: release.py OUT_DIR   (sterenn-<Fedora release>-<name>.jpg for each
                              release up to Containerfile's BASE_TAG)
@@ -92,8 +92,9 @@ def figure(name):
 
 
 def corner(name):
-    """The SVG of "Sterenn OS <name>" (right-aligned where the arcs wallpaper
-    has its name, same letters) and its box in pixels."""
+    """The SVG of "Sterenn OS <name>" (right-aligned at logo_mark.NAME_BOX,
+    where the arcs wallpaper had its name, same letters) and its box in
+    pixels."""
     k = logo_mark.NAME_K                    # pixels per logo unit
     s = 54 / WORD["ascender"]               # logo units per font unit (logo/build.py)
     own = GLYPHS["names"][name]
