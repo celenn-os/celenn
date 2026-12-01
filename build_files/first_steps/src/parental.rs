@@ -13,6 +13,9 @@
 //     1 minutes before the session closes, with an "Ask for more time"
 //     button, and tells the service which application is in front
 //     (parental_focus.rs);
+//   - in a child's panel, the time left as a disc that empties, and on a
+//     click how long is left, when the session closes and "Ask for more
+//     time" (an applet, parental_panel.rs);
 //   - that button's window: a parent gives some more time (a few clicks,
 //     or a typed duration, up to 4 h) or no limit for the day, with their
 //     password, there and then; it shows when the session will close.
@@ -30,6 +33,9 @@
 //   sterenn-parental-controls --user NAME   the same, on a child's page
 //   sterenn-parental-controls --more-time   the "more time" window
 //   sterenn-parental-controls --agent       the warnings (autostart)
+//   sterenn-parental-controls --panel       the time left, in the panel
+//                                               (an applet, see
+//                                               parental_panel.rs)
 //   sterenn-parental-controls --check       image build test: every text
 //                                               has its translations
 //
@@ -53,6 +59,7 @@ mod parental_agent;
 mod parental_fields;
 mod parental_focus;
 mod parental_more_time;
+mod parental_panel;
 mod parental_site_lists;
 mod parental_texts;
 mod parental_view;
@@ -85,12 +92,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     i18n::init(&i18n::PARENTAL);
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.iter().any(|arg| arg == "--check") {
-        let texts: Vec<&str> = [TEXTS, failure::TEXTS, units::TEXTS].concat();
+        let texts: Vec<&str> =
+            [TEXTS, parental_panel::TEXTS, failure::TEXTS, units::TEXTS].concat();
         let checked = i18n::check(&i18n::PARENTAL, &texts);
         std::process::exit(if checked { 0 } else { 1 });
     }
     if args.iter().any(|arg| arg == "--agent") {
         agent();
+        return Ok(());
+    }
+    if args.iter().any(|arg| arg == "--panel") {
+        parental_panel::run()?;
         return Ok(());
     }
     let mode = if args.iter().any(|arg| arg == "--more-time") {
