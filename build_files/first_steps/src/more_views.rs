@@ -54,10 +54,22 @@ impl Page {
             ),
             _ => tr("Unknown").to_owned(),
         };
-        let system = state
-            .version
-            .as_deref()
-            .map_or_else(|| tr("Unknown").to_owned(), crate::when::version);
+        // Sterenn OS Polaris: version of 30 November (F45.20261130.1)
+        let name = state.release.as_deref().map_or_else(
+            || "Sterenn OS".to_owned(),
+            |name| format!("Sterenn OS {name}"),
+        );
+        let system = state.version.as_deref().map_or_else(
+            || tr("Unknown").to_owned(),
+            |version| match crate::when::version_day(version) {
+                Some(_) => format!(
+                    "{} ({})",
+                    crate::when::version(version),
+                    crate::updates_status::shown_version(version)
+                ),
+                None => crate::when::version(version),
+            },
+        );
         // What it is made of first, then its name
         settings::section()
             .add(info_row("computer-symbolic", "Model", model))
@@ -75,7 +87,7 @@ impl Page {
             .add(
                 settings::item_row(vec![
                     state_icon("sterenn-logo-symbolic", false),
-                    two_lines(row_title("Sterenn OS".to_owned()).into(), system),
+                    two_lines(row_title(name).into(), system),
                 ])
                 .spacing(theme::spacing().space_s),
             )

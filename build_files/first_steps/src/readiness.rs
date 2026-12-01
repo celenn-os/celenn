@@ -123,8 +123,8 @@ pub fn report(checks: &[Check], version: &str) -> String {
     text
 }
 
-/// Sterenn OS's version as people read it (VERSION of os-release,
-/// F45.20261130.1: 40-image-info.sh), for the report
+/// Sterenn OS's release and version as people read them (VERSION of
+/// os-release, "Polaris (F45.20261130.1)": 40-image-info.sh), for the report
 pub fn os_version() -> String {
     read("/usr/lib/os-release")
         .lines()
@@ -570,8 +570,8 @@ mod tests {
 
     #[test]
     fn forum_report() {
-        let report = report(&[memory(4), memory(16)], "F45.20261125");
-        assert!(report.starts_with("Sterenn OS F45.20261125, live session\n"));
+        let report = report(&[memory(4), memory(16)], "Polaris (F45.20261125)");
+        assert!(report.starts_with("Sterenn OS Polaris (F45.20261125), live session\n"));
         assert!(report.contains("[Check] Memory: 4 GB"));
         assert!(report.contains("[OK] Memory: 16 GB of memory."));
     }

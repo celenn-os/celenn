@@ -8,12 +8,34 @@ const IMAGE_INFO: &str = "/usr/share/ublue-os/image-info.json";
 /// The version of Sterenn OS that runs ("45.20261128.1", IMAGE_VERSION of
 /// os-release), None when unknown
 pub fn image_version() -> Option<String> {
-    std::fs::read_to_string("/usr/lib/os-release")
-        .ok()?
+    os_release("IMAGE_VERSION")
+}
+
+/// The name of the Sterenn OS release that runs ("Polaris": one per Fedora
+/// release, build_files/release-names), from VERSION_CODENAME of
+/// os-release ("polaris"); None when unknown
+pub fn release_name() -> Option<String> {
+    os_release("VERSION_CODENAME").and_then(|codename| release_name_of(&codename))
+}
+
+/// "polaris" -> "Polaris"
+fn release_name_of(codename: &str) -> Option<String> {
+    let mut chars = codename.chars();
+    let first = chars.next()?;
+    Some(first.to_uppercase().chain(chars).collect())
+}
+
+/// A value of /usr/lib/os-release, None when missing or empty
+fn os_release(key: &str) -> Option<String> {
+    value_of(&std::fs::read_to_string("/usr/lib/os-release").ok()?, key)
+}
+
+fn value_of(os_release: &str, key: &str) -> Option<String> {
+    os_release
         .lines()
-        .find_map(|line| line.strip_prefix("IMAGE_VERSION="))
-        .map(|version| version.trim_matches('"').to_owned())
-        .filter(|version| !version.is_empty())
+        .find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
+        .map(|value| value.trim_matches('"').to_owned())
+        .filter(|value| !value.is_empty())
 }
 
 /// "sterenn" or "sterenn-nvidia", the image names (empty when unknown)
@@ -61,6 +83,28 @@ fn nvidia_card(devices: &Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_release_from_os_release() {
+        let text = "NAME=\"Sterenn OS\"\nVERSION=\"Polaris (F45.20261130.1)\"\n\
+                    VERSION_ID=45\nVERSION_CODENAME=polaris\nIMAGE_VERSION=\"45.20261130.1\"\n";
+        assert_eq!(
+            value_of(text, "IMAGE_VERSION").as_deref(),
+            Some("45.20261130.1")
+        );
+        assert_eq!(
+            value_of(text, "VERSION").as_deref(),
+            Some("Polaris (F45.20261130.1)")
+        );
+        assert_eq!(
+            value_of(text, "VERSION_CODENAME").as_deref(),
+            Some("polaris")
+        );
+        assert_eq!(value_of(text, "VARIANT_ID"), None);
+        assert_eq!(value_of("VERSION_CODENAME=\n", "VERSION_CODENAME"), None);
+        assert_eq!(release_name_of("polaris").as_deref(), Some("Polaris"));
+        assert_eq!(release_name_of(""), None);
+    }
 
     #[test]
     fn reads_the_image_name() {
