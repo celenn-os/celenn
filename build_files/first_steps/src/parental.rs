@@ -282,6 +282,8 @@ enum Message {
     Search(String),
     /// "Applications validated by a parent" turned on or off
     AppsEnabled(bool),
+    /// May add and change files in the Family folder
+    FamilyFolder(bool),
     /// An application ticked or unticked
     Allow(String, bool),
     /// "Block it": the terminals allowed, unticked
@@ -868,6 +870,13 @@ impl Application for App {
                 if on && rules.allowed_apps.is_empty() {
                     rules.allowed_apps = self.usual_apps();
                 }
+                return self.update(Message::Rules(rules));
+            }
+            Message::FamilyFolder(on) => {
+                let Some(mut rules) = self.shown_rules() else {
+                    return Task::none();
+                };
+                rules.family_folder = on;
                 return self.update(Message::Rules(rules));
             }
             Message::Allow(id, on) => {
