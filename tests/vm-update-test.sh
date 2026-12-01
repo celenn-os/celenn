@@ -9,7 +9,7 @@
 #
 # Usage: tests/vm-update-test.sh <from image> <to image> <output dir>
 #   Both images are registry references, e.g.
-#   ghcr.io/sterenn-os/sterenn:stable ghcr.io/sterenn-os/sterenn:20261106
+#   ghcr.io/celenn-os/sterenn:stable ghcr.io/celenn-os/sterenn:20261106
 # Needs: podman, skopeo, qemu-system-x86_64, OVMF, socat, openssh-client, jq, KVM.
 set -euo pipefail
 trap 'echo "::error::Command failed at line ${LINENO}: ${BASH_COMMAND}"' ERR

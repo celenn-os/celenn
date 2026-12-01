@@ -759,7 +759,7 @@ desktop_tour() {
         status="$(jq -n --arg ready "${major}.${day}" \
             --arg current "${major}.$(date -u -d "${day} -7 days" +%Y%m%d)" \
             --arg previous "${major}.$(date -u -d "${day} -14 days" +%Y%m%d)" \
-            --arg image "ostree-image-signed:docker://ghcr.io/sterenn-os/sterenn:stable" \
+            --arg image "ostree-image-signed:docker://ghcr.io/celenn-os/sterenn:stable" \
             '{deployments: [
                 {version: $ready, "container-image-reference": $image, booted: false, staged: true},
                 {version: $current, "container-image-reference": $image, booted: true, staged: false},
