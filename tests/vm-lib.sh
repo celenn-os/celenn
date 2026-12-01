@@ -2018,13 +2018,13 @@ PROBE
 
     # The time left in the panel (parental_panel.rs): COSMIC's panel starts
     # it in every session. In an adult's it only waits (one thread, no window)
-    local applet
-    applet="$(vm "pgrep -u ${DEMO_USER} -f -- 'sterenn-parental-controls --panel' | head -n 1")" || applet=""
-    if [[ -z "${applet}" ]]; then
-        problem "COSMIC's panel did not start the time left in the session"
-    elif [[ "$(vm "ls /proc/${applet}/task | wc -l")" != 1 ]]; then
-        problem "the time left does more than wait in an adult's session"
-    fi
+    local applet="pgrep -u ${DEMO_USER} -f -- '^/usr/libexec/sterenn-parental-controls --panel' | head -n 1"
+    local threads="ls /proc/\$(${applet})/task 2>/dev/null | wc -l"
+    case "$(vm "${threads}")" in
+        1) ;;
+        0) problem "COSMIC's panel did not start the time left in the session" ;;
+        *) problem "the time left does more than wait in an adult's session" ;;
+    esac
 
     # The test user becomes a child with 10 minutes a day, 4 min 40 s left:
     # the agent of its session warns
@@ -2081,10 +2081,8 @@ PROBE
     set_used 320
     # The time left shows by now: the applet looks for rules every minute
     # (its window's threads)
-    if [[ -n "${applet}" ]]; then
-        wait_for 70 "[ \"\$(ls /proc/${applet}/task | wc -l)\" -gt 1 ]" \
-            || problem "the time left does not show in the panel of an account that became a child's"
-    fi
+    wait_for 70 "[ \"\$(${threads})\" -gt 1 ]" \
+        || problem "the time left does not show in the panel of an account that became a child's"
 
     # The more time window, and more time given (as a parent would)
     if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
