@@ -29,12 +29,12 @@ desc = "cli_pkg"
 
 [[links]]
 name = "issues"
-url = "https://github.com/sterenn-os/sterenn/issues"
+url = "https://github.com/celenn-os/sterenn/issues"
 
 [[links]]
 name = "discuss"
-url = "https://github.com/sterenn-os/sterenn/discussions"
+url = "https://github.com/celenn-os/sterenn/discussions"
 
 [[links]]
 name = "docs"
-url = "https://sterenn-os.github.io/sterenn/docs/"
+url = "https://celenn-os.github.io/sterenn/docs/"
