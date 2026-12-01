@@ -130,7 +130,11 @@ pub fn disk() -> Option<Disk> {
         .stderr(Stdio::null())
         .output()
         .ok()?;
-    let text = String::from_utf8_lossy(&output.stdout);
+    parse_df(&String::from_utf8_lossy(&output.stdout))
+}
+
+/// The three numbers of df's second line (the first one names the columns)
+fn parse_df(text: &str) -> Option<Disk> {
     let mut numbers = text
         .lines()
         .nth(1)?
@@ -141,6 +145,21 @@ pub fn disk() -> Option<Disk> {
         used: numbers.next()??,
         free: numbers.next()??,
     })
+}
+
+/// What cleaning up freed, when it is worth saying (10 MB and more)
+fn freed(before: Option<u64>, after: Option<u64>) -> Option<u64> {
+    let freed = after?.saturating_sub(before?);
+    (freed >= 10_000_000).then_some(freed)
+}
+
+/// What flatpak is asked to put the removed apps back, for everyone
+fn reinstall_args(missing: &[String]) -> Vec<String> {
+    ["install", "--system", "--noninteractive", "-y", "flathub"]
+        .into_iter()
+        .map(str::to_owned)
+        .chain(missing.iter().cloned())
+        .collect()
 }
 
 /// The flatpak apps installed for everyone
@@ -235,11 +254,7 @@ impl Page {
                     return Task::none();
                 };
                 self.busy = Some(Busy::Reinstalling);
-                let mut args: Vec<String> =
-                    ["install", "--system", "--noninteractive", "-y", "flathub"]
-                        .map(str::to_owned)
-                        .to_vec();
-                args.extend(state.missing.iter().cloned());
+                let args = reinstall_args(&state.missing);
                 return Task::perform(failure::run("flatpak", args, None), |result| {
                     cosmic::Action::App(Message::Done(Busy::Reinstalling, result))
                 });
@@ -289,15 +304,9 @@ impl Page {
                         Task::none()
                     }
                     (Busy::Cleaning, Some(Ok(()))) => {
-                        let freed = self
-                            .free_before
-                            .zip(disk().map(|disk| disk.free))
-                            .map_or(0, |(before, after)| after.saturating_sub(before));
-                        // Less than 10 MB: nothing worth saying
-                        if freed < 10_000_000 {
-                            self.toast(tr("Everything was already tidy.").to_owned())
-                        } else {
-                            self.toast(fill(tr("{} freed"), &size(freed)))
+                        match freed(self.free_before, disk().map(|disk| disk.free)) {
+                            Some(freed) => self.toast(fill(tr("{} freed"), &size(freed))),
+                            None => self.toast(tr("Everything was already tidy.").to_owned()),
                         }
                     }
                     (Busy::Reinstalling, Some(Ok(()))) => {
@@ -559,5 +568,62 @@ impl Page {
             );
         }
         system.into()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn df_gives_the_disk() {
+        let disk = parse_df(
+            "   1B-blocks        Used       Avail\n255000000000 71000000000 183000000000\n",
+        )
+        .expect("a disk");
+        assert_eq!(
+            (disk.total, disk.used, disk.free),
+            (255_000_000_000, 71_000_000_000, 183_000_000_000)
+        );
+    }
+
+    #[test]
+    fn df_without_numbers_gives_nothing() {
+        assert!(parse_df("").is_none());
+        assert!(parse_df("   1B-blocks        Used       Avail\n").is_none());
+        assert!(parse_df("   1B-blocks        Used       Avail\n255000000000 -\n").is_none());
+    }
+
+    #[test]
+    fn cleaning_up_says_what_it_freed_from_10_mb() {
+        assert_eq!(
+            freed(Some(1_000_000_000), Some(1_250_000_000)),
+            Some(250_000_000)
+        );
+        assert_eq!(freed(Some(1_000_000_000), Some(1_009_999_999)), None);
+        // The disk filled up meanwhile, or could not be read
+        assert_eq!(freed(Some(1_000_000_000), Some(900_000_000)), None);
+        assert_eq!(freed(None, Some(900_000_000)), None);
+        assert_eq!(freed(Some(900_000_000), None), None);
+    }
+
+    #[test]
+    fn removed_apps_come_back_from_flathub_for_everyone() {
+        let missing = [
+            "org.mozilla.firefox".to_owned(),
+            "org.gnome.Calculator".to_owned(),
+        ];
+        assert_eq!(
+            reinstall_args(&missing),
+            [
+                "install",
+                "--system",
+                "--noninteractive",
+                "-y",
+                "flathub",
+                "org.mozilla.firefox",
+                "org.gnome.Calculator"
+            ]
+        );
     }
 }
