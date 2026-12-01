@@ -901,5 +901,5 @@ msgstr "Días de clase"
 msgid "Weekend"
 msgstr "Fin de semana"
 
-msgid "Every day"
+msgid "All week"
 msgstr "Todos los días"

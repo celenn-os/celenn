@@ -901,5 +901,5 @@ msgstr "Jours d’école"
 msgid "Weekend"
 msgstr "Week-end"
 
-msgid "Every day"
+msgid "All week"
 msgstr "Tous les jours"

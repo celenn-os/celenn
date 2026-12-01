@@ -38,7 +38,7 @@ pub(super) const TEXTS: &[&str] = &[
     "{h} h {m}",
     "School days",
     "Weekend",
-    "Every day",
+    "All week",
     "School nights",
     "Sunday to Thursday",
     "Friday and Saturday",

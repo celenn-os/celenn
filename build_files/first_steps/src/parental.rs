@@ -226,7 +226,7 @@ enum Message {
     CloseToast(widget::ToastId),
     /// A click on a day of the week, to set its screen time
     Day(u32),
-    /// "School days", "Weekend" or "Every day": those days at once
+    /// "School days", "Weekend" or "All week": those days at once
     Days(Days),
     /// Shift pressed or released (a click on a day adds it)
     Shift(bool),

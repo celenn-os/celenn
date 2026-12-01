@@ -560,7 +560,7 @@ impl App {
             let groups = [
                 ("School days", Days::WEEKDAYS),
                 ("Weekend", Days::WEEKEND),
-                ("Every day", Days::ALL),
+                ("All week", Days::ALL),
             ]
             .map(|(label, days)| {
                 widget::button::custom(text::body(tr(label)).wrapping(Wrapping::None))

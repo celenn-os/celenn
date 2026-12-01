@@ -901,5 +901,5 @@ msgstr ""
 msgid "Weekend"
 msgstr ""
 
-msgid "Every day"
+msgid "All week"
 msgstr ""
