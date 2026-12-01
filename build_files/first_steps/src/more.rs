@@ -77,11 +77,19 @@ const VMS: &str = "org.virt_manager.virt-manager";
 const SCANNER: &str = "org.gnome.SimpleScan";
 /// Change computers: files to the other computer over Wi-Fi (a first-boot app)
 const LOCALSEND: &str = "org.localsend.localsend_app";
+/// COSMIC Store, for the apps outside Install apps' selection: its name (the
+/// same in every language), its command and its icon
+const STORE: &str = "COSMIC Store";
+const STORE_COMMAND: &str = "cosmic-store";
+const STORE_ICON: &str = "com.system76.CosmicStore";
+const STORE_TITLE: &str = "Another app?";
+const STORE_CAPTION: &str = "Thousands of other apps are in COSMIC Store.";
 
 pub const TEXTS: &[&str] = &[
     // The Install apps tool
-    "Ready in one click. In each list, the apps most used on Linux are already ticked.",
     apps::KEPT_NOTE,
+    STORE_TITLE,
+    STORE_CAPTION,
     // Common
     "Install",
     "Remove",
@@ -216,6 +224,8 @@ pub enum Message {
     OpenPrinters,
     /// Document Scanner
     OpenScanner,
+    /// COSMIC Store: any app outside Install apps' selection
+    OpenStore,
     /// One bar at the bottom (true), or the top bar and the dock
     Layout(bool),
     /// The top bar and the dock always visible (true), or hidden when a
@@ -500,6 +510,9 @@ impl Page {
                     open_title(tr("Document Scanner")),
                     Message::OpenScanner,
                 );
+            }
+            Message::OpenStore => {
+                return self.launch(STORE_COMMAND, &[], open_title(STORE), Message::OpenStore);
             }
             Message::Layout(bottom) => {
                 let name = if bottom {
@@ -856,7 +869,7 @@ impl Page {
                 })
                 .to_owned(),
             ),
-            Part::Apps => Summary::Says(tr("Office, games, school…").to_owned()),
+            Part::Apps => Summary::Says(tr("The best known, by need").to_owned()),
             Part::Transfer => Summary::Says(tr("Settings, apps and files").to_owned()),
             Part::Repair | Part::Advanced => Summary::Unknown,
         }
