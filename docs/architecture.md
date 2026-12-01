@@ -151,6 +151,16 @@ its own files the group and its rights as they arrive: nothing runs as root
 on anyone's files. COSMIC Files shows the folder with its own icon and name
 (`build_files/filemanager/patch.py`).
 
+### Licenses
+
+The apps are under the Apache-2.0 license, like the rest of the repository.
+`deny.toml` lists the licenses their dependencies may have, and the lint
+checks it. One exception: the applet of a child's panel needs libcosmic's
+applet support, which brings two crates of COSMIC's panel under the
+GPL-3.0. The two licenses combine, in that direction: the apps' programs,
+as built for the image, are conveyed under the GPL-3.0, and their source
+stays under Apache-2.0.
+
 ### Every app's texts
 
 Texts are written in English in the code, through `tr("…")`, and
