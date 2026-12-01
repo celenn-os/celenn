@@ -82,6 +82,10 @@ while IFS= read -r file; do
 done < <(git ls-files 'build_files/*/src/*.rs')
 ((long == 0))
 
+# A comment stays short too: a block of more than 12 lines is documentation
+# (docs/, a script's --help)
+tests/check-comments.py
+
 # Every tr("...") of the apps is in its program's translation template
 tests/check-translations.py
 

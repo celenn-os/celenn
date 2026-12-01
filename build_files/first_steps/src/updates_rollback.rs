@@ -103,3 +103,26 @@ impl Page {
             .into()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_version_is_named_by_its_day() {
+        assert_eq!(
+            back_to("45.20261127.1"),
+            "Back to the version of November 27 at the next restart"
+        );
+        assert_eq!(
+            set_aside("45.20261128"),
+            "The version of November 28 is set aside"
+        );
+    }
+
+    #[test]
+    fn a_version_without_a_day_keeps_its_number() {
+        assert_eq!(back_to("45.1"), "Back to F45.1 at the next restart");
+        assert_eq!(set_aside("dev-abc1234"), "Version dev-abc1234 is set aside");
+    }
+}

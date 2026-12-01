@@ -1,46 +1,14 @@
 // Sterenn OS parental controls: the service that applies the rules of the
-// child accounts (see parental_rules.rs), as root.
+// child accounts (parental_rules.rs), as root. docs/architecture.md says
+// what it does; each part is explained where it is written.
 //
-//   sterenn-parental-daemon run
-//       the service (sterenn-parental-controls.service), every 15 s:
-//         - counts the screen time of each child account: the time one of
-//           its sessions is the one on screen, not locked; and the same
-//           time by application in front, as the session's agent says.
-//           A session that says it is locked (logind's LockedHint, which
-//           its owner can set) is locked for real once, and again once
-//           its lock screen runs again after being stopped; its time still
-//           counts while the lock screen does not run;
-//         - closes the sessions of an account when its time is up or at
-//           bedtime (the session agent warns 10, 5 and 1 minutes before,
-//           see `sterenn-parental-controls --agent`);
-//         - sends the DNS queries of the accounts with a web filter (the
-//           family filter, sites blocked or only the allowed ones) to a
-//           filter of their own (sterenn-family-dns@<uid>.service, see
-//           parental_sites.rs and, for what the service does,
-//           parental_web_filter.rs): nftables rules for their user ids, and no
-//           access to systemd-resolved's own socket, so that the name
-//           lookups go through DNS. With "Only allowed sites", the account
-//           connects only to the addresses its filter gave, and the sites
-//           it refused are kept for the parents for a day.
-//       and, for the accounts whose applications are validated by a parent
-//       (parental_apps.rs; another thread): stops the applications not
-//       allowed, the downloaded programs, the scripts that are not the
-//       system's and the programs of containers, as they start (the kernel's
-//       exec events, exec_events.rs) and every 2 s, and tells the child why
-//       (parental_watch.rs).
-//   sterenn-parental-daemon login-check
-//       the login screen's check (the PAM account module
-//       pam_sterenn_parental.so, see pam_parental.rs): refuses a login
-//       during bedtime or once the day's time is used up, with a message
-//       saying when it is possible again. Accounts without rules are
-//       always let in.
-//   sterenn-parental-daemon refusal
-//       the login screen's message when the check gives no reason
-//   sterenn-parental-daemon status
-//       what the rules allow now, for each child account (tests)
-//   sterenn-parental-daemon forget <user>
-//       erases the rules of an account and what the service kept about it
-//       (sterenn-parental-helper remove, as root)
+//   sterenn-parental-daemon run            the service
+//   sterenn-parental-daemon login-check    the login screen's check (PAM)
+//   sterenn-parental-daemon refusal        the login screen's message when
+//                                          the check gives no reason
+//   sterenn-parental-daemon status         what the rules allow now (tests)
+//   sterenn-parental-daemon forget <user>  erases an account's rules and
+//                                          what the service kept about it
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;

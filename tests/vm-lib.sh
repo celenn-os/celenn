@@ -349,7 +349,7 @@ vm_check_system() {
 
     # The login screen starts through a login shell as its own user: anything
     # /etc/profile.d prints there shows on the screen before it appears
-    # (a "brew: Permission denied" did on 2026-11-17). Checked on the text
+    # (a "brew: Permission denied", for one). Checked on the text
     # console the login screen started on (what the user sees) and by running
     # that login shell again as the login screen's user.
     local profile_output greeter_output
@@ -831,19 +831,13 @@ workspaces_shot() {
         [[ -s "${shot}" ]] && before="${shot}" && break
     done
     # The panel is centered: it starts where its end mirrors. Its left
-    # buttons are 48 pixels apart, the first one 24 pixels in. Without an
-    # end, the panel is COSMIC's own, from edge to edge (images before
-    # 2026-11-30, which the update test starts from): its first button is
-    # Workspaces, as text.
-    local y=24
-    if [[ -n "${before}" ]] && x="$(power_button_x "${before}")"; then
-        x=$(( 1920 - (x + 22) + 24 + 2 * 48 ))
-    else
-        x=55
-        y=20
-        warn "the panel goes from edge to edge (COSMIC's own): Workspaces button taken at ${x}"
+    # buttons are 48 pixels apart, the first one 24 pixels in.
+    if [[ -z "${before}" ]] || ! x="$(power_button_x "${before}")"; then
+        x=1248
+        warn "the panel's end was not found, power button taken at ${x}"
     fi
-    pointer "${x}" "${y}" click
+    x=$(( 1920 - (x + 22) + 24 + 2 * 48 ))
+    pointer "${x}" 24 click
     sleep 4
     screenshot "${SHOTS}/04-workspaces"
     for shot in "${OUT}/${SHOTS}/04-workspaces.png" "${OUT}/${SHOTS}/04-workspaces.ppm"; do
