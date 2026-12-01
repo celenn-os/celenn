@@ -72,6 +72,7 @@ use parental_agent::*;
 use parental_fields::*;
 use parental_more_time::*;
 use parental_rules::{Now, Rules, Usage};
+use parental_site_lists::refused_sites;
 use parental_texts::TEXTS;
 use parental_view::*;
 
@@ -139,57 +140,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 fn user_name() -> String {
     std::env::var("USER").unwrap_or_default()
-}
-
-/// A Wayland app id as a name: its last part, capitalized
-/// (org.kde.krita: Krita)
-fn pretty_id(id: &str) -> String {
-    let last = id.rsplit('.').next().unwrap_or(id);
-    let mut chars = last.chars();
-    chars.next().map_or_else(String::new, |first| {
-        first.to_uppercase().chain(chars).collect()
-    })
-}
-
-/// The sites refused lately to a child, the latest first, and when:
-/// "today, 16:42", "yesterday, 20:05"
-fn refused_sites(user: &str) -> Vec<(String, String)> {
-    let Some(now) = Now::read() else {
-        return Vec::new();
-    };
-    // Local midnight, as the service counts days
-    let today = now.unix - i64::from(now.minute) * 60;
-    parental_sites::load_attempts(user)
-        .into_iter()
-        .filter_map(|attempt| {
-            let unix = i64::try_from(attempt.unix).ok()?;
-            let (day, since) = if unix >= today {
-                (tr("today, {}"), unix - today)
-            } else {
-                (tr("yesterday, {}"), unix - (today - 24 * 3600))
-            };
-            let minute = u32::try_from(since / 60).ok()?.min(24 * 60 - 1);
-            Some((
-                attempt.site,
-                day.replace("{}", &parental_rules::clock(minute)),
-            ))
-        })
-        .collect()
-}
-
-/// "1 h 20 min", "2 h", "25 min"
-fn duration(seconds: u64) -> String {
-    let minutes = seconds / 60;
-    let (h, m) = (minutes / 60, minutes % 60);
-    if h == 0 {
-        tr("{m} min").replace("{m}", &m.to_string())
-    } else if m == 0 {
-        tr("{h} h").replace("{h}", &h.to_string())
-    } else {
-        tr("{h} h {m} min")
-            .replace("{h}", &h.to_string())
-            .replace("{m}", &format!("{m:02}"))
-    }
 }
 
 // ---------------------------------------------------------------------------
@@ -269,6 +219,10 @@ enum Message {
     Card(CardMessage),
     Close,
     CloseToast(widget::ToastId),
+    /// A click on a day of the week, to set its screen time
+    Day(u32),
+    /// Shift pressed or released (a click on a day adds it)
+    Shift(bool),
     /// - or + next to a time setting
     Step(Field, bool),
     /// Typing in a time setting, then done with it (Enter or elsewhere)
@@ -338,6 +292,9 @@ struct App {
     child: Option<ChildTime>,
     /// The time setting being typed in, and what is typed
     editing: Option<(Field, String)>,
+    /// The days whose screen time is shown, and whether Shift is pressed
+    days: Days,
+    shift: bool,
     /// The applications installed (read when a child's page opens)
     apps: Option<Vec<parental_apps::App>>,
     /// Every launcher, also those not in the applications list
@@ -526,6 +483,8 @@ impl Application for App {
             keep_bedtime: true,
             child: None,
             editing: None,
+            days: Now::read().map_or(Days::WEEKDAYS, |now| Days::one(now.weekday)),
+            shift: false,
             apps: None,
             launchers: Vec::new(),
             search: String::new(),
@@ -766,6 +725,11 @@ impl Application for App {
                     return self.update(Message::Rules(rules));
                 }
             }
+            Message::Day(weekday) => {
+                self.days = self.days.click(weekday, self.shift);
+                return self.update(Message::Commit);
+            }
+            Message::Shift(pressed) => self.shift = pressed,
             Message::Edit(field, typed) => self.editing = Some((field, typed)),
             Message::Commit => {
                 let Some((field, typed)) = self.editing.take() else {
@@ -775,7 +739,7 @@ impl Application for App {
                     return Task::none();
                 };
                 match field.parse(&typed) {
-                    Some(value) if value == field.get(&rules) => {}
+                    Some(value) if field.holds(&rules, value) => {}
                     Some(value) => {
                         field.set(&mut rules, value);
                         return self.update(Message::Rules(rules));
@@ -975,6 +939,17 @@ impl Application for App {
     }
 
     /// Escape closes that dialog
+    /// Shift, for a click on a day of the week that adds it
+    fn subscription(&self) -> cosmic::iced::Subscription<Message> {
+        use cosmic::iced::{Event, event, keyboard};
+        event::listen_with(|event, _, _| match event {
+            Event::Keyboard(keyboard::Event::ModifiersChanged(modifiers)) => {
+                Some(Message::Shift(modifiers.shift()))
+            }
+            _ => None,
+        })
+    }
+
     fn on_escape(&mut self) -> Task<Message> {
         self.card = None;
         Task::none()
