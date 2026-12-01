@@ -352,26 +352,9 @@ impl<T: Tour> App<T> {
                 .add(dock),
         );
         if !self.wallpapers.is_empty() {
-            let thumbs: Vec<Element<'a, Message>> = self
-                .wallpapers
-                .iter()
-                .enumerate()
-                .map(|(i, (path, handle))| {
-                    widget::button::image(handle.clone())
-                        // For screen readers: "Wallpaper: arcs"
-                        .name(format!("{}: {}", tr("Wallpaper"), style::image_name(path)))
-                        .width(92)
-                        .height(52)
-                        .selected(self.wallpaper.as_deref() == Some(path.as_path()))
-                        .on_press(Message::Wallpaper(i))
-                        .into()
-                })
-                .collect();
-            column = column.push(heading("Wallpaper")).push(
-                widget::flex_row(thumbs)
-                    .row_spacing(space_s)
-                    .column_spacing(space_s),
-            );
+            column = column
+                .push(heading("Wallpaper"))
+                .push(self.wallpaper_grid(space_s));
         }
         if !self.avatars.is_empty() {
             let faces: Vec<Element<'a, Message>> = self
@@ -403,6 +386,56 @@ impl<T: Tour> App<T> {
             );
         }
         column.into()
+    }
+
+    /// The wallpapers: the release's own (system::wallpapers() puts it
+    /// first) in the place of four thumbnails, two by two, and the others
+    /// four by row beside it. With eight others, a full block as wide as six
+    /// thumbnails by row, whatever the number of releases (the earlier
+    /// releases' wallpapers stay in COSMIC Settings).
+    pub(super) fn wallpaper_grid<'a>(&'a self, space_s: u16) -> Element<'a, Message> {
+        const W: u16 = 92;
+        const H: u16 = 52;
+        const PER_ROW: usize = 4;
+        let thumb = |i: usize, path: &'a Path, handle: &widget::image::Handle, w: u16, h: u16| {
+            // The thumbnail fills its box, cropped like the desktop does
+            let image = widget::image(handle.clone())
+                .content_fit(cosmic::iced::ContentFit::Cover)
+                .border_radius([9.0; 4])
+                .width(w)
+                .height(h);
+            widget::button::custom_image_button(image, None)
+                .padding(0)
+                .class(theme::Button::Image)
+                // For screen readers: "Wallpaper: arcs"
+                .name(format!("{}: {}", tr("Wallpaper"), style::image_name(path)))
+                .selected(self.wallpaper.as_deref() == Some(path))
+                .on_press(Message::Wallpaper(i))
+        };
+        let mut wallpapers = self.wallpapers.iter().enumerate().peekable();
+        let release = wallpapers
+            .next_if(|(_, (path, _))| system::release_wallpaper(path))
+            .map(|(i, (path, handle))| thumb(i, path, handle, 2 * W + space_s, 2 * H + space_s));
+        let mut rows = widget::column::with_capacity(3).spacing(space_s);
+        let mut row = widget::row::with_capacity(PER_ROW).spacing(space_s);
+        let mut in_row = 0;
+        for (i, (path, handle)) in wallpapers {
+            row = row.push(thumb(i, path, handle, W, H));
+            in_row += 1;
+            if in_row == PER_ROW {
+                rows = rows.push(row);
+                row = widget::row::with_capacity(PER_ROW).spacing(space_s);
+                in_row = 0;
+            }
+        }
+        if in_row > 0 {
+            rows = rows.push(row);
+        }
+        widget::row::with_capacity(2)
+            .spacing(space_s)
+            .push_maybe(release)
+            .push(rows)
+            .into()
     }
 
     /// What this computer needs, found by system::computer(): only what
