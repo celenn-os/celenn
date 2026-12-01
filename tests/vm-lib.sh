@@ -1959,10 +1959,21 @@ parental_time_up_checks() {
     declare -F set_used >/dev/null || return 1
 
     # Six more accounts, so that the login screen shows the most avatars it
-    # can (8, two rows of 4); removed once the login has been refused
+    # can (8, two rows of 4); removed once the login has been refused. Each
+    # account gets its own picture, as in a family: the website and the
+    # README show this screen.
     local extra extra_users=(ana ben chloe david emma felix)
+    local -A pictures=([ana]=astronaut [ben]=alien [chloe]=moon [david]=satellite
+        [emma]=comet [felix]=rover ["${DEMO_USER}"]=telescope)
     for extra in "${extra_users[@]}"; do
         vm "useradd -m -c '${extra^}' ${extra}" || problem "could not add the account ${extra}"
+    done
+    for extra in "${extra_users[@]}" "${DEMO_USER}"; do
+        vm "busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts \
+                org.freedesktop.Accounts FindUserByName s ${extra} >/dev/null \
+            && busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts/User\$(id -u ${extra}) \
+                org.freedesktop.Accounts.User SetIconFile s /usr/share/pixmaps/faces/${pictures[${extra}]}.png" \
+            || echo "::warning::Parental controls: could not give ${extra} its picture"
     done
     # Time up: the service closes the session, the login screen refuses it
     set_used 1600
