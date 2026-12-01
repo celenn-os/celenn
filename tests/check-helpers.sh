@@ -142,6 +142,10 @@ refused sterenn-parental-helper set ../root
 refused sterenn-parental-helper set "bob;id"
 refused sterenn-parental-helper add-child bob
 refused sterenn-parental-helper remove bob
+refused sterenn-parental-helper install-apps
+refused sterenn-parental-helper install-apps org.evil.App
+refused sterenn-parental-helper install-apps edu.mit.Scratch "edu.mit.Scratch;id"
+refused sterenn-parental-helper install-apps edu.mit.Scratch --user
 refused sterenn-parental-extend
 refused sterenn-parental-extend bob
 refused sterenn-parental-extend bob 4
@@ -323,6 +327,11 @@ INPUT="${T}/input" run sterenn-parental-helper add-child lea Léa
     && grep -q "Account lea created" <<<"${output}"; } \
     && ok || fail "add-child lea: ${output} ($(tr '\n' ';' < "${LOG}"))"
 rm -f "${T}/created" "${T}/rules/lea.json"
+# The apps for children, from Flathub
+run sterenn-parental-helper install-apps edu.mit.Scratch net.supertuxkart.SuperTuxKart
+{ [[ "${status}" == 0 ]] \
+    && logged "flatpak install --system --noninteractive -y flathub edu.mit.Scratch net.supertuxkart.SuperTuxKart"; } \
+    && ok || fail "install-apps: ${output} ($(tr '\n' ';' < "${LOG}"))"
 
 # --- sterenn-parental-extend -------------------------------------------------
 mkdir -p "${T}/state"

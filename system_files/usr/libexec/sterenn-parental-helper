@@ -12,15 +12,24 @@
 #                     one of Sterenn OS's (/usr/share/pixmaps/faces/*.png).
 #                     All or nothing: an account that could not get its
 #                     password or its rules is removed again.
+#   install-apps <app id>...
+#                     installs apps for children from Flathub (only those of
+#                     KIDS_APPS), with the password just typed for add-child
+#                     (remembered a few minutes): no second one for Flatpak.
 #
 # Administrators cannot get rules: they could remove them anyway.
 # The rules are applied by sterenn-parental-controls.service, started here.
 set -euo pipefail
 
 CONFIG_DIR=/etc/sterenn/parental-controls
+# The apps for children a new account can get (KIDS_APPS in
+# build_files/first_steps/src/parental_kids.rs)
+KIDS_APPS=(edu.mit.Scratch org.kde.gcompris org.tuxpaint.Tuxpaint com.tux4kids.tuxtype
+    com.tux4kids.tuxmath net.supertuxkart.SuperTuxKart)
 
 usage() {
-    echo "Usage: ${0##*/} set <user> | add-child <user> <full name> [<picture>]" >&2
+    echo "Usage: ${0##*/} set <user> | add-child <user> <full name> [<picture>]" \
+        "| install-apps <app id>..." >&2
     exit 2
 }
 
@@ -162,6 +171,13 @@ case "${1:-} $#" in
             fi
         fi
         echo "Account $2 created."
+        ;;
+    "install-apps "*)
+        (( $# >= 2 )) || usage
+        for app in "${@:2}"; do
+            [[ " ${KIDS_APPS[*]} " == *" ${app} "* ]] || usage
+        done
+        flatpak install --system --noninteractive -y flathub "${@:2}"
         ;;
     *) usage ;;
 esac
