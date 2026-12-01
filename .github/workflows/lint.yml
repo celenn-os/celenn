@@ -121,7 +121,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          if gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --name-only | grep -qE '^(branding/prompt-font/|system_files/usr/share/fonts/celenn/)'; then
+          if gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --name-only | grep -qE '^(branding/prompt-font/|system_files/usr/share/fonts/sterenn/)'; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "Prompt font unchanged, nothing to check"
@@ -139,7 +139,7 @@ jobs:
         if: steps.changed.outputs.changed == 'true'
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q python3-fonttools
-          python3 branding/prompt-font/build.py --check system_files/usr/share/fonts/celenn/celenn-prompt.ttf
+          python3 branding/prompt-font/build.py --check system_files/usr/share/fonts/sterenn/sterenn-prompt.ttf
 
   firefox-theme:
     name: Firefox theme
@@ -157,7 +157,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          if gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --name-only | grep -qE '^(branding/firefox-theme/|system_files/usr/share/celenn/firefox/)'; then
+          if gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --name-only | grep -qE '^(branding/firefox-theme/|system_files/usr/share/sterenn/firefox/)'; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
           else
             echo "Firefox theme unchanged, nothing to check"
@@ -173,4 +173,4 @@ jobs:
       # reaches the image (see .github/workflows/sign-firefox-theme.yml)
       - name: Committed theme is signed and matches its script
         if: steps.changed.outputs.changed == 'true'
-        run: python3 branding/firefox-theme/build.py --check system_files/usr/share/celenn/firefox/celenn-theme.xpi
+        run: python3 branding/firefox-theme/build.py --check system_files/usr/share/sterenn/firefox/sterenn-theme.xpi

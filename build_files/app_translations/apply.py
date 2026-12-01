@@ -1,7 +1,7 @@
 #!/usr/bin/python3
-"""Completes the translations of packaged apps in Celenn OS's languages.
+"""Completes the translations of packaged apps in Sterenn OS's languages.
 
-Some apps that Celenn OS installs from Fedora have a translation that lags
+Some apps that Sterenn OS installs from Fedora have a translation that lags
 behind their texts: Déjà Dup's French translation misses its home screen
 buttons, Input Remapper has no German or Spanish one. Each
 <domain>/<language>.po next to this file holds only the texts that the
@@ -10,7 +10,7 @@ into the app's compiled translation (.mo), and ours win over the app's.
 
 The build fails when, after the merge, a text that the app's reference
 translations (complete ones, REFERENCE below) translate is still missing in
-one of Celenn OS's languages: a new version of the app brought texts that
+one of Sterenn OS's languages: a new version of the app brought texts that
 our .po files lack. Add them there, from the English texts that the error
 lists. A text that the reference translations leave in English (a name, a
 shortcut) does not count, nor does the copyright line of an about window.
@@ -202,7 +202,7 @@ def check_sources(source_dir):
         for path in sorted((source_dir / domain).glob("*.po")):
             language = path.stem
             if language not in LANGUAGES:
-                errors.append(f"{path}: not one of Celenn OS's languages {LANGUAGES}")
+                errors.append(f"{path}: not one of Sterenn OS's languages {LANGUAGES}")
             header, entries = read_po(path)
             if not header or "charset=UTF-8" not in header:
                 errors.append(f"{path}: needs a header with charset=UTF-8")

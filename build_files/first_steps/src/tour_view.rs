@@ -8,7 +8,7 @@ pub(super) fn accessibility_row<'a>(space_s: u16) -> Element<'a, Message> {
     // Accessibility, from the first page: what COSMIC's first-run assistant
     // (skipped, see build_files/20-cosmic.sh) offered
     settings::item_row(vec![
-        widget::icon::from_name("celenn-tour-accessibility")
+        widget::icon::from_name("sterenn-tour-accessibility")
             .size(40)
             .into(),
         two_lines(text::heading(tr("Accessibility")).into(), tr(ACCESSIBILITY)),
@@ -171,7 +171,7 @@ impl<T: Tour> App<T> {
                     Some(n) => self.category_list(n, space_s),
                     None => {
                         let tiles = (0..CATEGORIES.len()).map(|n| self.tile(n)).collect();
-                        // The web apps open in Celenn OS Tools
+                        // The web apps open in Sterenn OS Tools
                         let web_apps = in_path(TOOLS).then_some(Message::Run(
                             apps::WEB_APPS_TITLE,
                             Action::Launch(WEB_APPS),
@@ -293,7 +293,7 @@ impl<T: Tour> App<T> {
             )
         });
         let scale = settings::item_row(vec![
-            widget::icon::from_name("celenn-tour-computer")
+            widget::icon::from_name("sterenn-tour-computer")
                 .size(40)
                 .into(),
             two_lines(
@@ -333,7 +333,7 @@ impl<T: Tour> App<T> {
                 row.push(button.on_press(Message::Dark(dark)))
             },
         );
-        // Panel and dock (Celenn OS's own) or one bar at the bottom, drawn
+        // Panel and dock (Sterenn OS's own) or one bar at the bottom, drawn
         // small: cards the size of the wallpapers below
         let dock = settings::item_row(vec![
             two_lines(
@@ -406,7 +406,7 @@ impl<T: Tour> App<T> {
     }
 
     /// What this computer needs, found by system::computer(): only what
-    /// asks for an action (Celenn OS Tools has the rest)
+    /// asks for an action (Sterenn OS Tools has the rest)
     pub(super) fn computer_rows<'a>(&'a self, space_s: u16) -> Vec<Element<'a, Message>> {
         let Some(computer) = &self.computer else {
             return Vec::new();
@@ -442,7 +442,7 @@ impl<T: Tour> App<T> {
                 let mut caption = tr("The NVIDIA edition starts at the next restart.").to_owned();
                 if computer.secure_boot {
                     caption.push(' ');
-                    caption.push_str(tr("At the restart, a blue screen asks to enroll a key: choose Enroll MOK, Continue, Yes, then type the password celennos (the keyboard is QWERTY there)."));
+                    caption.push_str(tr("At the restart, a blue screen asks to enroll a key: choose Enroll MOK, Continue, Yes, then type the password sterennos (the keyboard is QWERTY there)."));
                 }
                 rows.push(item(
                     true,
@@ -459,7 +459,7 @@ impl<T: Tour> App<T> {
                     tr(if switching {
                         "Downloading the NVIDIA edition… This can take a while."
                     } else {
-                        "The NVIDIA edition of Celenn OS has its driver: about 4 GB to download, then it starts at the next restart."
+                        "The NVIDIA edition of Sterenn OS has its driver: about 4 GB to download, then it starts at the next restart."
                     })
                     .to_owned(),
                     Some(
@@ -632,7 +632,7 @@ impl<T: Tour> App<T> {
         widget::column::with_capacity(2)
             .spacing(space_s)
             .push(
-                widget::container(widget::icon::from_name("celenn-installer").size(128))
+                widget::container(widget::icon::from_name("sterenn-installer").size(128))
                     .padding([space_s, 0])
                     .center_x(Length::Fill),
             )
@@ -692,7 +692,7 @@ impl<T: Tour> App<T> {
         ])
         .spacing(space_s);
         let belongings = settings::item_row(vec![
-            row_icon("celenn-tour-files"),
+            row_icon("sterenn-tour-files"),
             two_lines(
                 text::heading(tr("Bring your things")).into(),
                 tr("Files, photos from a phone, bookmarks and email from before"),
@@ -708,7 +708,7 @@ impl<T: Tour> App<T> {
         // their limits
         let parental = (system::is_admin() && Path::new(PARENTAL).is_file()).then(|| {
             settings::item_row(vec![
-                row_icon("celenn-parental-controls"),
+                row_icon("sterenn-parental-controls"),
                 two_lines(
                     text::heading(tr("Children use this computer?")).into(),
                     tr("Parental controls: screen time, bedtime, filtered websites and the apps you allow."),

@@ -1,4 +1,4 @@
-# German translation of Celenn OS Tools
+# German translation of Sterenn OS Tools
 # (build_files/first_steps/src/tools.rs and its pages).
 msgid ""
 msgstr ""
@@ -126,8 +126,8 @@ msgstr "Dieses System bleibt bei dieser Version. Setzen Sie sie fort, um wieder 
 msgid "Resume updates"
 msgstr "Updates fortsetzen"
 
-msgid "Celenn OS Tools"
-msgstr "Celenn OS Werkzeuge"
+msgid "Sterenn OS Tools"
+msgstr "Sterenn OS Werkzeuge"
 
 msgid "Disk space"
 msgstr "Speicherplatz"
@@ -195,8 +195,8 @@ msgstr "Der Speicher ist fast voll"
 msgid "{} left. Updates and new apps need room."
 msgstr "Noch {} frei. Updates und neue Apps brauchen Platz."
 
-msgid "Apps that come with Celenn OS"
-msgstr "Apps, die Celenn OS mitbringt"
+msgid "Apps that come with Sterenn OS"
+msgstr "Apps, die Sterenn OS mitbringt"
 
 msgid "All of them are installed."
 msgstr "Alle sind installiert."
@@ -273,11 +273,11 @@ msgstr "Alle Desktop-Einstellungen"
 msgid "Arial, Times New Roman, Verdana… for documents made on Windows."
 msgstr "Arial, Times New Roman, Verdana… für Dokumente aus Windows."
 
-msgid "Back to the Celenn OS colors, dark theme, icons, fonts and wallpaper. Panel, dock, keyboard and shortcuts stay."
-msgstr "Zurück zu den Farben, dem dunklen Thema, den Symbolen, Schriften und dem Hintergrund von Celenn OS. Leiste, Dock, Tastatur und Tastenkürzel bleiben."
+msgid "Back to the Sterenn OS colors, dark theme, icons, fonts and wallpaper. Panel, dock, keyboard and shortcuts stay."
+msgstr "Zurück zu den Farben, dem dunklen Thema, den Symbolen, Schriften und dem Hintergrund von Sterenn OS. Leiste, Dock, Tastatur und Tastenkürzel bleiben."
 
-msgid "Back to the Celenn OS defaults, for every setting. A copy of the current ones is kept."
-msgstr "Zurück zu den Vorgaben von Celenn OS, für jede Einstellung. Eine Kopie der aktuellen bleibt erhalten."
+msgid "Back to the Sterenn OS defaults, for every setting. A copy of the current ones is kept."
+msgstr "Zurück zu den Vorgaben von Sterenn OS, für jede Einstellung. Eine Kopie der aktuellen bleibt erhalten."
 
 msgid "Battery charge limit"
 msgstr "Ladegrenze des Akkus"
@@ -423,8 +423,8 @@ msgstr "Speichern"
 msgid "Switch"
 msgstr "Wechseln"
 
-msgid "The NVIDIA edition is downloaded now and starts at the next restart. With Secure Boot on, a blue screen asks for the password celennos once."
-msgstr "Die NVIDIA-Ausgabe wird jetzt geladen und startet beim nächsten Neustart. Mit Secure Boot fragt ein blauer Bildschirm einmal nach dem Passwort celennos."
+msgid "The NVIDIA edition is downloaded now and starts at the next restart. With Secure Boot on, a blue screen asks for the password sterennos once."
+msgstr "Die NVIDIA-Ausgabe wird jetzt geladen und startet beim nächsten Neustart. Mit Secure Boot fragt ein blauer Bildschirm einmal nach dem Passwort sterennos."
 
 msgid "The NVIDIA edition starts at the next restart."
 msgstr "Die NVIDIA-Ausgabe startet beim nächsten Neustart."
@@ -432,14 +432,14 @@ msgstr "Die NVIDIA-Ausgabe startet beim nächsten Neustart."
 msgid "The computer restarts now. Save your work first."
 msgstr "Der Computer startet sofort neu. Speichern Sie vorher Ihre Arbeit."
 
-msgid "The Celenn OS look"
-msgstr "Das Aussehen von Celenn OS"
+msgid "The Sterenn OS look"
+msgstr "Das Aussehen von Sterenn OS"
 
 msgid "Use it"
 msgstr "Verwenden"
 
-msgid "Use the NVIDIA edition of Celenn OS, with NVIDIA's own driver, for games and graphics apps."
-msgstr "Die NVIDIA-Ausgabe von Celenn OS mit NVIDIAs eigenem Treiber verwenden, für Spiele und Grafik-Apps."
+msgid "Use the NVIDIA edition of Sterenn OS, with NVIDIA's own driver, for games and graphics apps."
+msgstr "Die NVIDIA-Ausgabe von Sterenn OS mit NVIDIAs eigenem Treiber verwenden, für Spiele und Grafik-Apps."
 
 msgid "Virtual machines"
 msgstr "Virtuelle Maschinen"
@@ -513,11 +513,11 @@ msgstr "Etwas Unerwartetes ist schiefgegangen. Nichts wurde geändert."
 msgid "Technical details"
 msgstr "Technische Details"
 
-msgid "The disk is full ({} free). Free up space with Celenn OS Tools, then try again."
-msgstr "Die Festplatte ist voll ({} frei). Geben Sie mit Celenn OS Werkzeuge Speicherplatz frei und versuchen Sie es erneut."
+msgid "The disk is full ({} free). Free up space with Sterenn OS Tools, then try again."
+msgstr "Die Festplatte ist voll ({} frei). Geben Sie mit Sterenn OS Werkzeuge Speicherplatz frei und versuchen Sie es erneut."
 
-msgid "The report opens in your browser, filled in: the Celenn OS version, the hardware and this error. No files or personal data. You read it before sending it; write in your own language. Sending needs a GitHub account."
-msgstr "Der Bericht öffnet sich ausgefüllt im Browser: die Celenn-OS-Version, die Hardware und dieser Fehler. Keine Dateien, keine persönlichen Daten. Sie lesen ihn vor dem Senden; schreiben Sie in Ihrer Sprache. Zum Senden braucht es ein GitHub-Konto."
+msgid "The report opens in your browser, filled in: the Sterenn OS version, the hardware and this error. No files or personal data. You read it before sending it; write in your own language. Sending needs a GitHub account."
+msgstr "Der Bericht öffnet sich ausgefüllt im Browser: die Sterenn-OS-Version, die Hardware und dieser Fehler. Keine Dateien, keine persönlichen Daten. Sie lesen ihn vor dem Senden; schreiben Sie in Ihrer Sprache. Zum Senden braucht es ein GitHub-Konto."
 
 msgid "The server does not answer. Try again in a few minutes."
 msgstr "Der Server antwortet nicht. Versuchen Sie es in ein paar Minuten erneut."
@@ -699,8 +699,8 @@ msgstr "Scannen"
 msgid "Change computers"
 msgstr "Computer wechseln"
 
-msgid "Take your settings, your apps and your files to another Celenn OS computer."
-msgstr "Nehmen Sie Ihre Einstellungen, Ihre Apps und Ihre Dateien auf einen anderen Celenn-OS-Computer mit."
+msgid "Take your settings, your apps and your files to another Sterenn OS computer."
+msgstr "Nehmen Sie Ihre Einstellungen, Ihre Apps und Ihre Dateien auf einen anderen Sterenn-OS-Computer mit."
 
 msgid "Save my settings"
 msgstr "Meine Einstellungen speichern"
@@ -735,8 +735,8 @@ msgstr "Anzeigen"
 msgid "Choose the file saved on your other computer"
 msgstr "Wählen Sie die auf Ihrem anderen Computer gespeicherte Datei"
 
-msgid "celenn-settings"
-msgstr "celenn-einstellungen"
+msgid "sterenn-settings"
+msgstr "sterenn-einstellungen"
 
 msgid "Restore these settings"
 msgstr "Diese Einstellungen übernehmen"
@@ -791,8 +791,8 @@ msgstr "{} Tastenkürzel starten ein Programm: Legen Sie sie zur Sicherheit in d
 msgid "One shortcut starts a program: for safety, add it again in Settings."
 msgstr "Ein Tastenkürzel startet ein Programm: Legen Sie es zur Sicherheit in den Einstellungen neu an."
 
-msgid "{} settings unknown to this version of Celenn OS were left out."
-msgstr "{} Einstellungen, die diese Celenn-OS-Version nicht kennt, wurden ausgelassen."
+msgid "{} settings unknown to this version of Sterenn OS were left out."
+msgstr "{} Einstellungen, die diese Sterenn-OS-Version nicht kennt, wurden ausgelassen."
 
 msgid "{} app names were not valid and were left out."
 msgstr "{} App-Namen waren ungültig und wurden ausgelassen."
@@ -806,11 +806,11 @@ msgstr "Eine Kopie Ihrer bisherigen Einstellungen liegt in {}."
 msgid "Log out and back in to see every change."
 msgstr "Melden Sie sich ab und wieder an, um alle Änderungen zu sehen."
 
-msgid "This file is not a Celenn OS settings file."
-msgstr "Diese Datei ist keine Celenn-OS-Einstellungsdatei."
+msgid "This file is not a Sterenn OS settings file."
+msgstr "Diese Datei ist keine Sterenn-OS-Einstellungsdatei."
 
-msgid "This file was saved by a newer Celenn OS. Update this computer first."
-msgstr "Diese Datei stammt von einem neueren Celenn OS. Aktualisieren Sie zuerst diesen Computer."
+msgid "This file was saved by a newer Sterenn OS. Update this computer first."
+msgstr "Diese Datei stammt von einem neueren Sterenn OS. Aktualisieren Sie zuerst diesen Computer."
 
 msgid "This file could not be read."
 msgstr "Diese Datei konnte nicht gelesen werden."
@@ -1004,8 +1004,8 @@ msgstr "Name, Prozessor, Speicher"
 msgid "Protect your files"
 msgstr "Dateien schützen"
 
-msgid "Put back what is missing: the apps that come with Celenn OS, the Celenn OS look, your desktop settings."
-msgstr "Fehlendes zurückholen: die Apps von Celenn OS, das Aussehen von Celenn OS, Ihre Desktop-Einstellungen."
+msgid "Put back what is missing: the apps that come with Sterenn OS, the Sterenn OS look, your desktop settings."
+msgstr "Fehlendes zurückholen: die Apps von Sterenn OS, das Aussehen von Sterenn OS, Ihre Desktop-Einstellungen."
 
 msgid "Remove what nothing uses any more. Your files stay as they are."
 msgstr "Entfernen, was nicht mehr gebraucht wird. Ihre Dateien bleiben, wie sie sind."
@@ -1064,8 +1064,8 @@ msgstr "Wenn etwas nicht stimmt"
 msgid "Settings, apps and files"
 msgstr "Einstellungen, Apps, Dateien"
 
-msgid "Celenn OS updates itself in the background. A new version starts at the next restart, without interrupting you."
-msgstr "Celenn OS aktualisiert sich im Hintergrund. Eine neue Version startet beim nächsten Neustart, ohne Sie zu unterbrechen."
+msgid "Sterenn OS updates itself in the background. A new version starts at the next restart, without interrupting you."
+msgstr "Sterenn OS aktualisiert sich im Hintergrund. Eine neue Version startet beim nächsten Neustart, ohne Sie zu unterbrechen."
 
 msgid "Charging stops at 80 %."
 msgstr "Das Laden stoppt bei 80 %."
@@ -1262,8 +1262,8 @@ msgstr "Bildschirmzeit, Schlafenszeit, Websites und Apps, für jedes Kind."
 msgid "Screen time, bedtime, websites"
 msgstr "Bildschirmzeit, Bettzeit, Websites"
 
-msgid "Ticked and grey: comes with Celenn OS."
-msgstr "Angehakt und grau: gehört zu Celenn OS."
+msgid "Ticked and grey: comes with Sterenn OS."
+msgstr "Angehakt und grau: gehört zu Sterenn OS."
 
 msgid "Your browsers are ready."
 msgstr "Ihre Browser sind bereit."
@@ -1349,8 +1349,8 @@ msgstr "Version vom {}"
 msgid "All is well."
 msgstr "Alles in Ordnung."
 
-msgid "Celenn OS looks after itself."
-msgstr "Celenn OS kümmert sich selbst um alles."
+msgid "Sterenn OS looks after itself."
+msgstr "Sterenn OS kümmert sich selbst um alles."
 
 msgid "Later"
 msgstr "Später"
@@ -1388,11 +1388,11 @@ msgstr "Dieser Computer bleibt ohne Updates auf der gewählten Version."
 msgid "Open Update to see why."
 msgstr "Öffnen Sie Aktualisieren, um den Grund zu sehen."
 
-msgid "An app that comes with Celenn OS was removed"
-msgstr "Eine App von Celenn OS wurde entfernt"
+msgid "An app that comes with Sterenn OS was removed"
+msgstr "Eine App von Sterenn OS wurde entfernt"
 
-msgid "{} apps that come with Celenn OS were removed"
-msgstr "{} Apps von Celenn OS wurden entfernt"
+msgid "{} apps that come with Sterenn OS were removed"
+msgstr "{} Apps von Sterenn OS wurden entfernt"
 
 msgid "Repair puts them back in one click."
 msgstr "Reparieren holt sie mit einem Klick zurück."
@@ -1418,8 +1418,8 @@ msgstr "In den Einstellungen"
 msgid "Search “{}” in the guide"
 msgstr "„{}“ in der Anleitung suchen"
 
-msgid "Opens the Celenn OS guide"
-msgstr "Öffnet die Anleitung von Celenn OS"
+msgid "Opens the Sterenn OS guide"
+msgstr "Öffnet die Anleitung von Sterenn OS"
 
 msgid "Enter"
 msgstr "Eingabe"
@@ -1724,8 +1724,8 @@ msgstr "Nach dem Neustart sehen sie die neuen Schriften."
 msgid "Click “Use it”"
 msgstr "Klicken Sie auf „Verwenden“"
 
-msgid "Celenn OS downloads its NVIDIA edition in the background. Your files and apps stay as they are."
-msgstr "Celenn OS lädt seine NVIDIA-Edition im Hintergrund herunter. Ihre Dateien und Apps bleiben, wie sie sind."
+msgid "Sterenn OS downloads its NVIDIA edition in the background. Your files and apps stay as they are."
+msgstr "Sterenn OS lädt seine NVIDIA-Edition im Hintergrund herunter. Ihre Dateien und Apps bleiben, wie sie sind."
 
 msgid "Restart when it is ready"
 msgstr "Starten Sie neu, wenn sie bereit ist"
@@ -1751,8 +1751,8 @@ msgstr "Wählen Sie auf dem blauen Bildschirm Enroll MOK"
 msgid "Then Continue and Yes. The keyboard may be in QWERTY."
 msgstr "Dann Continue und Yes. Die Tastatur kann auf QWERTY stehen."
 
-msgid "Type celennos, then choose Reboot"
-msgstr "Tippen Sie celennos und wählen Sie dann Reboot"
+msgid "Type sterennos, then choose Reboot"
+msgstr "Tippen Sie sterennos und wählen Sie dann Reboot"
 
 msgid "The driver loads from then on. This is asked only once."
 msgstr "Ab dann lädt der Treiber. Das wird nur einmal gefragt."
@@ -1760,8 +1760,8 @@ msgstr "Ab dann lädt der Treiber. Das wird nur einmal gefragt."
 msgid "Nothing to install"
 msgstr "Nichts zu installieren"
 
-msgid "NVIDIA's driver is part of Celenn OS: it comes with each new version."
-msgstr "Der NVIDIA-Treiber ist Teil von Celenn OS: Er kommt mit jeder neuen Version."
+msgid "NVIDIA's driver is part of Sterenn OS: it comes with each new version."
+msgstr "Der NVIDIA-Treiber ist Teil von Sterenn OS: Er kommt mit jeder neuen Version."
 
 msgid "Something wrong after an update?"
 msgstr "Probleme nach einem Update?"
@@ -1826,8 +1826,8 @@ msgstr "Die geführte Tour vom ersten Start."
 msgid "Talk to someone"
 msgstr "Mit jemandem sprechen"
 
-msgid "Other users and the makers of Celenn OS answer. Needs a free GitHub account."
-msgstr "Andere Nutzer und die Macher von Celenn OS antworten. Braucht ein kostenloses GitHub-Konto."
+msgid "Other users and the makers of Sterenn OS answer. Needs a free GitHub account."
+msgstr "Andere Nutzer und die Macher von Sterenn OS antworten. Braucht ein kostenloses GitHub-Konto."
 
 msgid "Prepares a report with the details of this computer, without personal data. Needs a GitHub account."
 msgstr "Bereitet einen Bericht mit den Angaben dieses Computers vor, ohne persönliche Daten. Braucht ein GitHub-Konto."

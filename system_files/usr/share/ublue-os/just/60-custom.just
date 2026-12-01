@@ -1,5 +1,5 @@
 # vim: set ft=make :
-# Celenn OS commands, listed by `ujust` under "Desktop", "Apps" and "System".
+# Sterenn OS commands, listed by `ujust` under "Desktop", "Apps" and "System".
 # Names are verb-object: install-<thing> and remove-<thing>, toggle-<thing>
 # (on/off), reset-, export-, switch-, report-, enroll-, and for Bluefin's
 # (build_files/10-system-files.sh) check-, show-, run-, reboot-, clean-.
@@ -45,7 +45,7 @@ toggle-dark-mode mode="toggle":
     write_setting is_dark "${is_dark}"
     if [[ "${is_dark}" == true ]]; then echo "Dark theme on."; else echo "Light theme on."; fi
 
-# Bring back the Celenn OS look
+# Bring back the Sterenn OS look
 [group('Desktop')]
 reset-cosmic-theme confirm="ask":
     #!/usr/bin/bash
@@ -64,7 +64,7 @@ reset-cosmic-theme confirm="ask":
         com.system76.CosmicBackground.Dark
         com.system76.CosmicBackground.Light
     )
-    echo "This restores the Celenn OS colors, dark theme, icons, fonts and wallpaper."
+    echo "This restores the Sterenn OS colors, dark theme, icons, fonts and wallpaper."
     echo "Other COSMIC settings (panel, dock, keyboard, shortcuts...) are kept."
     if [[ "{{ confirm }}" != yes ]] && ! gum confirm "Reset the appearance?"; then
         exit 0
@@ -142,7 +142,7 @@ export-cosmic-config:
     exported=0
     skipped=()
     {
-        echo "# Celenn OS: COSMIC settings export"
+        echo "# Sterenn OS: COSMIC settings export"
         echo "# Date: $(date -u +%Y-%m-%dT%H:%MZ)"
         echo "# Image: $(jq -r '."image-ref" + " " + ."image-tag"' /usr/share/ublue-os/image-info.json 2>/dev/null || echo unknown)"
         echo "# COSMIC: $(rpm -q --qf '%{VERSION}' cosmic-settings 2>/dev/null || echo unknown)"
@@ -237,10 +237,10 @@ _microsoft-fonts action confirm:
     echo "Trebuchet MS, Verdana and Webdings."
     echo "They are covered by Microsoft's End User License Agreement:"
     echo "  https://corefonts.sourceforge.net/eula.htm"
-    echo "Most documents do not need them: Celenn OS already has look-alike fonts"
+    echo "Most documents do not need them: Sterenn OS already has look-alike fonts"
     echo "with the same sizes (Liberation, Carlito, Caladea)."
     # `yes`: the license was accepted already ("Accept and install" in
-    # Celenn OS Tools, which shows the license link)
+    # Sterenn OS Tools, which shows the license link)
     if [[ "{{ confirm }}" != yes ]]; then
         read -r -p "Do you accept the license and want to install them? [y/N] " answer
         [[ "${answer}" =~ ^[YyOo] ]] || { echo "Nothing installed."; exit 0; }
@@ -283,7 +283,7 @@ _cli-tools action:
     esac
     # The tools this recipe installed (not those already there), so that
     # `remove` leaves the user's own Homebrew tools alone
-    added="${XDG_STATE_HOME:-${HOME}/.local/state}/celenn/cli-tools.list"
+    added="${XDG_STATE_HOME:-${HOME}/.local/state}/sterenn/cli-tools.list"
     bling_on() { [[ -f "${rc}" ]] && grep -q "source ${bling_dir}/${script}" "${rc}"; }
     case "{{ action }}" in
         install)
@@ -382,7 +382,7 @@ _gaming action:
             ;;
     esac
 
-# Developer tools are Celenn OS's own list. Then Bluefin's installers
+# Developer tools are Sterenn OS's own list. Then Bluefin's installers
 # (projectbluefin/common), renamed _bluefin-* at build time
 # (build_files/10-system-files.sh): the commands below run them to install,
 # and add the removal they lack (remove-*). Removing never deletes your own files
@@ -789,13 +789,13 @@ toggle-flatpark mode="toggle":
     set -euo pipefail
     # FlatPark (https://flatpark.org) is a Flatpak hub with apps that are not
     # on Flathub. How far its apps can be trusted is not established yet, so
-    # Celenn OS leaves it off. When on, it has the lowest priority, and its
+    # Sterenn OS leaves it off. When on, it has the lowest priority, and its
     # filter hides every app that is also on Flathub: those keep coming from
     # Flathub. It is added to your account's Flatpak installation, the one
     # COSMIC Store manages: FlatPark is listed there under Software
     # repositories (Recommended Flatpak sources) and can be added or removed
     # there too. Ask before every change, unless run without a terminal.
-    repofile=/usr/share/celenn/flatpak/flatpark.flatpakrepo
+    repofile=/usr/share/sterenn/flatpak/flatpark.flatpakrepo
     filter=/usr/share/flatpak/flatpark.filter
     confirm() {
         [[ -t 0 ]] || return 0
@@ -871,7 +871,7 @@ switch-channel channel="status":
     repo="${image%:*}"
     tag="${image##*:}"
     if [[ "${repo}" != ghcr.io/celenn-os/* || "${repo}" == "${image}" ]]; then
-        echo "This system does not follow a Celenn OS image (${ref:-none}): nothing to switch." >&2
+        echo "This system does not follow a Sterenn OS image (${ref:-none}): nothing to switch." >&2
         exit 1
     fi
     channel="{{ channel }}"
@@ -1004,7 +1004,7 @@ toggle-battery-limit mode="toggle":
         echo "Battery limit off: the battery charges to 100%."
     fi
 
-# Earlier names (Celenn OS's and Bluefin's, renamed in build_files/10-system-files.sh),
+# Earlier names (Sterenn OS's and Bluefin's, renamed in build_files/10-system-files.sh),
 # still accepted but not listed
 [private]
 alias bug-report := report-bug
@@ -1059,12 +1059,12 @@ alias flutter := create-flutter-project
 report-bug mode="open":
     #!/usr/bin/bash
     set -euo pipefail
-    # The details (celenn-system-info) hold no personal data. They go
+    # The details (sterenn-system-info) hold no personal data. They go
     # into the "System details" field of the bug report form through its
-    # URL (celenn-report-bug, also run by "Report a problem" in
-    # Celenn OS Tools): nothing is sent until the report is submitted.
-    form="https://github.com/celenn-os/celenn/issues/new?template=bug_report.yml"
-    info="$(/usr/libexec/celenn-system-info)"
+    # URL (sterenn-report-bug, also run by "Report a problem" in
+    # Sterenn OS Tools): nothing is sent until the report is submitted.
+    form="https://github.com/sterenn-os/sterenn/issues/new?template=bug_report.yml"
+    info="$(/usr/libexec/sterenn-system-info)"
     case "{{ mode }}" in
         open) ;;
         print)
@@ -1089,7 +1089,7 @@ report-bug mode="open":
         exit 0
     fi
     if gum confirm "Open the bug report form in the browser?"; then
-        /usr/libexec/celenn-report-bug open
+        /usr/libexec/sterenn-report-bug open
         echo "Describe the problem in the form, then submit it (a GitHub account is needed)."
     else
         echo "Report the bug later at ${form}"
@@ -1100,20 +1100,20 @@ report-bug mode="open":
 clean-system confirm="ask":
     #!/usr/bin/bash
     set -euo pipefail
-    # Same script as "Clean up" in Celenn OS Tools (Free up space).
+    # Same script as "Clean up" in Sterenn OS Tools (Free up space).
     # Unused Flatpak runtimes, dangling Podman/Docker images, old Homebrew
     # downloads, update caches. Named images, containers and volumes stay:
     # `podman system prune` removes those when you are sure.
     if [[ "{{ confirm }}" != yes ]]; then
         gum confirm "Remove what nothing uses any more (your files stay)?" || exit 0
     fi
-    /usr/libexec/celenn-clean
+    /usr/libexec/sterenn-clean
 
-# NVIDIA with Secure Boot: enroll the driver key (password "celennos")
+# NVIDIA with Secure Boot: enroll the driver key (password "sterennos")
 [group('System')]
 enroll-secure-boot-key:
     #!/usr/bin/bash
     set -euo pipefail
-    # Same as "Allow" in Celenn OS Tools, NVIDIA driver (password celennos,
+    # Same as "Allow" in Sterenn OS Tools, NVIDIA driver (password sterennos,
     # see the helper)
-    sudo /usr/libexec/celenn-tools-helper driver-key
+    sudo /usr/libexec/sterenn-tools-helper driver-key

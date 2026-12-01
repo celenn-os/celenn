@@ -1,17 +1,17 @@
-// Which Celenn OS image runs, and whether it suits the computer's graphics
+// Which Sterenn OS image runs, and whether it suits the computer's graphics
 // card: shared by the tour (system.rs) and Tools (more.rs)
 
 use std::path::Path;
 
 const IMAGE_INFO: &str = "/usr/share/ublue-os/image-info.json";
 
-/// The version of Celenn OS that runs ("45.20261128.1", IMAGE_VERSION of
+/// The version of Sterenn OS that runs ("45.20261128.1", IMAGE_VERSION of
 /// os-release), None when unknown
 pub fn image_version() -> Option<String> {
     os_release("IMAGE_VERSION")
 }
 
-/// The name of the Celenn OS release that runs ("Polaris": one per Fedora
+/// The name of the Sterenn OS release that runs ("Polaris": one per Fedora
 /// release, build_files/release-names), from VERSION_CODENAME of
 /// os-release ("polaris"); None when unknown
 pub fn release_name() -> Option<String> {
@@ -38,7 +38,7 @@ fn value_of(os_release: &str, key: &str) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
-/// "celenn" or "celenn-nvidia", the image names (empty when unknown)
+/// "sterenn" or "sterenn-nvidia", the image names (empty when unknown)
 pub fn image_name() -> String {
     std::fs::read_to_string(IMAGE_INFO)
         .ok()
@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn reads_the_release_from_os_release() {
-        let text = "NAME=\"Celenn OS\"\nVERSION=\"Polaris (F45.20261130.1)\"\n\
+        let text = "NAME=\"Sterenn OS\"\nVERSION=\"Polaris (F45.20261130.1)\"\n\
                     VERSION_ID=45\nVERSION_CODENAME=polaris\nIMAGE_VERSION=\"45.20261130.1\"\n";
         assert_eq!(
             value_of(text, "IMAGE_VERSION").as_deref(),
@@ -108,8 +108,8 @@ mod tests {
 
     #[test]
     fn reads_the_image_name() {
-        let info = r#"{"image-name": "celenn-nvidia", "image-vendor": "celenn-os", "fedora-version": "45"}"#;
-        assert_eq!(name_in(info).as_deref(), Some("celenn-nvidia"));
+        let info = r#"{"image-name": "sterenn-nvidia", "image-vendor": "sterenn-os", "fedora-version": "45"}"#;
+        assert_eq!(name_in(info).as_deref(), Some("sterenn-nvidia"));
         assert_eq!(name_in(r#"{"image-name": 3}"#), None);
         assert_eq!(name_in("{}"), None);
         assert_eq!(name_in("not JSON"), None);
@@ -119,7 +119,7 @@ mod tests {
     /// HDMI output), not another maker's card
     #[test]
     fn finds_an_nvidia_graphics_card() {
-        let base = std::env::temp_dir().join(format!("celenn-edition-{}", std::process::id()));
+        let base = std::env::temp_dir().join(format!("sterenn-edition-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&base);
         let device = |computer: &str, address: &str, vendor: &str, class: &str| {
             let dir = base.join(computer).join(address);

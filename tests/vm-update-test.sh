@@ -10,7 +10,7 @@
 #
 # Usage: tests/vm-update-test.sh <from image> <to image> <output dir>
 #   Both images are registry references, e.g.
-#   ghcr.io/celenn-os/celenn:stable ghcr.io/celenn-os/celenn:20261106
+#   ghcr.io/celenn-os/sterenn:stable ghcr.io/celenn-os/sterenn:20261106
 # Needs: podman, skopeo, qemu-system-x86_64, OVMF, socat, openssh-client, jq, KVM.
 set -euo pipefail
 trap 'echo "::error::Command failed at line ${LINENO}: ${BASH_COMMAND}"' ERR
@@ -58,7 +58,7 @@ fi
 
 # 2. Some user data and settings that the update must keep, and a logged in
 # user, as on a real system
-vm "echo kept > /etc/celenn-update-test"
+vm "echo kept > /etc/sterenn-update-test"
 if demo_user && demo_login 00-login-failed-before-update; then
     sleep 30
     vm "pkill -u ${DEMO_USER} -f cosmic-initial-setup" || true
@@ -72,13 +72,13 @@ demo_journal before-update
 
 # 3. The update, then a reboot into it
 log "Updating to ${TO}"
-# Through celenn-bootc when the old image records the download
+# Through sterenn-bootc when the old image records the download
 # progress, as the Updates app does. The copy only exists while bootc runs:
 # a watcher keeps the last one it saw
 bootc_cmd=bootc
-vm "grep -q update-progress /usr/libexec/celenn-bootc" 2>/dev/null \
-    && bootc_cmd=/usr/libexec/celenn-bootc
-vm "(while sleep 1; do cp /run/celenn/update-progress.jsonl /run/progress-seen 2>/dev/null; done) >/dev/null 2>&1 &
+vm "grep -q update-progress /usr/libexec/sterenn-bootc" 2>/dev/null \
+    && bootc_cmd=/usr/libexec/sterenn-bootc
+vm "(while sleep 1; do cp /run/sterenn/update-progress.jsonl /run/progress-seen 2>/dev/null; done) >/dev/null 2>&1 &
     watcher=\$!
     timeout 1800 ${bootc_cmd} switch --enforce-container-sigpolicy ${TO}; status=\$?
     kill \${watcher}
@@ -88,8 +88,8 @@ if [[ "${bootc_cmd}" != bootc ]]; then
     seen="$(vm "cat /run/progress-seen" 2>/dev/null)" || seen=""
     echo "Download progress (last lines): $(tail -n 3 <<<"${seen}")"
     grep -q '"type":"ProgressBytes"' <<<"${seen}" \
-        || { echo "::error::celenn-bootc did not record the download progress"; errors=1; }
-    if vm "test -e /run/celenn/update-progress.jsonl"; then
+        || { echo "::error::sterenn-bootc did not record the download progress"; errors=1; }
+    if vm "test -e /run/sterenn/update-progress.jsonl"; then
         echo "::error::the download progress was not removed after the download"
         errors=1
     fi
@@ -113,18 +113,18 @@ vm_check_system after-update || errors=1
 # The defaults migration at the update's first boot: what it reset in the
 # test user's account, and the panel and dock settings the account still has
 # of its own
-log "Defaults migration: $(vm 'journalctl -b --no-pager -o cat -u celenn-migrate-defaults.service' \
+log "Defaults migration: $(vm 'journalctl -b --no-pager -o cat -u sterenn-migrate-defaults.service' \
     | tr '\n' ';' | cut -c1-3000)"
 log "Account panel and dock settings: $(vm "find ~${DEMO_USER}/.config/cosmic \\( -path '*CosmicPanel*' \
     -o -path '*CosmicAppList*' \\) -type f -printf '%P | ' 2>&1" | cut -c1-2000)"
 # Older images turned FlatPark on by themselves: an update that brings
-# celenn-flatpark-off turns it off (no app was installed from it)
-if vm 'test -e /usr/libexec/celenn-flatpark-off' \
+# sterenn-flatpark-off turns it off (no app was installed from it)
+if vm 'test -e /usr/libexec/sterenn-flatpark-off' \
     && vm 'flatpak remotes --system --columns=name' | grep -qx flatpark; then
     echo "::error::FlatPark is still on after the update"
     errors=1
 fi
-vm "grep -qx kept /etc/celenn-update-test" \
+vm "grep -qx kept /etc/sterenn-update-test" \
     || { echo "::error::A change to /etc was lost in the update"; errors=1; }
 vm "grep -qx kept ~${DEMO_USER}/update-test" \
     || { echo "::error::A file in the home folder was lost in the update"; errors=1; }

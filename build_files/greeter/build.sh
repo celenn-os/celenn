@@ -1,5 +1,5 @@
 #!/usr/bin/bash
-# Rebuilds Fedora's cosmic-greeter package with the Celenn OS wallpaper as
+# Rebuilds Fedora's cosmic-greeter package with the Sterenn OS wallpaper as
 # its built-in background, from the same source package and build flags as
 # Fedora. Runs in a Fedora container of the same release as the image; the
 # binary is written to /out and installed by build_files/23-greeter.sh.
@@ -33,7 +33,7 @@
 # screen, the lock screen's logind LockedHint, and on the login screen a mark
 # on the accounts whose session is open, which their password unlocks and
 # shows instead of starting a second session (see
-# /usr/libexec/celenn-switch-user). It is applied with no fuzz: when a new
+# /usr/libexec/sterenn-switch-user). It is applied with no fuzz: when a new
 # cosmic-greeter no longer takes it, this build fails and the COSMIC update
 # pull request waits for the patch to be adapted.
 # Usage: build.sh <wallpaper.jpg>
@@ -76,14 +76,14 @@ install -m 0644 "${WALLPAPER}" "${src}/${fallback}"
 # once it has one, it replaces ours, which is then removed from the patch
 # (and from the power menu, build_files/applets)
 if grep -rqiE 'switch[-_ ]?user|user[-_ ]?switch|fast[-_ ]?user' "${src}/src" "${src}/i18n/en"; then
-    echo "cosmic-greeter now has its own way to switch user: use it and remove Celenn OS's" >&2
+    echo "cosmic-greeter now has its own way to switch user: use it and remove Sterenn OS's" >&2
     exit 1
 fi
 
 patch --directory="${src}" --strip=1 --forward --fuzz=0 \
     < "$(dirname "$0")/user-switch.patch"
-grep -q 'Celenn OS: with 2 to 8 accounts' "${src}/src/greeter.rs"
-grep -q 'Celenn OS: "Switch user"' "${src}/src/lib.rs"
+grep -q 'Sterenn OS: with 2 to 8 accounts' "${src}/src/greeter.rs"
+grep -q 'Sterenn OS: "Switch user"' "${src}/src/lib.rs"
 
 # Compiled crates kept from the previous build in CARGO_CACHE_DIR
 # (Containerfile.helpers). The package's own sources are touched, so they
@@ -108,7 +108,7 @@ import sys
 binary = open(sys.argv[1], "rb").read()
 image = open(sys.argv[2], "rb").read()
 if image not in binary:
-    sys.exit("the Celenn OS wallpaper is not embedded in cosmic-greeter")
+    sys.exit("the Sterenn OS wallpaper is not embedded in cosmic-greeter")
 PY
 mkdir -p /out
 # Without debug data: Fedora's Rust build flags keep it (-Cdebuginfo=2), and
