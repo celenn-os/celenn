@@ -514,3 +514,21 @@ msgstr "Menos tiempo"
 
 msgid "More time"
 msgstr "Más tiempo"
+
+msgid "No longer a child…"
+msgstr "Ya no es un niño…"
+
+msgid "No longer a child"
+msgstr "Ya no es un niño"
+
+msgid "Remove the rules of {}?"
+msgstr "¿Quitar las reglas de {}?"
+
+msgid "The account becomes a standard account, with no time limit, no web filter and no applications to validate."
+msgstr "La cuenta pasa a ser una cuenta estándar, sin límite de tiempo, sin filtro web y sin aplicaciones por validar."
+
+msgid "Its rules, its screen time and its history are erased. The account, its files and its applications stay."
+msgstr "Sus reglas, su tiempo de pantalla y su historial se borran. La cuenta, sus archivos y sus aplicaciones se conservan."
+
+msgid "Remove the rules"
+msgstr "Quitar las reglas"

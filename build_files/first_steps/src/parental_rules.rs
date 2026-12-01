@@ -17,6 +17,7 @@
 //       sites: see parental_sites.rs)
 //   /var/lib/sterenn/parental-controls/<user>.json  the time used, kept
 //       by the service: today's, and the days before for the weekly chart
+//       (not readable by the other children)
 //   /var/lib/sterenn/parental-controls/<user>.extra more time granted
 //       by a parent: one "<unix time> <minutes>" line per grant
 //   /var/lib/sterenn/parental-controls/<user>.refused the sites refused
@@ -240,6 +241,24 @@ pub fn usage_path(user: &str) -> PathBuf {
 
 pub fn extra_path(user: &str) -> PathBuf {
     PathBuf::from(STATE_DIR).join(format!("{user}.extra"))
+}
+
+/// Erases everything kept about an account: its rules, the time it used,
+/// the more time it was given and the sites refused to it. The account
+/// itself is not touched. As root.
+pub fn forget(user: &str) -> std::io::Result<()> {
+    for path in [
+        config_path(user),
+        usage_path(user),
+        extra_path(user),
+        crate::parental_sites::attempts_path(user),
+    ] {
+        match std::fs::remove_file(&path) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error),
+            _ => {}
+        }
+    }
+    Ok(())
 }
 
 /// The accounts that have rules

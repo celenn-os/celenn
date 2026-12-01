@@ -34,12 +34,15 @@ stub() { # name [body]
     chmod +x "${STUBS}/$1"
 }
 for name in flatpak rpm-ostree umount mount chown groupadd usermod \
-    userdel sterenn-bootc hostnamectl; do
+    userdel sterenn-bootc hostnamectl gpasswd; do
     stub "${name}"
 done
 # Fail on request: FAILING="chpasswd" or "systemctl"
 stub systemctl '[[ " ${FAILING:-} " != *" systemctl "* ]]'
 stub chpasswd '[[ " ${FAILING:-} " != *" chpasswd "* ]]'
+# What the service keeps about an account: forget erases it, unless it fails
+stub sterenn-parental-daemon '[[ " ${FAILING:-} " != *" forget "* ]] || exit 1
+[[ "$1" != forget ]] || rm -f "${T}/rules/$2.json"'
 # The accounts useradd made are known to id (below)
 stub useradd 'echo "${@: -1}" >> "${T}/created"'
 stub busctl 'echo "o \"/org/freedesktop/Accounts/User1001\""'
@@ -83,7 +86,8 @@ copy sterenn-updates-helper \
     -e "s|/usr/libexec/sterenn-bootc|${STUBS}/sterenn-bootc|g" \
     -e "s|/etc/pki/akmods/certs/akmods-ublue.der|${T}/key.der|"
 copy sterenn-parental-helper \
-    -e "s|^CONFIG_DIR=/etc/sterenn/parental-controls$|CONFIG_DIR=${T}/rules|"
+    -e "s|^CONFIG_DIR=/etc/sterenn/parental-controls$|CONFIG_DIR=${T}/rules|" \
+    -e "s|/usr/libexec/sterenn-parental-daemon|${STUBS}/sterenn-parental-daemon|"
 copy sterenn-parental-extend \
     -e "s|^STATE_DIR=/var/lib/sterenn/parental-controls$|STATE_DIR=${T}/state|" \
     -e "s|/etc/sterenn/parental-controls/|${T}/rules/|"
@@ -141,7 +145,10 @@ refused sterenn-parental-helper set Bob
 refused sterenn-parental-helper set ../root
 refused sterenn-parental-helper set "bob;id"
 refused sterenn-parental-helper add-child bob
-refused sterenn-parental-helper remove bob
+refused sterenn-parental-helper remove
+refused sterenn-parental-helper remove Bob
+refused sterenn-parental-helper remove ../bob
+refused sterenn-parental-helper remove bob now
 refused sterenn-parental-extend
 refused sterenn-parental-extend bob
 refused sterenn-parental-extend bob 4
@@ -317,6 +324,19 @@ INPUT="${T}/input" run sterenn-parental-helper add-child lea Léa
     && grep -q "Account lea created" <<<"${output}"; } \
     && ok || fail "add-child lea: ${output} ($(tr '\n' ';' < "${LOG}"))"
 rm -f "${T}/created" "${T}/rules/lea.json"
+# No longer a child: nothing is kept about the account, which leaves the
+# children's group. An account without rules, or rules that could not be
+# erased: nothing else is changed.
+run sterenn-parental-helper remove lea
+{ [[ "${status}" == 1 ]] && ! grep -q . "${LOG}"; } && ok || fail "remove without rules: ${output}"
+FAILING=forget run sterenn-parental-helper remove bob
+{ [[ "${status}" != 0 && -e "${T}/rules/bob.json" ]] && ! grep -q gpasswd "${LOG}"; } \
+    && ok || fail "remove with a failing forget: ${output}"
+GROUPS_bob=sterenn-children run sterenn-parental-helper remove bob
+{ [[ "${status}" == 0 && ! -e "${T}/rules/bob.json" ]] && logged "sterenn-parental-daemon forget bob" \
+    && logged "gpasswd -d bob sterenn-children"; } \
+    && ok || fail "remove bob: ${output} ($(tr '\n' ';' < "${LOG}"))"
+printf '%s\n' "${want}" > "${T}/rules/bob.json"
 
 # --- sterenn-parental-extend -------------------------------------------------
 mkdir -p "${T}/state"

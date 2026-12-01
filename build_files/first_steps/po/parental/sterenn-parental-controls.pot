@@ -514,3 +514,21 @@ msgstr ""
 
 msgid "More time"
 msgstr ""
+
+msgid "No longer a child…"
+msgstr ""
+
+msgid "No longer a child"
+msgstr ""
+
+msgid "Remove the rules of {}?"
+msgstr ""
+
+msgid "The account becomes a standard account, with no time limit, no web filter and no applications to validate."
+msgstr ""
+
+msgid "Its rules, its screen time and its history are erased. The account, its files and its applications stay."
+msgstr ""
+
+msgid "Remove the rules"
+msgstr ""

@@ -14,15 +14,32 @@ pub(super) fn frame<'a>(
     caption: Option<String>,
     content: Element<'a, Message>,
 ) -> Element<'a, Message> {
+    frame_with(picture, title, caption, None, content)
+}
+
+/// The same, with a button at the end of the header
+pub(super) fn frame_with<'a>(
+    picture: Element<'a, Message>,
+    title: String,
+    caption: Option<String>,
+    action: Option<Element<'a, Message>>,
+    content: Element<'a, Message>,
+) -> Element<'a, Message> {
     let cosmic_theme::Spacing {
         space_xxs,
+        space_s,
         space_m,
         space_l,
         ..
     } = theme::spacing();
+    let header = widget::row::with_capacity(2)
+        .spacing(space_s)
+        .align_y(Alignment::Center)
+        .push(style::page_header(picture, title, caption))
+        .push_maybe(action);
     widget::column::with_capacity(5)
         .push(widget::space::vertical().height(space_xxs))
-        .push(style::page_header(picture, title, caption))
+        .push(header)
         .push(widget::space::vertical().height(space_m))
         .push(content)
         .push(widget::space::vertical().height(space_l))
@@ -498,10 +515,11 @@ impl App {
             Tab::Week => content.push(self.week(account, &rules)),
         };
         let (caption, _) = today(account);
-        frame(
+        frame_with(
             avatar(account, 52),
             account.name.clone(),
             Some(caption),
+            self.remove_button(account),
             content.into(),
         )
     }

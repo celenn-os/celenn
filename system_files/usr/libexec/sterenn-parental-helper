@@ -12,6 +12,10 @@
 #                     one of Sterenn OS's (/usr/share/pixmaps/faces/*.png).
 #                     All or nothing: an account that could not get its
 #                     password or its rules is removed again.
+#   remove <user>     the account is no longer a child's: its rules and what
+#                     the service kept about it (screen time, more time,
+#                     sites refused) are erased. The account, its files and
+#                     its applications stay.
 #
 # Administrators cannot get rules: they could remove them anyway.
 # The rules are applied by sterenn-parental-controls.service, started here.
@@ -20,7 +24,7 @@ set -euo pipefail
 CONFIG_DIR=/etc/sterenn/parental-controls
 
 usage() {
-    echo "Usage: ${0##*/} set <user> | add-child <user> <full name> [<picture>]" >&2
+    echo "Usage: ${0##*/} set <user> | add-child <user> <full name> [<picture>] | remove <user>" >&2
     exit 2
 }
 
@@ -148,6 +152,19 @@ case "${1:-} $#" in
             fi
         fi
         echo "Account $2 created."
+        ;;
+    "remove 2")
+        valid_user "$2" || usage
+        if [[ ! -f "${CONFIG_DIR}/$2.json" ]]; then
+            echo "$2 has no rules." >&2
+            exit 1
+        fi
+        /usr/libexec/sterenn-parental-daemon forget "$2"
+        # At once, as in write_rules; the service drops the web filter of
+        # the account at its next tick
+        if id -nG "$2" 2>/dev/null | tr ' ' '\n' | grep -qx sterenn-children; then
+            gpasswd -d "$2" sterenn-children >/dev/null
+        fi
         ;;
     *) usage ;;
 esac

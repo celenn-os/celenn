@@ -1946,6 +1946,14 @@ PROBE
     state="$(vm '/usr/libexec/sterenn-parental-daemon status' 2>&1)" || true
     echo "${state}"
     grep -q "^${DEMO_USER}: .*blocked no" <<<"${state}" || problem "the test user is blocked too early"
+    # The time a child used, as the service writes it: for the child and the
+    # adults to read, not for the other children
+    local used_file="/var/lib/sterenn/parental-controls/${DEMO_USER}.json" readers
+    readers="$(vm "stat -c '%U %G' ${used_file}; \
+        runuser -u ${DEMO_USER} -- cat ${used_file} >/dev/null 2>&1 && echo own; \
+        runuser -u ${PARENTAL_CHILD} -- cat ${used_file} >/dev/null 2>&1 || echo closed" 2>&1)" || true
+    [[ "${readers}" == $'root sterenn-children\nown\nclosed' ]] \
+        || problem "a child's screen time is not readable by that child alone among the children (${readers//$'\n'/, })"
     fake_lock_checks
     # (back to the time used before them, for the more time window)
     set_used 320
@@ -1985,6 +1993,12 @@ parental_time_up_checks() {
     for extra in "${extra_users[@]}"; do
         vm "useradd -m -c '${extra^}' ${extra}" || problem "could not add the account ${extra}"
     done
+    # One of them is a child, deleted below as COSMIC Settings would
+    local gone="${extra_users[-1]}" gone_rules
+    gone_rules="/etc/sterenn/parental-controls/${gone}.json"
+    vm "echo '{\"limit\":{\"enabled\":true,\"weekdays\":60,\"weekend\":60},\"bedtime\":{\"enabled\":false,\"start\":0,\"end\":0},\"web_filter\":false}' \
+            | /usr/libexec/sterenn-parental-helper set ${gone}" \
+        || problem "sterenn-parental-helper set failed for ${gone}"
     for extra in "${extra_users[@]}" "${DEMO_USER}"; do
         vm "busctl --system call org.freedesktop.Accounts /org/freedesktop/Accounts \
                 org.freedesktop.Accounts FindUserByName s ${extra} >/dev/null \
@@ -2023,10 +2037,21 @@ parental_time_up_checks() {
     fi
     vm "journalctl -b --no-pager -u sterenn-parental-controls.service" | tail -n 20 || true
     vm "journalctl -b --no-pager -g pam_sterenn_parental" | tail -n 5 || true
+    # A child account deleted: the service erases its rules, which an
+    # account made later with the same name must not get
+    vm "userdel -r ${gone}" || problem "could not delete the account ${gone}"
     greeter_switch_timing ana ben chloe
-    vm "rm -f /etc/sterenn/parental-controls/${DEMO_USER}.json"
+    wait_for 45 "! test -e ${gone_rules}" \
+        || problem "the rules of a deleted child account are kept"
+    # No longer a child: nothing is kept about the account, which stays
+    vm "/usr/libexec/sterenn-parental-helper remove ${DEMO_USER}" \
+        || problem "sterenn-parental-helper remove failed"
+    local kept
+    kept="$(vm "ls /etc/sterenn/parental-controls /var/lib/sterenn/parental-controls | grep -E '^${DEMO_USER}\\.' ; \
+        id -nG ${DEMO_USER} | tr ' ' '\n' | grep -x sterenn-children; id -u ${DEMO_USER} >/dev/null || echo 'no account'" 2>&1)" || true
+    [[ -z "${kept}" ]] || problem "an account that is no longer a child keeps ${kept//$'\n'/, }"
     for extra in "${extra_users[@]}"; do
-        vm "userdel -r ${extra}" || true
+        [[ "${extra}" == "${gone}" ]] || vm "userdel -r ${extra}" || true
     done
     return "${parental_failed}"
 }

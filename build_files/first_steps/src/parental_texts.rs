@@ -162,4 +162,11 @@ pub(super) const TEXTS: &[&str] = &[
     // The - and + buttons of times (their tooltip and name for screen readers)
     "Less time",
     "More time",
+    // A child's page: the account becomes a standard one again
+    "No longer a child…",
+    "No longer a child",
+    "Remove the rules of {}?",
+    "The account becomes a standard account, with no time limit, no web filter and no applications to validate.",
+    "Its rules, its screen time and its history are erased. The account, its files and its applications stay.",
+    "Remove the rules",
 ];

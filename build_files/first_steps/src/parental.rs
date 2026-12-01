@@ -53,6 +53,7 @@ mod parental_agent;
 mod parental_fields;
 mod parental_focus;
 mod parental_more_time;
+mod parental_remove;
 mod parental_site_lists;
 mod parental_texts;
 mod parental_view;
@@ -280,6 +281,8 @@ enum Message {
     BlockSocial(bool),
     /// "Allow" next to a site refused lately
     AllowRefused(String),
+    /// "No longer a child…"
+    Remove(parental_remove::Remove),
 }
 
 struct App {
@@ -325,6 +328,8 @@ struct App {
     /// The sites refused lately to the child shown ("Only allowed sites"),
     /// and when ("today, 16:42")
     refused: Vec<(String, String)>,
+    /// The child account whose rules "No longer a child…" asks about
+    removing: Option<String>,
     /// What did not work, until closed or done again
     card: Option<Card<Retry>>,
     toasts: Toasts<Message>,
@@ -336,6 +341,7 @@ enum Retry {
     Save(String, Rules),
     Create,
     Give,
+    Remove(String),
 }
 
 fn load() -> Task<Message> {
@@ -505,6 +511,7 @@ impl Application for App {
             site: String::new(),
             site_invalid: false,
             refused: Vec::new(),
+            removing: None,
             card: None,
             toasts: Toasts::new(Message::CloseToast),
         };
@@ -718,6 +725,9 @@ impl Application for App {
                             }
                             Retry::Create => return self.update(Message::Create),
                             Retry::Give => return self.update(Message::Give),
+                            Retry::Remove(user) => {
+                                return self.remove(parental_remove::Remove::Confirm(user));
+                            }
                         }
                     }
                 }
@@ -906,6 +916,7 @@ impl Application for App {
                 rules.allowed_apps = allowed;
                 return self.update(Message::Rules(rules));
             }
+            Message::Remove(message) => return self.remove(message),
             Message::Close => std::process::exit(0),
             Message::CloseToast(id) => self.toasts.remove(id),
         }
@@ -924,15 +935,20 @@ impl Application for App {
         widget::toaster(&self.toasts, page)
     }
 
-    /// A change that did not work: a dialog over the page (a card in the
-    /// page would push its rows down), as in Sterenn OS Tools and the tour
+    /// A change that did not work, or a question before one: a dialog over
+    /// the page (a card in the page would push its rows down), as in
+    /// Sterenn OS Tools and the tour
     fn dialog(&self) -> Option<Element<'_, Message>> {
-        self.card.as_ref().map(|card| card.dialog(Message::Card))
+        self.card
+            .as_ref()
+            .map(|card| card.dialog(Message::Card))
+            .or_else(|| self.remove_dialog())
     }
 
     /// Escape closes that dialog
     fn on_escape(&mut self) -> Task<Message> {
         self.card = None;
+        self.removing = None;
         Task::none()
     }
 }

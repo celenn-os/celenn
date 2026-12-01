@@ -102,35 +102,6 @@ fn log_path(uid: u32) -> String {
     format!("{FILTER_DIR}/{uid}.log")
 }
 
-/// Writes a file readable by root and the parents (group wheel) only
-fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
-    use std::os::unix::fs::OpenOptionsExt;
-    let wheel = Command::new("getent")
-        .args(["group", "wheel"])
-        .output()
-        .ok()
-        .and_then(|out| {
-            String::from_utf8_lossy(&out.stdout)
-                .split(':')
-                .nth(2)?
-                .parse()
-                .ok()
-        });
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let tmp = path.with_extension("tmp");
-    let _ = std::fs::remove_file(&tmp);
-    std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o640)
-        .open(&tmp)?
-        .write_all(text.as_bytes())?;
-    std::os::unix::fs::chown(&tmp, Some(0), wheel)?;
-    std::fs::rename(tmp, path)
-}
-
 impl Applied {
     pub(super) fn web_filter(&mut self, children: Filtered, now: &Now) {
         let uids: BTreeSet<u32> = children.keys().copied().collect();

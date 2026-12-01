@@ -38,6 +38,9 @@
 //       the login screen's message when the check gives no reason
 //   sterenn-parental-daemon status
 //       what the rules allow now, for each child account (tests)
+//   sterenn-parental-daemon forget <user>
+//       erases the rules of an account and what the service kept about it
+//       (sterenn-parental-helper remove, as root)
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::Write;
@@ -65,6 +68,7 @@ fn main() {
         Some("run") => run(),
         Some("login-check") => std::process::exit(login_check()),
         Some("status") => status(),
+        Some("forget") => std::process::exit(forget(args.get(1))),
         Some("refusal") => {
             // The login screen's message when the check gives no reason
             system_language();
@@ -74,7 +78,9 @@ fn main() {
             );
         }
         _ => {
-            eprintln!("Usage: sterenn-parental-daemon run | login-check | refusal | status");
+            eprintln!(
+                "Usage: sterenn-parental-daemon run | login-check | refusal | status | forget <user>"
+            );
             std::process::exit(2);
         }
     }
@@ -225,6 +231,21 @@ fn session(id: &str, props: &str) -> Session {
     }
 }
 
+/// Whether an account exists; None when that could not be found out
+/// (getent's status 2 alone says there is no such account)
+fn account_exists(user: &str) -> Option<bool> {
+    let status = Command::new("getent")
+        .args(["passwd", user])
+        .stdout(Stdio::null())
+        .status()
+        .ok()?;
+    match status.code()? {
+        0 => Some(true),
+        2 => Some(false),
+        _ => None,
+    }
+}
+
 /// Writes a file readable by everyone, all at once
 fn write_file(path: &Path, text: &str) -> std::io::Result<()> {
     if let Some(dir) = path.parent() {
@@ -233,6 +254,70 @@ fn write_file(path: &Path, text: &str) -> std::io::Result<()> {
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, text)?;
     std::fs::rename(tmp, path)
+}
+
+/// The id of a group
+fn gid(group: &str) -> Option<u32> {
+    let output = Command::new("getent")
+        .args(["group", group])
+        .output()
+        .ok()?;
+    String::from_utf8_lossy(&output.stdout)
+        .split(':')
+        .nth(2)?
+        .parse()
+        .ok()
+}
+
+/// Writes a file with this mode and group, all at once. `reader`: an
+/// account that reads it whatever the mode says (an ACL entry).
+fn write_for(
+    path: &Path,
+    text: &str,
+    mode: u32,
+    group: &str,
+    reader: Option<u32>,
+) -> std::io::Result<()> {
+    use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
+    if let Some(dir) = path.parent() {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension("tmp");
+    let _ = std::fs::remove_file(&tmp);
+    std::fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(mode)
+        .open(&tmp)?
+        .write_all(text.as_bytes())?;
+    std::os::unix::fs::chown(&tmp, Some(0), gid(group))?;
+    if let Some(uid) = reader
+        && !run_quiet(
+            "setfacl",
+            &["-m", &format!("u:{uid}:r"), &tmp.to_string_lossy()],
+        )
+    {
+        // No ACLs on this file system: the account must still read the file
+        std::fs::set_permissions(&tmp, std::fs::Permissions::from_mode(0o644))?;
+    }
+    std::fs::rename(tmp, path)
+}
+
+/// Writes a file readable by root and the parents (group wheel) only
+fn write_private(path: &Path, text: &str) -> std::io::Result<()> {
+    write_for(path, text, 0o640, "wheel", None)
+}
+
+/// Writes the time a child used: readable by the child and by the adults,
+/// not by the other children (the file's group, which gets nothing)
+fn write_usage(user: &str, uid: u32, usage: &Usage) -> std::io::Result<()> {
+    write_for(
+        &parental_rules::usage_path(user),
+        &usage.to_json(),
+        0o604,
+        GROUP,
+        Some(uid),
+    )
 }
 
 fn run_quiet(program: &str, args: &[&str]) -> bool {
@@ -258,7 +343,13 @@ struct Applied {
     /// The sessions on screen that said they were locked, and were locked
     /// for real once since (until they say they are unlocked)
     lock_checked: BTreeSet<String>,
+    /// The accounts with rules that do not exist, and for how many ticks
+    missing: BTreeMap<String, u32>,
 }
+
+/// Ticks in a row an account with rules must be missing before its rules
+/// are erased
+const GONE_TICKS: u32 = 2;
 
 impl Applied {
     /// The sessions to lock for real: those on screen that say they are
@@ -282,6 +373,22 @@ impl Applied {
     fn forget_locks(&mut self, locked: &BTreeSet<String>) {
         self.lock_checked.retain(|id| locked.contains(id));
     }
+
+    /// Counts a tick for an account with rules: true once it has not
+    /// existed for GONE_TICKS ticks in a row (`exists`: see account_exists)
+    fn gone(&mut self, user: &str, exists: Option<bool>) -> bool {
+        if exists != Some(false) {
+            self.missing.remove(user);
+            return false;
+        }
+        let ticks = self.missing.entry(user.to_owned()).or_default();
+        *ticks += 1;
+        if *ticks < GONE_TICKS {
+            return false;
+        }
+        self.missing.remove(user);
+        true
+    }
 }
 
 fn run() {
@@ -289,6 +396,7 @@ fn run() {
     // change while nothing else reads it
     system_language();
     std::thread::spawn(watch_apps);
+    protect_usage();
     let mut applied = Applied::default();
     let mut last = Instant::now();
     loop {
@@ -302,14 +410,41 @@ fn run() {
     }
 }
 
+/// The other children do not read a child's screen time: a file that is
+/// not in their group yet is written again
+fn protect_usage() {
+    use std::os::unix::fs::MetadataExt;
+    let Some(group) = gid(GROUP) else {
+        return;
+    };
+    for user in parental_rules::children() {
+        let open = std::fs::metadata(parental_rules::usage_path(&user))
+            .is_ok_and(|metadata| metadata.gid() != group);
+        if open
+            && let Some(uid) = uid(&user)
+            && let Err(error) = write_usage(&user, uid, &Usage::load(&user))
+        {
+            eprintln!("{user}: could not protect the time used: {error}");
+        }
+    }
+}
+
 fn tick(now: &Now, elapsed: u64, applied: &mut Applied) {
     let mut filtered = Filtered::new();
     let mut locked = BTreeSet::new();
     for user in parental_rules::children() {
-        let Some(rules) = Rules::load(&user) else {
+        let Some(uid) = uid(&user) else {
+            // An account deleted in COSMIC Settings: an account made later
+            // with the same name must not get its rules
+            if applied.gone(&user, account_exists(&user)) {
+                match parental_rules::forget(&user) {
+                    Ok(()) => println!("{user}: no such account any more, its rules are erased"),
+                    Err(error) => eprintln!("{user}: could not erase its rules: {error}"),
+                }
+            }
             continue;
         };
-        let Some(uid) = uid(&user) else {
+        let Some(rules) = Rules::load(&user) else {
             continue;
         };
         if rules.filters_web() {
@@ -355,9 +490,7 @@ fn tick(now: &Now, elapsed: u64, applied: &mut Applied) {
             }
             changed = true;
         }
-        if changed
-            && let Err(error) = write_file(&parental_rules::usage_path(&user), &usage.to_json())
-        {
+        if changed && let Err(error) = write_usage(&user, uid, &usage) {
             eprintln!("{user}: could not save the time used: {error}");
         }
 
@@ -500,6 +633,21 @@ fn login_check() -> i32 {
                 eprintln!("sterenn-parental-daemon: login allowed for {user}");
             }
             0
+        }
+    }
+}
+
+/// `forget <user>`: 0 once nothing is kept about the account any more
+fn forget(user: Option<&String>) -> i32 {
+    let Some(user) = user.filter(|user| parental_rules::valid_user(user)) else {
+        eprintln!("Usage: sterenn-parental-daemon forget <user>");
+        return 2;
+    };
+    match parental_rules::forget(user) {
+        Ok(()) => 0,
+        Err(error) => {
+            eprintln!("The rules of {user} could not be erased: {error}");
+            1
         }
     }
 }
@@ -648,6 +796,25 @@ mod tests {
             &[test_session(false, false), test_session(true, false)],
             true
         ));
+    }
+
+    /// The rules of an account are erased only once it is known not to
+    /// exist, two ticks in a row
+    #[test]
+    fn erases_the_rules_of_a_deleted_account_only() {
+        let mut applied = Applied::default();
+        assert!(!applied.gone("lea", Some(false)));
+        assert!(applied.gone("lea", Some(false)));
+        // Counted from zero again after that
+        assert!(!applied.gone("lea", Some(false)));
+        // The account is there again, or nothing is known: not counted
+        assert!(!applied.gone("lea", Some(true)));
+        assert!(!applied.gone("lea", Some(false)));
+        assert!(!applied.gone("lea", None));
+        assert!(!applied.gone("lea", Some(false)));
+        // Each account is counted apart
+        assert!(!applied.gone("tom", Some(false)));
+        assert!(applied.gone("lea", Some(false)));
     }
 
     /// A session that says it is locked is locked for real once per lock,
