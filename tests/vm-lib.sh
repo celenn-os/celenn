@@ -681,6 +681,21 @@ desktop_tour() {
         fi
         if [[ "${fixed}" == true ]]; then
             sleep 12
+            # The website shows the Web apps with their logos: all of the
+            # built-in sites' (webapps.rs), each one a picture of its own
+            # (.png or .svg; .none: the site gave none)
+            if [[ "${name}" == 06-tools-web-apps-logos ]]; then
+                local sites
+                sites="$(sed -n '/^pub const SITES/,/^];/p' "${TESTS_DIR}/../build_files/first_steps/src/webapps.rs" \
+                    | grep -c '"https://')"
+                if wait_for 40 "test \"\$(ls /home/${DEMO_USER}/.cache/sterenn/site-icons \
+                        | grep -cE '\\.(png|svg)\$')\" -ge ${sites}"; then
+                    sleep 3
+                else
+                    warn "the Web apps page is missing some of the ${sites} sites' logos"
+                    vm "ls -l /home/${DEMO_USER}/.cache/sterenn/site-icons" || true
+                fi
+            fi
         else
             # (not in a subshell, which could not wait for the watcher)
             echo -n "${name}: "
