@@ -679,21 +679,21 @@ dependencies = [
 ]
 
 [[package]]
-name = "celenn-core"
+name = "sterenn-core"
 version = "0.1.0"
 dependencies = [
  "serde_json",
 ]
 
 [[package]]
-name = "celenn-pam-parental"
+name = "sterenn-pam-parental"
 version = "0.1.0"
 
 [[package]]
-name = "celenn-tour"
+name = "sterenn-tour"
 version = "0.1.0"
 dependencies = [
- "celenn-core",
+ "sterenn-core",
  "image",
  "libcosmic",
  "ron",

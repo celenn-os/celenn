@@ -1,11 +1,11 @@
-// Celenn OS light terminal colors, the default of COSMIC Terminal.
-// The blue is the Celenn OS accent; the other colors share its cool
+// Sterenn OS light terminal colors, the default of COSMIC Terminal.
+// The blue is the Sterenn OS accent; the other colors share its cool
 // tint and a matching lightness (OKLCH), readable on the theme background.
 // The background is left unset, so the terminal keeps the theme's night
 // blue (and its frosted glass) like COSMIC's own built-in schemes.
 {
     1: (
-        name: "Celenn",
+        name: "Sterenn",
         foreground: "#1A2230",
         cursor: "#1D47C4",
         bright_foreground: "#050B18",

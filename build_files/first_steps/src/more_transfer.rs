@@ -177,7 +177,7 @@ impl Page {
                 use cosmic::dialog::file_chooser;
                 let dialog = file_chooser::open::Dialog::new()
                     .title(tr("Choose the file saved on your other computer"))
-                    .filter(file_chooser::FileFilter::new("Celenn OS").glob("*.json"));
+                    .filter(file_chooser::FileFilter::new("Sterenn OS").glob("*.json"));
                 return Task::perform(
                     async move {
                         dialog

@@ -1,5 +1,5 @@
 // The tours' small windows, each opened by its own launcher or by a file:
-// what a downloaded .exe, .msi, .deb or .rpm opens (celenn-tour --open),
+// what a downloaded .exe, .msi, .deb or .rpm opens (sterenn-tour --open),
 // "Send without a cable" and "Bring your things".
 
 use super::*;
@@ -31,13 +31,13 @@ impl<T: Tour> App<T> {
         let term = system::search_term(file);
         let explanation = match kind {
             Package::Windows => {
-                "This is a Windows program. On Celenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative."
+                "This is a Windows program. On Sterenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative."
             }
             Package::Debian => {
-                "This is a package for Debian and Ubuntu. On Celenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative."
+                "This is a package for Debian and Ubuntu. On Sterenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative."
             }
             Package::Rpm => {
-                "This is a package for Fedora. Celenn OS's system is a read-only image: apps come from COSMIC Store instead. Most well-known apps are there, or a good alternative."
+                "This is a package for Fedora. Sterenn OS's system is a read-only image: apps come from COSMIC Store instead. Most well-known apps are there, or a good alternative."
             }
         };
         let hint = match kind {

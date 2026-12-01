@@ -12,10 +12,10 @@ mkdir -p "${out}/img"
 
 # Live ISO download: ISO_BASE_URL is the public URL of the R2 bucket. Until
 # it is set, link to the live ISO workflow runs (needs a GitHub login).
-# One ISO per image: celenn, and celenn-nvidia for NVIDIA cards.
-iso_name="celenn-live-amd64.iso"
-iso_nvidia_name="celenn-nvidia-live-amd64.iso"
-runs="https://github.com/celenn-os/celenn/actions/workflows/build-live-iso.yml?query=branch%3Amain+is%3Asuccess"
+# One ISO per image: sterenn, and sterenn-nvidia for NVIDIA cards.
+iso_name="sterenn-live-amd64.iso"
+iso_nvidia_name="sterenn-nvidia-live-amd64.iso"
+runs="https://github.com/sterenn-os/sterenn/actions/workflows/build-live-iso.yml?query=branch%3Amain+is%3Asuccess"
 
 # Size of each ISO online (Content-Length), shown next to the download button
 declare -A iso_sizes=()
@@ -77,7 +77,7 @@ if [[ -n "${shots_dir}" && -f "${shots_dir}/info.env" ]]; then
     [[ " ${shots} " == *" ${name} "* ]] && continue
     convert "${file}" -strip -quality 90 -define webp:method=6 "${out}/img/screenshots/${name}.webp"
     convert "${file}" -resize 960x -strip -quality 85 -define webp:method=6 "${out}/img/screenshots/${name}-960.webp"
-    # The "Why Celenn OS" page shows app windows closer: the middle of the
+    # The "Why Sterenn OS" page shows app windows closer: the middle of the
     # screen, where the window opens
     if [[ " ${zoom_shots} " == *" ${name} "* ]]; then
       convert "${file}" -gravity center -crop 1200x760+0-40 +repage -strip -quality 85 \
@@ -102,7 +102,7 @@ elif [[ -n "${shots_dir}" ]]; then
   echo "::error file=website/build.sh::SCREENSHOTS_DIR=${shots_dir} has no screenshots (see website/fetch-screenshots.sh)"
   exit 1
 fi
-# The "Why Celenn OS" page needs its screenshots: fail when the boot test
+# The "Why Sterenn OS" page needs its screenshots: fail when the boot test
 # no longer takes one (renamed or removed) rather than drop it silently
 for name in ${zoom_shots} ${win_shots}; do
   if ! grep -qE "[0-9]{2}-${name%-[0-9]}" "${root}/tests/vm-lib.sh"; then
@@ -230,15 +230,15 @@ for page in "${all_pages[@]}"; do
   fi
 done
 cp "${root}/website/style.css" "${root}/website/site.js" "${out}/"
-cp "${root}/branding/logo/celenn-logo.svg" "${out}/img/celenn-logo.svg"
-cp "${root}/branding/logo/celenn-favicon.svg" "${out}/img/celenn-favicon.svg"
-cp "${root}/branding/logo/celenn-os-name-dark.svg" "${out}/img/celenn-os-name.svg"
-cp "${root}/branding/logo/celenn-logo-horizontal-dark.svg" \
-   "${out}/img/celenn-logo-horizontal-dark.svg"
+cp "${root}/branding/logo/sterenn-logo.svg" "${out}/img/sterenn-logo.svg"
+cp "${root}/branding/logo/sterenn-favicon.svg" "${out}/img/sterenn-favicon.svg"
+cp "${root}/branding/logo/sterenn-os-name-dark.svg" "${out}/img/sterenn-os-name.svg"
+cp "${root}/branding/logo/sterenn-logo-horizontal-dark.svg" \
+   "${out}/img/sterenn-logo-horizontal-dark.svg"
 
 # Header image: WebP (about a quarter of the JPEG size), JPEG kept for old
 # browsers and for link previews (og:image)
-wallpaper="${root}/branding/wallpaper/celenn-logo-scene.jpg"
+wallpaper="${root}/branding/wallpaper/sterenn-logo-scene.jpg"
 for width in 1280 2560; do
   convert "${wallpaper}" -resize "${width}x" -strip -interlace Plane \
     -sampling-factor 4:2:0 -quality 82 "${out}/img/wallpaper-${width}.jpg"
@@ -250,7 +250,7 @@ done
 cp -r "${root}/website/fonts" "${out}/"
 
 # Link preview image (og:image): the wallpaper, the logo and, when the
-# screenshots are there, the desktop with Celenn OS Tools open
+# screenshots are there, the desktop with Sterenn OS Tools open
 og_shot=()
 if [[ -f "${out}/img/screenshots/tools-overview.webp" ]]; then
   og_shot=( '(' "${out}/img/screenshots/tools-overview.webp" -resize 880x -bordercolor '#8fc4ff' -border 2 ')'
@@ -278,10 +278,10 @@ for page in "${all_pages[@]}"; do
   # Absolute addresses of this site (og:image) are checked too
   while read -r ref; do
     ref="${ref%%\?*}"
-    [[ -f "${out}/${ref#https://celenn-os.github.io/celenn/}" ]] && continue
+    [[ -f "${out}/${ref#https://sterenn-os.github.io/sterenn/}" ]] && continue
     echo "::error file=website/${page}::image ${ref} is not in the site"
     broken=1
-  done < <(grep -oE 'https://celenn-os\.github\.io/celenn/[^" ]+\.(webp|png|jpe?g|svg|gif)' "${out}/${page}" || true)
+  done < <(grep -oE 'https://sterenn-os\.github\.io/sterenn/[^" ]+\.(webp|png|jpe?g|svg|gif)' "${out}/${page}" || true)
 done
 (( broken == 0 )) || exit 1
 

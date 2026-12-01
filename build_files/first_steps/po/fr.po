@@ -1,4 +1,4 @@
-# French translation of the Celenn OS tours
+# French translation of the Sterenn OS tours
 # (build_files/first_steps/src/main.rs).
 msgid ""
 msgstr ""
@@ -20,8 +20,8 @@ msgstr "Plus tard"
 msgid "Step {} of {}"
 msgstr "Étape {} sur {}"
 
-msgid "Welcome to Celenn OS"
-msgstr "Bienvenue dans Celenn OS"
+msgid "Welcome to Sterenn OS"
+msgstr "Bienvenue dans Sterenn OS"
 
 msgid "Accessibility"
 msgstr "Accessibilité"
@@ -59,14 +59,14 @@ msgstr "Ouvrir"
 msgid "Get started"
 msgstr "C’est parti"
 
-msgid "Celenn OS is Fedora Atomic with the COSMIC desktop, made in the spirit of Bluefin: a desktop that stays out of your way and keeps itself up to date."
-msgstr "Celenn OS, c’est Fedora Atomic avec le bureau COSMIC, dans l’esprit de Bluefin : un bureau qui se fait oublier et se tient à jour tout seul."
+msgid "Sterenn OS is Fedora Atomic with the COSMIC desktop, made in the spirit of Bluefin: a desktop that stays out of your way and keeps itself up to date."
+msgstr "Sterenn OS, c’est Fedora Atomic avec le bureau COSMIC, dans l’esprit de Bluefin : un bureau qui se fait oublier et se tient à jour tout seul."
 
 msgid "Is this computer ready?"
 msgstr "Cet ordinateur est-il prêt ?"
 
-msgid "Celenn OS runs from the USB drive, without touching your disk. Here is what it found."
-msgstr "Celenn OS fonctionne depuis la clé USB, sans toucher à votre disque. Voici ce qu’il a trouvé."
+msgid "Sterenn OS runs from the USB drive, without touching your disk. Here is what it found."
+msgstr "Sterenn OS fonctionne depuis la clé USB, sans toucher à votre disque. Voici ce qu’il a trouvé."
 
 msgid "Wi-Fi"
 msgstr "Wi-Fi"
@@ -104,8 +104,8 @@ msgstr "{} : le pilote est déjà dans le système."
 msgid "{}: the NVIDIA driver is ready."
 msgstr "{} : le pilote NVIDIA est prêt."
 
-msgid "{}. For games, switch to the NVIDIA edition after installing: one click in Celenn OS Tools → NVIDIA driver."
-msgstr "{}. Pour les jeux, passez à l’édition NVIDIA après l’installation : un clic dans Outils Celenn OS → Pilote NVIDIA."
+msgid "{}. For games, switch to the NVIDIA edition after installing: one click in Sterenn OS Tools → NVIDIA driver."
+msgstr "{}. Pour les jeux, passez à l’édition NVIDIA après l’installation : un clic dans Outils Sterenn OS → Pilote NVIDIA."
 
 msgid "{}: no driver, the picture may be slow."
 msgstr "{} : pas de pilote, l’affichage peut être lent."
@@ -200,8 +200,8 @@ msgstr "Une visite guidée"
 msgid "Theme, everyday apps and your bearings from Windows or Mac."
 msgstr "Thème, applications du quotidien et vos repères de Windows ou Mac."
 
-msgid "Celenn OS Tools"
-msgstr "Outils Celenn OS"
+msgid "Sterenn OS Tools"
+msgstr "Outils Sterenn OS"
 
 msgid "Backups, printers, changing computers… all without a terminal."
 msgstr "Sauvegardes, imprimantes, changement d’ordinateur… sans terminal."
@@ -239,11 +239,11 @@ msgstr "Homebrew, Distrobox et ujust, sans toucher au système."
 msgid "Ready to install?"
 msgstr "Prêt à installer ?"
 
-msgid "The installer copies Celenn OS to your disk. After that, it updates itself from the Celenn OS image registry."
-msgstr "L’installateur copie Celenn OS sur votre disque. Ensuite, il se met à jour depuis le registre d’images de Celenn OS."
+msgid "The installer copies Sterenn OS to your disk. After that, it updates itself from the Sterenn OS image registry."
+msgstr "L’installateur copie Sterenn OS sur votre disque. Ensuite, il se met à jour depuis le registre d’images de Sterenn OS."
 
-msgid "Install Celenn OS"
-msgstr "Installer Celenn OS"
+msgid "Install Sterenn OS"
+msgstr "Installer Sterenn OS"
 
 msgid "Keep trying"
 msgstr "Continuer l’essai"
@@ -323,8 +323,8 @@ msgstr "Paramètres réseau"
 msgid "NVIDIA graphics card"
 msgstr "Carte graphique NVIDIA"
 
-msgid "The NVIDIA edition of Celenn OS has its driver: about 4 GB to download, then it starts at the next restart."
-msgstr "L’édition NVIDIA de Celenn OS contient son pilote : environ 4 Go à télécharger, puis elle démarre au prochain redémarrage."
+msgid "The NVIDIA edition of Sterenn OS has its driver: about 4 GB to download, then it starts at the next restart."
+msgstr "L’édition NVIDIA de Sterenn OS contient son pilote : environ 4 Go à télécharger, puis elle démarre au prochain redémarrage."
 
 msgid "Switch"
 msgstr "Changer"
@@ -335,8 +335,8 @@ msgstr "Téléchargement de l’édition NVIDIA… Cela peut prendre un moment."
 msgid "The NVIDIA edition starts at the next restart."
 msgstr "L’édition NVIDIA démarre au prochain redémarrage."
 
-msgid "At the restart, a blue screen asks to enroll a key: choose Enroll MOK, Continue, Yes, then type the password celennos (the keyboard is QWERTY there)."
-msgstr "Au redémarrage, un écran bleu demande d’inscrire une clé : choisissez Enroll MOK, Continue, Yes, puis tapez le mot de passe celennos (le clavier y est en QWERTY)."
+msgid "At the restart, a blue screen asks to enroll a key: choose Enroll MOK, Continue, Yes, then type the password sterennos (the keyboard is QWERTY there)."
+msgstr "Au redémarrage, un écran bleu demande d’inscrire une clé : choisissez Enroll MOK, Continue, Yes, puis tapez le mot de passe sterennos (le clavier y est en QWERTY)."
 
 msgid "Firmware updates are available"
 msgstr "Des mises à jour du micrologiciel sont disponibles"
@@ -386,14 +386,14 @@ msgstr "Ce tour et l’application Raccourcis clavier restent dans la bibliothè
 msgid "“{}” does not install here"
 msgstr "« {} » ne s’installe pas ici"
 
-msgid "This is a Windows program. On Celenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative."
-msgstr "C’est un programme Windows. Sur Celenn OS, les applications viennent de COSMIC Store : la plupart des applications connues y sont, ou une bonne alternative."
+msgid "This is a Windows program. On Sterenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative."
+msgstr "C’est un programme Windows. Sur Sterenn OS, les applications viennent de COSMIC Store : la plupart des applications connues y sont, ou une bonne alternative."
 
-msgid "This is a package for Debian and Ubuntu. On Celenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative."
-msgstr "C’est un paquet pour Debian et Ubuntu. Sur Celenn OS, les applications viennent de COSMIC Store : la plupart des applications connues y sont, ou une bonne alternative."
+msgid "This is a package for Debian and Ubuntu. On Sterenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative."
+msgstr "C’est un paquet pour Debian et Ubuntu. Sur Sterenn OS, les applications viennent de COSMIC Store : la plupart des applications connues y sont, ou une bonne alternative."
 
-msgid "This is a package for Fedora. Celenn OS's system is a read-only image: apps come from COSMIC Store instead. Most well-known apps are there, or a good alternative."
-msgstr "C’est un paquet pour Fedora. Le système de Celenn OS est une image en lecture seule : les applications viennent plutôt de COSMIC Store. La plupart des applications connues y sont, ou une bonne alternative."
+msgid "This is a package for Fedora. Sterenn OS's system is a read-only image: apps come from COSMIC Store instead. Most well-known apps are there, or a good alternative."
+msgstr "C’est un paquet pour Fedora. Le système de Sterenn OS est une image en lecture seule : les applications viennent plutôt de COSMIC Store. La plupart des applications connues y sont, ou une bonne alternative."
 
 msgid "Search for “{}” in COSMIC Store"
 msgstr "Chercher « {} » dans COSMIC Store"
@@ -689,8 +689,8 @@ msgstr "« {} » n’a pas abouti"
 msgid "No internet connection. Connect to a network, then try again. Nothing was changed."
 msgstr "Pas de connexion à Internet. Connectez-vous à un réseau, puis réessayez. Rien n’a été modifié."
 
-msgid "The disk is full ({} free). Free up space with Celenn OS Tools, then try again."
-msgstr "Le disque est plein ({} libres). Libérez de l’espace avec Outils Celenn OS, puis réessayez."
+msgid "The disk is full ({} free). Free up space with Sterenn OS Tools, then try again."
+msgstr "Le disque est plein ({} libres). Libérez de l’espace avec Outils Sterenn OS, puis réessayez."
 
 msgid "The server does not answer. Try again in a few minutes."
 msgstr "Le serveur ne répond pas. Réessayez dans quelques minutes."
@@ -707,8 +707,8 @@ msgstr "Signaler le problème"
 msgid "Technical details"
 msgstr "Détails techniques"
 
-msgid "The report opens in your browser, filled in: the Celenn OS version, the hardware and this error. No files or personal data. You read it before sending it; write in your own language. Sending needs a GitHub account."
-msgstr "Le rapport s’ouvre dans votre navigateur, déjà rempli : la version de Celenn OS, le matériel et cette erreur. Aucun fichier ni donnée personnelle. Vous le relisez avant de l’envoyer ; écrivez dans votre langue. L’envoi demande un compte GitHub."
+msgid "The report opens in your browser, filled in: the Sterenn OS version, the hardware and this error. No files or personal data. You read it before sending it; write in your own language. Sending needs a GitHub account."
+msgstr "Le rapport s’ouvre dans votre navigateur, déjà rempli : la version de Sterenn OS, le matériel et cette erreur. Aucun fichier ni donnée personnelle. Vous le relisez avant de l’envoyer ; écrivez dans votre langue. L’envoi demande un compte GitHub."
 
 msgid "Open the report"
 msgstr "Ouvrir le rapport"
@@ -767,11 +767,11 @@ msgstr "L’essentiel"
 msgid "What is different here, and your tools."
 msgstr "Ce qui change ici, et vos outils."
 
-msgid "From another Celenn OS computer"
-msgstr "Depuis un autre ordinateur Celenn OS"
+msgid "From another Sterenn OS computer"
+msgstr "Depuis un autre ordinateur Sterenn OS"
 
-msgid "Your settings and the list of your apps, with the file saved there in Celenn OS Tools → Change computers."
-msgstr "Vos réglages et la liste de vos applis, avec le fichier enregistré là-bas dans Outils Celenn OS → Changer d’ordinateur."
+msgid "Your settings and the list of your apps, with the file saved there in Sterenn OS Tools → Change computers."
+msgstr "Vos réglages et la liste de vos applis, avec le fichier enregistré là-bas dans Outils Sterenn OS → Changer d’ordinateur."
 
 msgid "Restore…"
 msgstr "Reprendre…"

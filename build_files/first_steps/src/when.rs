@@ -1,4 +1,4 @@
-// Celenn OS Tools: days as people say them, in the window's language
+// Sterenn OS Tools: days as people say them, in the window's language
 // ("27 November", "27 novembre", "27. November"), rather than the numbers
 // of a version (45.20261127.1).
 
@@ -49,7 +49,7 @@ pub fn day(month: u32, day: u32) -> Option<String> {
     )
 }
 
-/// The day a version of Celenn OS came out, from its number
+/// The day a version of Sterenn OS came out, from its number
 /// (45.20261127.1: 27 November)
 pub fn version_day(version: &str) -> Option<String> {
     let date = version.split('.').nth(1)?;
@@ -60,7 +60,7 @@ pub fn version_day(version: &str) -> Option<String> {
 }
 
 /// "Version of November 27", or the version's number when it has no date
-/// (as Celenn OS shows it: F45.1)
+/// (as Sterenn OS shows it: F45.1)
 pub fn version(version: &str) -> String {
     match version_day(version) {
         Some(day) => fill(tr("Version of {}"), &day),

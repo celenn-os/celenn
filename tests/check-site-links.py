@@ -7,7 +7,7 @@ programs to the website.
   address written in full (the links between languages, the address given to
   search engines) is checked the same way.
 - Every page of the site that a program of the image opens exists, with its
-  part: the "?" buttons of Celenn OS Tools, the tours, the Documentation
+  part: the "?" buttons of Sterenn OS Tools, the tours, the Documentation
   launcher, the tips of the terminal. The apps open the page of the session
   language, so it must be there in every language.
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "website"
-ADDRESS = "https://celenn-os.github.io/celenn/"
+ADDRESS = "https://sterenn-os.github.io/sterenn/"
 # The folders of the languages ("" is English, at the root)
 LANGUAGES = ["", "fr/", "de/", "es/", "it/", "pt-br/"]
 # Files the build adds or copies (website/build.sh checks the images)

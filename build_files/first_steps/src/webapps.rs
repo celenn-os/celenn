@@ -1,11 +1,11 @@
-// Web apps, a tool of Celenn OS Tools (tools.rs): a site in its own
+// Web apps, a tool of Sterenn OS Tools (tools.rs): a site in its own
 // window, with its icon in the app list and in the dock, as on a phone.
 // This file is the page; the rest is in four modules:
 //   webapp_launcher.rs  ids, launcher, Firefox profile, dock pin
 //   webapp_folder.rs    the "Web apps" folder of the app list
 //   webapp_icons.rs     icons: fetched, framed, or a round letter
 //   webapp_site.rs      reading a site: its page, name and icons
-// Firefox's system policies (/usr/share/celenn/firefox: uBlock Origin,
+// Firefox's system policies (/usr/share/sterenn/firefox: uBlock Origin,
 // no telemetry, HTTPS-Only...) apply to every profile, and so do the
 // parental controls (the DNS filter, Firefox allowed or not for a child).
 // People sign in once in each web app: each has its own cookies.
@@ -660,7 +660,7 @@ fn remove(id: &str) {
 }
 
 /// What web apps made by an older version lack, made once per account
-/// (a number in ~/.local/state/celenn/web-apps): 2 = the folder's category,
+/// (a number in ~/.local/state/sterenn/web-apps): 2 = the folder's category,
 /// framed icons, the site's own logo when the cache now has it;
 /// 3 = the grid sites without a logo are asked again (a new way to get it);
 /// 4 = the App Library starts again once, to show a folder written while it
@@ -672,7 +672,7 @@ const WEB_APPS_VERSION: &str = "5";
 /// logo when there is one), the folder. Runs when Tools starts and in
 /// housekeeping, so people do not have to open the page.
 pub fn update_older() {
-    let state = crate::system::xdg("XDG_STATE_HOME", ".local/state").join("celenn/web-apps");
+    let state = crate::system::xdg("XDG_STATE_HOME", ".local/state").join("sterenn/web-apps");
     let done = std::fs::read_to_string(&state).is_ok_and(|v| v.trim() == WEB_APPS_VERSION);
     let apps = installed();
     let restart = !done && !apps.is_empty();

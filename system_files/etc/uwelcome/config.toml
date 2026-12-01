@@ -1,12 +1,12 @@
 # Terminal welcome banner (uwelcome). Replaces the Bluefin config.toml of
-# projectbluefin/common: Celenn OS links and commands, tips from
-# celenn-tips instead of Bluefin's message of the day.
+# projectbluefin/common: Sterenn OS links and commands, tips from
+# sterenn-tips instead of Bluefin's message of the day.
 version = 1
 color = "auto"
 
 [motd]
 messages = []
-commands = ["celenn-tips"]
+commands = ["sterenn-tips"]
 
 [greeting]
 prefix = "􌬀 "
@@ -29,12 +29,12 @@ desc = "cli_pkg"
 
 [[links]]
 name = "issues"
-url = "https://github.com/celenn-os/celenn/issues"
+url = "https://github.com/sterenn-os/sterenn/issues"
 
 [[links]]
 name = "discuss"
-url = "https://github.com/celenn-os/celenn/discussions"
+url = "https://github.com/sterenn-os/sterenn/discussions"
 
 [[links]]
 name = "docs"
-url = "https://celenn-os.github.io/celenn/docs/"
+url = "https://sterenn-os.github.io/sterenn/docs/"

@@ -7,7 +7,7 @@ index f630d8e..46c9663 100644
         *[other] die ausgewählte Aktion anwenden
      }.
 +
-+# Celenn OS: "Switch user"
++# Sterenn OS: "Switch user"
 +switch-user = Benutzer wechseln
 +switch-user-shortcut = Super + Strg + Esc
 diff --git a/cosmic-applet-power/i18n/en/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/en/cosmic_applet_power.ftl
@@ -19,7 +19,7 @@ index 13b01fc..cffec1d 100644
      } automatically in { $countdown } seconds.
  
 +
-+# Celenn OS: "Switch user"
++# Sterenn OS: "Switch user"
 +switch-user = Switch User
 +switch-user-shortcut = Super + Ctrl + Escape
 diff --git a/cosmic-applet-power/i18n/es-419/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/es-419/cosmic_applet_power.ftl
@@ -31,7 +31,7 @@ index 4a05522..b982836 100644
      } automáticamente en { $countdown } segundos.
  log-out-shortcut = Súper + Mayús + Escape
 +
-+# Celenn OS: "Switch user"
++# Sterenn OS: "Switch user"
 +switch-user = Otro usuario
 +switch-user-shortcut = Súper + Ctrl + Escape
 diff --git a/cosmic-applet-power/i18n/es-ES/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/es-ES/cosmic_applet_power.ftl
@@ -43,7 +43,7 @@ index 7f4db46..72dcf6b 100644
         *[other] La acción seleccionada se realizará
      } automáticamente en { $countdown } segundos.
 +
-+# Celenn OS: "Switch user"
++# Sterenn OS: "Switch user"
 +switch-user = Otro usuario
 +switch-user-shortcut = Super + Ctrl + Escape
 diff --git a/cosmic-applet-power/i18n/es-MX/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/es-MX/cosmic_applet_power.ftl
@@ -53,7 +53,7 @@ index e69de29..371f318 100644
 @@ -0,0 +1,4 @@
 +
 +
-+# Celenn OS: "Switch user"
++# Sterenn OS: "Switch user"
 +switch-user = Otro usuario
 diff --git a/cosmic-applet-power/i18n/fr/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/fr/cosmic_applet_power.ftl
 index 54a0a82..1586576 100644
@@ -64,7 +64,7 @@ index 54a0a82..1586576 100644
      } automatiquement dans { $countdown } secondes.
  log-out-shortcut = Super + Maj + Échap
 +
-+# Celenn OS: "Switch user"
++# Sterenn OS: "Switch user"
 +switch-user = Autre utilisateur
 +switch-user-shortcut = Super + Ctrl + Échap
 diff --git a/cosmic-applet-power/i18n/it/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/it/cosmic_applet_power.ftl
@@ -76,7 +76,7 @@ index 2a087ea..f45b726 100644
         *[other] L'azione selezionata verrà applicata
      } automaticamente tra { $countdown } secondi.
 +
-+# Celenn OS: "Switch user"
++# Sterenn OS: "Switch user"
 +switch-user = Cambia utente
 +switch-user-shortcut = Super + Ctrl + ESC
 diff --git a/cosmic-applet-power/i18n/pt-BR/cosmic_applet_power.ftl b/cosmic-applet-power/i18n/pt-BR/cosmic_applet_power.ftl
@@ -88,7 +88,7 @@ index 855b78e..1597abc 100644
         *[other] aplicar a ação selecionada
      } automaticamente em { $countdown } segundos.
 +
-+# Celenn OS: "Switch user"
++# Sterenn OS: "Switch user"
 +switch-user = Trocar de usuário
 +switch-user-shortcut = Super + Ctrl + Esc
 diff --git a/cosmic-applet-power/src/lib.rs b/cosmic-applet-power/src/lib.rs
@@ -99,7 +99,7 @@ index 1860fd3..34254c8 100644
  pub mod cosmic_session;
  mod localize;
  pub mod session_manager;
-+// Celenn OS: "Switch user"
++// Sterenn OS: "Switch user"
 +mod switch_user;
  
  use crate::{cosmic_session::CosmicSessionProxy, session_manager::SessionManagerProxy};
@@ -108,7 +108,7 @@ index 1860fd3..34254c8 100644
      popup: Option<window::Id>,
      token_tx: Option<calloop::channel::Sender<TokenRequest>>,
      subsurface_id: window::Id,
-+    /// Celenn OS: "Switch user" is offered (two accounts or more)
++    /// Sterenn OS: "Switch user" is offered (two accounts or more)
 +    switch_user: bool,
  }
  
@@ -117,7 +117,7 @@ index 1860fd3..34254c8 100644
      Closed(window::Id),
      Token(TokenUpdate),
      Surface(surface::Action<Message>),
-+    /// Celenn OS: "Switch user" pressed
++    /// Sterenn OS: "Switch user" pressed
 +    SwitchUser,
  }
  
@@ -134,7 +134,7 @@ index 1860fd3..34254c8 100644
                          p,
                      ));
                  } else {
-+                    // Celenn OS: accounts may have been added or removed
++                    // Sterenn OS: accounts may have been added or removed
 +                    self.switch_user = switch_user::available();
                      return cosmic::surface::surface_task(cosmic::surface::action::app_popup(
                          |_| Default::default(),
@@ -168,7 +168,7 @@ index 1860fd3..34254c8 100644
                  )
                  .on_press(Message::Action(PowerAction::Lock)),
 +            ];
-+            // Celenn OS: "Switch user", between locking and logging out
++            // Sterenn OS: "Switch user", between locking and logging out
 +            if self.switch_user {
 +                session = session.push(
 +                    menu_button(
@@ -209,11 +209,11 @@ index 0000000..2fbc534
 --- /dev/null
 +++ b/cosmic-applet-power/src/switch_user.rs
 @@ -0,0 +1,69 @@
-+// Celenn OS: "Switch user" in the power menu, between locking and logging
++// Sterenn OS: "Switch user" in the power menu, between locking and logging
 +// out, with at least two accounts that can log in: it runs
-+// /usr/libexec/celenn-switch-user, which locks this session (it stays open
++// /usr/libexec/sterenn-switch-user, which locks this session (it stays open
 +// with its windows) and shows a login screen for another account. The lock
-+// screen offers it too (Celenn OS's cosmic-greeter patch). Upstream COSMIC
++// screen offers it too (Sterenn OS's cosmic-greeter patch). Upstream COSMIC
 +// has none (https://github.com/pop-os/cosmic-greeter/issues/465).
 +
 +use cosmic::widget::icon;
@@ -221,7 +221,7 @@ index 0000000..2fbc534
 +use std::sync::LazyLock;
 +
 +/// Locks this session and shows a login screen for another account
-+const SWITCH_USER: &str = "/usr/libexec/celenn-switch-user";
++const SWITCH_USER: &str = "/usr/libexec/sterenn-switch-user";
 +
 +/// Two people, as on the lock screen
 +pub static ICON: LazyLock<icon::Handle> = LazyLock::new(|| {

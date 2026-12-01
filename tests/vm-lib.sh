@@ -9,7 +9,7 @@
 # Needs: podman, qemu-system-x86_64, OVMF, socat, openssh-client, jq, KVM.
 
 TESTS_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
-WORK="$(mktemp -d -p "${RUNNER_TEMP:-/var/tmp}" celenn-vm.XXXXXX)"
+WORK="$(mktemp -d -p "${RUNNER_TEMP:-/var/tmp}" sterenn-vm.XXXXXX)"
 SSH_PORT=2222
 mkdir -p "${OUT}"
 
@@ -402,7 +402,7 @@ vm_check_tuning() {
         problems+=("fstrim.service failed")
         vm 'journalctl -b -u fstrim.service --no-pager -n 20' || true
     fi
-    # Kernel settings of /usr/lib/sysctl.d/60-celenn.conf, as applied
+    # Kernel settings of /usr/lib/sysctl.d/60-sterenn.conf, as applied
     local setting
     for setting in vm.swappiness=180 vm.page-cluster=0 vm.dirty_bytes=268435456 \
                    vm.dirty_background_bytes=134217728 fs.inotify.max_user_instances=8192; do
@@ -425,7 +425,7 @@ vm_check_tuning() {
 # shipping.
 # Files are numbered in the order they are taken (tests/screenshot-sheet.py).
 DEMO_USER=demo
-DEMO_PASSWORD=celennos  # letters only: typed as US QWERTY key codes below
+DEMO_PASSWORD=sterennos  # letters only: typed as US QWERTY key codes below
 SHOTS=screenshots
 
 type_text() {
@@ -486,7 +486,7 @@ close_app() {
 }
 # A problem the boot test fails on but the update test only warns about (its
 # account was made by the previous image): what a new account gets at its
-# first login (COSMIC's first-run assistant, Celenn OS's tour) and the
+# first login (COSMIC's first-run assistant, Sterenn OS's tour) and the
 # Firefox policies. Kept in DESKTOP_PROBLEMS for the boot test.
 DESKTOP_PROBLEMS=()
 desktop_problem() { warn "$*"; DESKTOP_PROBLEMS+=("$*"); }
@@ -495,20 +495,20 @@ desktop_problem() { warn "$*"; DESKTOP_PROBLEMS+=("$*"); }
 # login screen reads the accounts when it starts)
 demo_user() {
     if ! vm "id ${DEMO_USER}" >/dev/null 2>&1; then
-        vm "useradd -m -c Celenn ${DEMO_USER} && echo ${DEMO_USER}:${DEMO_PASSWORD} | chpasswd" \
+        vm "useradd -m -c Sterenn ${DEMO_USER} && echo ${DEMO_USER}:${DEMO_PASSWORD} | chpasswd" \
             || { warn "could not create the test user"; return 1; }
     fi
-    # The computer's name, shown in the terminal screenshot: Celenn OS's
-    # default, "celenn" (DEFAULT_HOSTNAME in os-release, which
+    # The computer's name, shown in the terminal screenshot: Sterenn OS's
+    # default, "sterenn" (DEFAULT_HOSTNAME in os-release, which
     # NetworkManager keeps). Images published before it (the update test's
     # first boot, the ISO install test) can take a name from the runner's
     # network (ip-10-0-2-15), which changes from one run to the next: they
-    # get "celenn" set.
+    # get "sterenn" set.
     local name
     name="$(vm 'cat /proc/sys/kernel/hostname' || true)"
-    if [[ "${name}" != celenn ]]; then
-        desktop_problem "the computer is named '${name}', not celenn"
-        vm 'hostnamectl hostname celenn' || warn "could not set the computer name"
+    if [[ "${name}" != sterenn ]]; then
+        desktop_problem "the computer is named '${name}', not sterenn"
+        vm 'hostnamectl hostname sterenn' || warn "could not set the computer name"
     fi
     vm 'systemctl restart cosmic-greeter.service' \
         || { warn "could not restart the login screen"; return 1; }
@@ -576,7 +576,7 @@ desktop_tour() {
     # New accounts get the first steps tour (not the account kept from the
     # previous image in the update test)
     local first_steps=false
-    vm "test -e ~${DEMO_USER}/.config/celenn/first-steps-pending" && first_steps=true
+    vm "test -e ~${DEMO_USER}/.config/sterenn/first-steps-pending" && first_steps=true
     screenshot "${SHOTS}/01-login-screen"
     demo_login 02-login-failed || return 1
     # The website shows these screenshots in every language: in English, the
@@ -606,7 +606,7 @@ desktop_tour() {
     # automatic backups at login (a Flatpak could not, see 30-packages.sh)
     wait_for 30 "pgrep -u ${DEMO_USER} -f deja-dup-monitor" \
         || desktop_problem "the Déjà Dup backup monitor did not start at login"
-    # The Games folder (celenn-games-folder.service), next to the folders of
+    # The Games folder (sterenn-games-folder.service), next to the folders of
     # xdg-user-dirs; English here, the test system has no language set
     wait_for 30 "grep -qx 'XDG_GAMES_DIR=\"\$HOME/Games\"' /home/${DEMO_USER}/.config/user-dirs.dirs \
             && test -d /home/${DEMO_USER}/Games" \
@@ -625,33 +625,33 @@ desktop_tour() {
 
     # Files (the folder icons: the test user's home, in grid view), Settings
     # (accent, theme), COSMIC Store (our rebuild, which no other step starts:
-    # a crash fails vm_check_crashes), Celenn OS Tools (its home, tools, the
+    # a crash fails vm_check_crashes), Sterenn OS Tools (its home, tools, the
     # computer's name being changed, a failure card, the developer tools
     # list, Change computers, Web apps
     # without its sites' logos for the screenshot comparison, then with the
     # logos that came in the usual wait, which shows they come quickly) and
     # Keyboard shortcuts
-    # (Celenn OS's own apps; images before them skip them). A command may
+    # (Sterenn OS's own apps; images before them skip them). A command may
     # start with VARIABLE=value settings.
     local entry name cmd program settings fixed
     for entry in "05-files|cosmic-files /home/${DEMO_USER}" "06-settings|cosmic-settings appearance" "06-store|cosmic-store" \
-        "06-tools-overview|/usr/libexec/celenn-tools" \
-        "06-tools-space|/usr/libexec/celenn-tools --tool space" \
-        "06-tools-inside|/usr/libexec/celenn-tools --tool inside" \
-        "06-tools-rename|CELENN_TOOLS_PREVIEW=rename /usr/libexec/celenn-tools --tool inside" \
-        "06-tools-software|/usr/libexec/celenn-tools --tool apps" \
-        "06-tools-look|/usr/libexec/celenn-tools --tool look" \
-        "06-tools-repair|/usr/libexec/celenn-tools --tool repair" \
-        "06-tools-advanced|/usr/libexec/celenn-tools --tool advanced" \
-        "06-tools-help|/usr/libexec/celenn-tools --tool help" \
-        "06-tools-failure|CELENN_TOOLS_PREVIEW=failure /usr/libexec/celenn-tools --tool space" \
-        "06-tools-developer|CELENN_TOOLS_PREVIEW=developer-tools /usr/libexec/celenn-tools --tool apps" \
-        "06-tools-disks|/usr/libexec/celenn-tools --tool disks" \
-        "06-tools-transfer|/usr/libexec/celenn-tools --tool transfer" \
-        "06-tools-web-apps|CELENN_TOOLS_PREVIEW=offline /usr/libexec/celenn-tools --tool web-apps" \
-        "06-tools-web-apps-logos|/usr/libexec/celenn-tools --tool web-apps" \
-        "06-quick-menu|/usr/libexec/celenn-tools --quick" \
-        "06-shortcuts|/usr/libexec/celenn-tour --shortcuts"; do
+        "06-tools-overview|/usr/libexec/sterenn-tools" \
+        "06-tools-space|/usr/libexec/sterenn-tools --tool space" \
+        "06-tools-inside|/usr/libexec/sterenn-tools --tool inside" \
+        "06-tools-rename|STERENN_TOOLS_PREVIEW=rename /usr/libexec/sterenn-tools --tool inside" \
+        "06-tools-software|/usr/libexec/sterenn-tools --tool apps" \
+        "06-tools-look|/usr/libexec/sterenn-tools --tool look" \
+        "06-tools-repair|/usr/libexec/sterenn-tools --tool repair" \
+        "06-tools-advanced|/usr/libexec/sterenn-tools --tool advanced" \
+        "06-tools-help|/usr/libexec/sterenn-tools --tool help" \
+        "06-tools-failure|STERENN_TOOLS_PREVIEW=failure /usr/libexec/sterenn-tools --tool space" \
+        "06-tools-developer|STERENN_TOOLS_PREVIEW=developer-tools /usr/libexec/sterenn-tools --tool apps" \
+        "06-tools-disks|/usr/libexec/sterenn-tools --tool disks" \
+        "06-tools-transfer|/usr/libexec/sterenn-tools --tool transfer" \
+        "06-tools-web-apps|STERENN_TOOLS_PREVIEW=offline /usr/libexec/sterenn-tools --tool web-apps" \
+        "06-tools-web-apps-logos|/usr/libexec/sterenn-tools --tool web-apps" \
+        "06-quick-menu|/usr/libexec/sterenn-tools --quick" \
+        "06-shortcuts|/usr/libexec/sterenn-tour --shortcuts"; do
         name="${entry%%|*}"
         cmd="${entry#*|}"
         settings=""
@@ -703,9 +703,9 @@ desktop_tour() {
     # Tools' toolbox opened again: from its first frame, its tiles say what
     # they said when it was last read in full (opened above), so nothing
     # changes as it reads them again
-    if vm "test -x /usr/libexec/celenn-tools"; then
-        window_frames 06-tools-overview-frames 8 /usr/libexec/celenn-tools
-        close_app '^/usr/libexec/celenn-tools'
+    if vm "test -x /usr/libexec/sterenn-tools"; then
+        window_frames 06-tools-overview-frames 8 /usr/libexec/sterenn-tools
+        close_app '^/usr/libexec/sterenn-tools'
     fi
 
     # Web apps: an address typed or pasted in Another site
@@ -716,16 +716,16 @@ desktop_tour() {
     # This one and the next are taken before the light theme step: with
     # COSMIC 1.12, the Updates windows opened after it were not the active
     # window (no accent border)
-    local progress=/run/celenn/update-progress.jsonl
-    if vm "test -x /usr/libexec/celenn-updates" \
-        && vm "mkdir -p /run/celenn && printf '%s\\n' \
+    local progress=/run/sterenn/update-progress.jsonl
+    if vm "test -x /usr/libexec/sterenn-updates" \
+        && vm "mkdir -p /run/sterenn && printf '%s\\n' \
             '{\"type\":\"ProgressBytes\",\"task\":\"pulling\",\"bytes\":1288490188,\"bytesTotal\":2147483648}' \
             > ${progress}"; then
         if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
-                setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
+                setsid -f /usr/libexec/sterenn-updates >/dev/null 2>&1 </dev/null"; then
             sleep 12
             screenshot "${SHOTS}/06-updates-progress"
-            close_app '^/usr/libexec/celenn-updates'
+            close_app '^/usr/libexec/sterenn-updates'
         fi
         vm "rm -f ${progress}" || true
     fi
@@ -734,28 +734,28 @@ desktop_tour() {
     # on the stable channel shows it once the weekly update has downloaded:
     # the website shows this one (06-updates-light shows the test system's
     # own state). The test system has no such update, so the page reads a
-    # made-up rpm-ostree status (CELENN_UPDATES_STATUS_JSON, updates_status.rs):
+    # made-up rpm-ostree status (STERENN_UPDATES_STATUS_JSON, updates_status.rs):
     # this image's version as the update, the stable versions of one and two
     # weeks before as the current and previous ones
-    local booted ready=/run/celenn/updates-ready.json
+    local booted ready=/run/sterenn/updates-ready.json
     booted="$(vm 'rpm-ostree status --json' \
         | jq -r '.deployments[] | select(.booted) | .version' 2>/dev/null || true)"
-    if [[ "${booted}" =~ ^([0-9]+)\.([0-9]{8}) ]] && vm "test -x /usr/libexec/celenn-updates"; then
+    if [[ "${booted}" =~ ^([0-9]+)\.([0-9]{8}) ]] && vm "test -x /usr/libexec/sterenn-updates"; then
         local major="${BASH_REMATCH[1]}" day="${BASH_REMATCH[2]}" status
         status="$(jq -n --arg ready "${major}.${day}" \
             --arg current "${major}.$(date -u -d "${day} -7 days" +%Y%m%d)" \
             --arg previous "${major}.$(date -u -d "${day} -14 days" +%Y%m%d)" \
-            --arg image "ostree-image-signed:docker://ghcr.io/celenn-os/celenn:stable" \
+            --arg image "ostree-image-signed:docker://ghcr.io/sterenn-os/sterenn:stable" \
             '{deployments: [
                 {version: $ready, "container-image-reference": $image, booted: false, staged: true},
                 {version: $current, "container-image-reference": $image, booted: true, staged: false},
                 {version: $previous, "container-image-reference": $image, booted: false, staged: false}]}')"
-        if vm "mkdir -p /run/celenn && cat > ${ready} && chmod 644 ${ready}" <<< "${status}" \
-            && vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_UPDATES_STATUS_JSON=${ready} \
-                setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
+        if vm "mkdir -p /run/sterenn && cat > ${ready} && chmod 644 ${ready}" <<< "${status}" \
+            && vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} STERENN_UPDATES_STATUS_JSON=${ready} \
+                setsid -f /usr/libexec/sterenn-updates >/dev/null 2>&1 </dev/null"; then
             sleep 12
             screenshot "${SHOTS}/06-updates"
-            close_app '^/usr/libexec/celenn-updates'
+            close_app '^/usr/libexec/sterenn-updates'
         fi
         vm "rm -f ${ready}" || true
     else
@@ -765,23 +765,23 @@ desktop_tour() {
     # Updates once more with the light theme: its symbols and accent must
     # read on both (COSMIC apps follow the setting as it changes)
     local mode_dir="~${DEMO_USER}/.config/cosmic/com.system76.CosmicTheme.Mode/v1"
-    if vm "test -x /usr/libexec/celenn-updates" \
+    if vm "test -x /usr/libexec/sterenn-updates" \
         && vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p ${mode_dir} && printf false > ${mode_dir}/is_dark'"; then
         sleep 5
         if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
-                setsid -f /usr/libexec/celenn-updates >/dev/null 2>&1 </dev/null"; then
+                setsid -f /usr/libexec/sterenn-updates >/dev/null 2>&1 </dev/null"; then
             sleep 12
             screenshot "${SHOTS}/06-updates-light"
-            close_app '^/usr/libexec/celenn-updates'
+            close_app '^/usr/libexec/sterenn-updates'
         fi
         vm "runuser -u ${DEMO_USER} -- sh -c 'printf true > ${mode_dir}/is_dark'" \
             || warn "could not switch back to the dark theme"
         sleep 5
     fi
 
-    # Firefox, a first-boot flatpak in the dock, with the Celenn OS
+    # Firefox, a first-boot flatpak in the dock, with the Sterenn OS
     # policies it reads from its systemconfig extension (mounted at
-    # /app/etc/firefox in its sandbox, see celenn-firefox.conf)
+    # /app/etc/firefox in its sandbox, see sterenn-firefox.conf)
     firefox_shot
 
     # Terminal: prompt and fastfetch
@@ -863,7 +863,7 @@ EOF_CHANGE
 
 # Usage: vm_check_crashes <label>
 #   Programs that crashed since the system started (systemd-coredump). A crash
-#   of a COSMIC or Celenn OS program is an error (returns 1), any other one
+#   of a COSMIC or Sterenn OS program is an error (returns 1), any other one
 #   a warning. Run after desktop_tour, which starts the session and some apps.
 vm_check_crashes() {
     local label="$1" errors=0 crashes line name
@@ -873,7 +873,7 @@ vm_check_crashes() {
     while IFS= read -r line; do
         [[ "${line}" =~ ^Process\ [0-9]+\ \((.*)\)\ of\ user ]] || continue
         name="${BASH_REMATCH[1]}"
-        # (names are cut to 15 characters: celenn-tou)
+        # (names are cut to 15 characters: sterenn-tou)
         if [[ "${name}" == cosmic* ]]; then
             echo "::error::${label}: ${name} crashed (${line})"
             errors=1
@@ -978,14 +978,14 @@ PY
     wait_for 120 'pgrep -x cosmic-greeter' || echo "::warning::Login screen: it did not come back"
 }
 
-# Celenn OS's first steps tour, which opens at the first login of a new
+# Sterenn OS's first steps tour, which opens at the first login of a new
 # account: one screenshot per page (Alt+Right turns the page), then closed.
 # Nobody picks where they come from, so the pages are those of the general path.
 FIRST_STEPS_PAGES=5
 
 first_steps_shots() {
     local page
-    if ! wait_for 60 "pgrep -u ${DEMO_USER} -f celenn-tour\$"; then
+    if ! wait_for 60 "pgrep -u ${DEMO_USER} -f sterenn-tour\$"; then
         desktop_problem "the first steps tour did not open at the first login"
         return 1
     fi
@@ -995,13 +995,13 @@ first_steps_shots() {
         monitor "sendkey alt-right"
         sleep 3
     done
-    vm "pkill -u ${DEMO_USER} -f celenn-tour\$" || true
+    vm "pkill -u ${DEMO_USER} -f sterenn-tour\$" || true
     sleep 3
-    vm "test ! -e ~${DEMO_USER}/.config/celenn/first-steps-pending" \
+    vm "test ! -e ~${DEMO_USER}/.config/sterenn/first-steps-pending" \
         || desktop_problem "the first steps tour would open again at the next login"
 }
 
-# The terminal as the test user sees it: the Celenn OS prompt (Starship) and
+# The terminal as the test user sees it: the Sterenn OS prompt (Starship) and
 # fastfetch. Text checks first, as the user's login shell runs them,
 # then COSMIC Terminal opened in a small git project, so the prompt shows its
 # path and git segments, with `fastfetch` typed in it.
@@ -1049,7 +1049,7 @@ firefox_shot() {
     policies="$(vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} flatpak run --command=cat ${FIREFOX} \
         /app/etc/firefox/policies/policies.json" 2>&1)" || policies=""
     jq -e '.policies.DisableTelemetry' <<<"${policies}" >/dev/null 2>&1 \
-        || desktop_problem "Firefox does not see the Celenn OS policies: $(head -c 300 <<<"${policies}")"
+        || desktop_problem "Firefox does not see the Sterenn OS policies: $(head -c 300 <<<"${policies}")"
     if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
             setsid -f flatpak run ${FIREFOX} >/dev/null 2>&1 </dev/null"; then
         warn "could not start Firefox"
@@ -1057,16 +1057,16 @@ firefox_shot() {
     fi
     sleep 20
     screenshot "${SHOTS}/06-web-browser"
-    # The policies installed the Celenn theme and turned it on (Firefox keeps
+    # The policies installed the Sterenn theme and turned it on (Firefox keeps
     # its add-ons in the profile's extensions.json)
     local addons
     addons="$(vm "find /home/${DEMO_USER}/.var/app/${FIREFOX} -name extensions.json \
         -exec cat {} +" 2>/dev/null)" || addons=""
     if [[ -z "${addons}" ]]; then
-        warn "Firefox wrote no extensions.json, the Celenn theme was not checked"
-    elif ! jq -se 'any(.[].addons[]; .id == "theme@celenn-os.github.io" and .active)' \
+        warn "Firefox wrote no extensions.json, the Sterenn theme was not checked"
+    elif ! jq -se 'any(.[].addons[]; .id == "theme@sterenn-os.github.io" and .active)' \
             <<<"${addons}" >/dev/null 2>&1; then
-        desktop_problem "Firefox did not turn on the Celenn theme"
+        desktop_problem "Firefox did not turn on the Sterenn theme"
     fi
     # The Home button, right after Reload (the ShowHomeButton policy).
     # Firefox keeps the toolbar layout in the profile's prefs.js, as a JSON
@@ -1090,28 +1090,28 @@ firefox_shot() {
 
 # The dock reads the launchers only when it starts: a pinned app installed
 # after that (a first-boot flatpak, while the first session opens) would keep
-# a blank icon that opens nothing. celenn-dock-refresh, started at login,
+# a blank icon that opens nothing. sterenn-dock-refresh, started at login,
 # ends at once when every pinned app is installed (as here: the first boot
 # installed them before the login), and otherwise starts the dock's app list
 # again when one comes. Shown here with Thunderbird's launcher, put aside
 # while it starts, then back.
-DOCK_REFRESH=/usr/libexec/celenn-dock-refresh
+DOCK_REFRESH=/usr/libexec/sterenn-dock-refresh
 dock_checks() {
-    local before after log=/tmp/celenn-dock-refresh.log
+    local before after log=/tmp/sterenn-dock-refresh.log
     local launcher=/var/lib/flatpak/exports/share/applications/org.mozilla.thunderbird.desktop
     if vm "pgrep -u ${DEMO_USER} -f ${DOCK_REFRESH}" >/dev/null; then
-        desktop_problem "celenn-dock-refresh still runs, although every app of the dock is installed"
+        desktop_problem "sterenn-dock-refresh still runs, although every app of the dock is installed"
     fi
     before="$(vm "pgrep -o -u ${DEMO_USER} -x cosmic-app-list")" \
         || { desktop_problem "the dock's app list (cosmic-app-list) does not run"; return 0; }
     vm "mv ${launcher} /var/tmp/" || { warn "could not put Thunderbird's launcher aside"; return 0; }
     vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f ${DOCK_REFRESH} >${log} 2>&1 </dev/null" \
-        || desktop_problem "could not start celenn-dock-refresh"
+        || desktop_problem "could not start sterenn-dock-refresh"
     sleep 5
     vm "mv /var/tmp/${launcher##*/} ${launcher%/*}/" \
         || { desktop_problem "could not put Thunderbird's launcher back"; return 0; }
     wait_for 60 "! pgrep -u ${DEMO_USER} -f ${DOCK_REFRESH}" \
-        || desktop_problem "celenn-dock-refresh still waits for Thunderbird, installed again"
+        || desktop_problem "sterenn-dock-refresh still waits for Thunderbird, installed again"
     after="$(vm "pgrep -o -u ${DEMO_USER} -x cosmic-app-list")" || after=""
     if [[ -z "${after}" || "${after}" == "${before}" ]]; then
         desktop_problem "the dock's app list did not start again for Thunderbird ($(vm "cat ${log}" 2>&1 | tr '\n' ' '))"
@@ -1127,7 +1127,7 @@ dock_checks() {
 # clients, runs and opened the SPICE channel; then the "window" is resized
 # (tests/vm-window-size.py: QEMU hands the size to the virtual graphics card
 # exactly as it does for SPICE clients) and the screen must take each size,
-# through celenn-vm-display. Without it first, to tell when COSMIC follows on
+# through sterenn-vm-display. Without it first, to tell when COSMIC follows on
 # its own. Returns 1 when something is wrong; ends at the starting size, for
 # the screenshots that follow.
 WINDOW_SIZE=1920x1080  # virtio-vga's xres and yres in vm_start
@@ -1166,24 +1166,24 @@ window_size_checks() {
         problem "spice-vdagentd did not open the SPICE channel (${port:-no port}), so SPICE clients would not send the window size"
         vm 'journalctl -b --no-pager -o cat -u spice-vdagentd; journalctl -b --no-pager -o cat -t spice-vdagent' || true
     fi
-    vm "pgrep -u ${DEMO_USER} -f '/usr/libexec/celenn-vm-display\$'" >/dev/null \
-        || problem "celenn-vm-display does not run in the test user's session"
+    vm "pgrep -u ${DEMO_USER} -f '/usr/libexec/sterenn-vm-display\$'" >/dev/null \
+        || problem "sterenn-vm-display does not run in the test user's session"
     now="$(screen_size)"
     [[ "${now}" == "${WINDOW_SIZE}" ]] || problem "the screen is at ${now:-an unknown size} after login, not ${WINDOW_SIZE}"
 
     # COSMIC alone (information only)
-    vm "pkill -u ${DEMO_USER} -f '/usr/libexec/celenn-vm-display\$'" || true
+    vm "pkill -u ${DEMO_USER} -f '/usr/libexec/sterenn-vm-display\$'" || true
     sleep 2
     if now="$(resize_window 1440x810 15)"; then
-        echo "::notice::Window size: COSMIC followed the window on its own: celenn-vm-display may no longer be needed"
+        echo "::notice::Window size: COSMIC followed the window on its own: sterenn-vm-display may no longer be needed"
     else
-        echo "Window size: COSMIC alone stays at ${now} when the window is 1440x810 (as with COSMIC 1.12, why celenn-vm-display exists)"
+        echo "Window size: COSMIC alone stays at ${now} when the window is 1440x810 (as with COSMIC 1.12, why sterenn-vm-display exists)"
     fi
 
-    # With celenn-vm-display, started as at login
-    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f /usr/libexec/celenn-vm-display \
-            >/tmp/celenn-vm-display.log 2>&1 </dev/null" \
-        || problem "could not start celenn-vm-display"
+    # With sterenn-vm-display, started as at login
+    vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f /usr/libexec/sterenn-vm-display \
+            >/tmp/sterenn-vm-display.log 2>&1 </dev/null" \
+        || problem "could not start sterenn-vm-display"
     sleep 3
     now="$(resize_window 1600x900 20)" \
         || problem "the screen stays at ${now} when the window is 1600x900"
@@ -1191,7 +1191,7 @@ window_size_checks() {
     now="$(resize_window "${WINDOW_SIZE}" 20)" \
         || problem "the screen stays at ${now} when the window is back to ${WINDOW_SIZE}"
     if (( failed )); then
-        vm 'cat /tmp/celenn-vm-display.log; ls -l /sys/class/drm; head -n 3 /sys/class/drm/card*-Virtual-*/modes' || true
+        vm 'cat /tmp/sterenn-vm-display.log; ls -l /sys/class/drm; head -n 3 /sys/class/drm/card*-Virtual-*/modes' || true
         vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} wlr-randr" || true
     fi
     return "${failed}"
@@ -1256,7 +1256,7 @@ EOF_CORNER
 
 web_apps_address_checks() {
     local shot before after
-    vm "test -x /usr/libexec/celenn-tools" || return 0
+    vm "test -x /usr/libexec/sterenn-tools" || return 0
     # The color of Add in a screenshot taken now
     wa_add_color() {
         screenshot "$1"
@@ -1296,8 +1296,8 @@ web_apps_address_checks() {
         warn "Web apps: wl-copy could not put an address in the clipboard"
     fi
 
-    if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} CELENN_TOOLS_PREVIEW=offline \
-            setsid -f /usr/libexec/celenn-tools --tool web-apps >/dev/null 2>&1 </dev/null"; then
+    if ! vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} STERENN_TOOLS_PREVIEW=offline \
+            setsid -f /usr/libexec/sterenn-tools --tool web-apps >/dev/null 2>&1 </dev/null"; then
         desktop_problem "Web apps: could not open the page"
         return 0
     fi
@@ -1310,7 +1310,7 @@ web_apps_address_checks() {
     if ! corner="$(active_window_corner "${shot}")"; then
         mv "${shot}" "${OUT}/${SHOTS}/06-tools-web-apps-not-found.${shot##*.}" || true
         desktop_problem "Web apps: the Tools window was not found on the screen"
-        vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools( |\$)'" || true
+        vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/sterenn-tools( |\$)'" || true
         return 0
     fi
     rm -f "${OUT}"/web-apps-window.*
@@ -1357,7 +1357,7 @@ web_apps_address_checks() {
     type_text lemonde.fr
     wa_check 06-tools-web-apps-typed-again "typed again after pasting"
 
-    vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-tools( |\$)'" || true
+    vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/sterenn-tools( |\$)'" || true
     vm "pkill -u ${DEMO_USER} -x wl-copy" || true
     pointer 0 0
     sleep 3
@@ -1390,10 +1390,10 @@ disks_checks() {
     problem() { echo "::error::Other disks: $*"; failed=1; }
     uuid="$(vm 'blkid -s UUID -o value /dev/vdb1')" || { problem "no test disk"; return 1; }
     uid="$(vm "id -u ${DEMO_USER}")"
-    output="$(vm "PKEXEC_UID=${uid} /usr/libexec/celenn-tools-helper disks ${uuid}=on" 2>&1)" \
+    output="$(vm "PKEXEC_UID=${uid} /usr/libexec/sterenn-tools-helper disks ${uuid}=on" 2>&1)" \
         || problem "the helper did not open the disk: ${output}"
     vm "findmnt -no SOURCE ${mp}" | grep -q '^/dev/vdb1$' || problem "the disk is not open at ${mp}"
-    vm "grep -qE '^UUID=${uuid} ${mp} ext4 [^ ]*nofail[^ ]*x-celenn-disk 0 2\$' /etc/fstab" \
+    vm "grep -qE '^UUID=${uuid} ${mp} ext4 [^ ]*nofail[^ ]*x-sterenn-disk 0 2\$' /etc/fstab" \
         || problem "no fstab line for it: $(vm 'cat /etc/fstab')"
     [[ "$(vm "stat -c %u ${mp}")" == "${uid}" ]] || problem "the new, empty disk is not the user's"
     vm "runuser -u ${DEMO_USER} -- touch /mnt/Mes-Jeux/steam-library-test" \
@@ -1401,11 +1401,11 @@ disks_checks() {
     vm "grep -q '^filesystems=.*${mp};' /var/lib/flatpak/overrides/com.valvesoftware.Steam" \
         || problem "Steam (Flatpak) was not given ${mp}"
     # Again: nothing changes, no second line
-    vm "PKEXEC_UID=${uid} /usr/libexec/celenn-tools-helper disks ${uuid}=on" >/dev/null 2>&1 \
+    vm "PKEXEC_UID=${uid} /usr/libexec/sterenn-tools-helper disks ${uuid}=on" >/dev/null 2>&1 \
         || problem "turning it on twice failed"
     [[ "$(vm "grep -c 'UUID=${uuid}' /etc/fstab")" == 1 ]] || problem "two fstab lines for it"
     # Off: closed, line and folder gone, its files kept
-    output="$(vm "/usr/libexec/celenn-tools-helper disks ${uuid}=off" 2>&1)" \
+    output="$(vm "/usr/libexec/sterenn-tools-helper disks ${uuid}=off" 2>&1)" \
         || problem "the helper did not close the disk: ${output}"
     vm "mountpoint -q ${mp}" && problem "still open after off"
     vm "grep -q 'UUID=${uuid}' /etc/fstab" && problem "its fstab line is still there"
@@ -1416,7 +1416,7 @@ disks_checks() {
         || problem "its files were not kept"
     # The system's own partition is refused (in use, or in fstab)
     system="$(vm 'findmnt -nvo UUID /sysroot')"
-    output="$(vm "/usr/libexec/celenn-tools-helper disks ${system}=on" 2>&1)" \
+    output="$(vm "/usr/libexec/sterenn-tools-helper disks ${system}=on" 2>&1)" \
         && problem "the system partition was accepted"
     [[ "${output}" == "${system} system" || "${output}" == "${system} in-fstab" ]] \
         || problem "the system partition: ${output}"
@@ -1434,7 +1434,7 @@ disks_checks() {
 # parental checks use the boot console's (two login screens at once).
 # Returns 1 when something is wrong; a missing screenshot is a warning.
 SWITCH_USER=sam
-SWITCH_PASSWORD=celennsam  # letters only, as DEMO_PASSWORD
+SWITCH_PASSWORD=sterennsam  # letters only, as DEMO_PASSWORD
 switch_user_checks() {
     local switch_failed=0 session uid
     problem() { echo "::error::Switch user: $*"; switch_failed=1; }
@@ -1468,12 +1468,12 @@ switch_user_steps() {
     }
     # The program of the panel and the lock screen, run outside any login
     # session as the panel's applets are (in the user's own service manager),
-    # where polkit must let it start celenn-switch-user.service
+    # where polkit must let it start sterenn-switch-user.service
     switch_user() {
         local output
         output="$(vm "timeout 90 runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
-            systemd-run --user --wait --pipe --quiet /usr/libexec/celenn-switch-user" 2>&1)" \
-            || { problem "celenn-switch-user failed: ${output}"; return 1; }
+            systemd-run --user --wait --pipe --quiet /usr/libexec/sterenn-switch-user" 2>&1)" \
+            || { problem "sterenn-switch-user failed: ${output}"; return 1; }
     }
     # Back to the test user's session from the login screen of console 7,
     # with its password
@@ -1483,7 +1483,7 @@ switch_user_steps() {
         if ! on_screen 1 || ! locked_hint no; then
             screenshot "${SHOTS}/08-switch-user-not-resumed"
             problem "the login screen did not give the test user its session back ($1)"
-            vm 'journalctl -b --no-pager -u celenn-login-screen@7.service -n 40' || true
+            vm 'journalctl -b --no-pager -u sterenn-login-screen@7.service -n 40' || true
             return 1
         fi
         # (its other sessions are those of runuser, still open while a
@@ -1534,10 +1534,10 @@ switch_user_steps() {
 
     # A login screen on console 7, the test user's account marked as open
     switch_user || return 1
-    if ! on_screen 7 || ! vm 'systemctl -q is-active celenn-login-screen@7.service'; then
+    if ! on_screen 7 || ! vm 'systemctl -q is-active sterenn-login-screen@7.service'; then
         screenshot "${SHOTS}/08-switch-user-no-login-screen"
         problem "no login screen on console 7"
-        vm 'journalctl -b --no-pager -u celenn-switch-user.service -u celenn-login-screen@7.service -n 40' || true
+        vm 'journalctl -b --no-pager -u sterenn-switch-user.service -u sterenn-login-screen@7.service -n 40' || true
         return 1
     fi
     wait_for 60 'pgrep -u cosmic-greeter -x cosmic-greeter' \
@@ -1550,7 +1550,7 @@ switch_user_steps() {
     login_frames 08-switch-user-5-pick-back-frames 3 0 click:1120,516
     pointer 0 0
     resume "first time" || return 1
-    vm 'systemctl -q is-active celenn-login-screen@7.service' \
+    vm 'systemctl -q is-active sterenn-login-screen@7.service' \
         || problem "the login screen of console 7 ended when the session was resumed"
 
     # From the unlocked session, with its keyboard shortcut (Super + Ctrl +
@@ -1558,7 +1558,7 @@ switch_user_steps() {
     monitor "sendkey meta_l-ctrl-esc"
     locked_hint yes || problem "Super + Ctrl + Escape did not lock the session"
     on_screen 7 || problem "the login screen of console 7 did not come back"
-    [[ "$(vm 'systemctl list-units --no-legend "celenn-login-screen@*.service" | wc -l')" == 1 ]] \
+    [[ "$(vm 'systemctl list-units --no-legend "sterenn-login-screen@*.service" | wc -l')" == 1 ]] \
         || problem "a second login screen was started instead of showing the first one again"
     sleep 5
     resume "second time"
@@ -1567,11 +1567,11 @@ switch_user_steps() {
 # The computer's name (Tools, What's inside): the helper renames it as Save
 # does (static and running name, no pretty name left, as COSMIC Settings
 # does), refuses a name Tools did not make a hostname of, then gives it back
-# Celenn OS's own name. Returns 1 when something is wrong.
+# Sterenn OS's own name. Returns 1 when something is wrong.
 name_checks() {
     local failed=0 output name
     problem() { echo "::error::Computer name: $*"; failed=1; }
-    output="$(vm '/usr/libexec/celenn-tools-helper hostname Leas-laptop' 2>&1)" \
+    output="$(vm '/usr/libexec/sterenn-tools-helper hostname Leas-laptop' 2>&1)" \
         || problem "the helper did not rename it: ${output}"
     name="$(vm 'hostnamectl hostname --static' || true)"
     [[ "${name}" == Leas-laptop ]] || problem "its saved name is '${name}'"
@@ -1579,16 +1579,16 @@ name_checks() {
     [[ "${name}" == Leas-laptop ]] || problem "the running system is still named '${name}'"
     name="$(vm 'hostnamectl hostname --pretty' || true)"
     [[ -z "${name}" ]] || problem "a pretty name is left: '${name}'"
-    vm "/usr/libexec/celenn-tools-helper hostname 'Léa laptop'" >/dev/null 2>&1 \
+    vm "/usr/libexec/sterenn-tools-helper hostname 'Léa laptop'" >/dev/null 2>&1 \
         && problem "a name with a space and an accent was accepted"
-    vm '/usr/libexec/celenn-tools-helper hostname celenn' >/dev/null 2>&1 \
+    vm '/usr/libexec/sterenn-tools-helper hostname sterenn' >/dev/null 2>&1 \
         || problem "could not give it back its name"
     return "${failed}"
 }
 
 PARENTAL_CHILD=lea
 # Python scripts of the system that the checks run as the child
-PROBES=/usr/local/share/celenn-tests
+PROBES=/usr/local/share/sterenn-tests
 # A child's session that only says it is locked (logind's LockedHint, which
 # the session's owner can set: busctl ... SetLockedHint) is locked for real by
 # the service, and its time still counts while its lock screen does not run
@@ -1606,7 +1606,7 @@ fake_lock_checks() {
             org.freedesktop.login1.Session SetLockedHint b $1"
     }
     used() {
-        vm '/usr/libexec/celenn-parental-daemon status' 2>/dev/null \
+        vm '/usr/libexec/sterenn-parental-daemon status' 2>/dev/null \
             | sed -n "s/^${DEMO_USER}: used \([0-9]*\)s.*/\1/p"
     }
     unlocked() {
@@ -1615,7 +1615,7 @@ fake_lock_checks() {
             || problem "the test user's session stays locked"
     }
     hint true || { problem "the test user could not set its session's LockedHint"; return; }
-    if wait_for 40 "journalctl -b --no-pager -u celenn-parental-controls.service \
+    if wait_for 40 "journalctl -b --no-pager -u sterenn-parental-controls.service \
             -g '${DEMO_USER}: session ${session} says it is locked: locking it'"; then
         sleep 5
         screenshot "${SHOTS}/09-parental-fake-lock"
@@ -1635,7 +1635,7 @@ fake_lock_checks() {
         || problem "the time stops counting when the session only says it is locked (${before:-?} s, then ${used:-?} s)"
     # The lock screen running again: the session is locked for real again
     vm "pkill -CONT -u ${DEMO_USER} -x cosmic-greeter" || true
-    if wait_for 40 "[ \"\$(journalctl -b -q --no-pager -o cat -u celenn-parental-controls.service \
+    if wait_for 40 "[ \"\$(journalctl -b -q --no-pager -o cat -u sterenn-parental-controls.service \
             -g '${DEMO_USER}: session ${session} says it is locked: locking it' | wc -l)\" -ge 2 ]"; then
         sleep 5
         screenshot "${SHOTS}/09-parental-fake-lock-again"
@@ -1653,11 +1653,11 @@ fake_lock_checks() {
 # are the filter's own answers: no internet needed. Uses parental_checks's
 # rules, problem and probes.
 sites_checks() {
-    local env="/run/celenn/parental-dns/${child_uid}.env" answer
+    local env="/run/sterenn/parental-dns/${child_uid}.env" answer
     set_sites() { # <"sites" JSON> <text the filter's options then hold>
-        vm "printf '%s\n' '${rules%\}},\"sites\":$1}' | /usr/libexec/celenn-parental-helper set ${PARENTAL_CHILD}" \
-            || { problem "celenn-parental-helper set failed for the sites ($1)"; return 1; }
-        wait_for 40 "grep -qF -- '$2' ${env} && systemctl is-active celenn-family-dns@${child_uid}.service" \
+        vm "printf '%s\n' '${rules%\}},\"sites\":$1}' | /usr/libexec/sterenn-parental-helper set ${PARENTAL_CHILD}" \
+            || { problem "sterenn-parental-helper set failed for the sites ($1)"; return 1; }
+        wait_for 40 "grep -qF -- '$2' ${env} && systemctl is-active sterenn-family-dns@${child_uid}.service" \
             || { problem "the child's filter did not start again with its sites ($1)"; vm "cat ${env}" || true; return 1; }
         sleep 2
     }
@@ -1678,7 +1678,7 @@ sites_checks() {
         echo "An address of no allowed site, for the child: ${answer}"
         [[ "${answer}" == refused ]] || problem "an address of no allowed site is not refused (${answer})"
         if resolves example.com resolved "An allowed site"; then
-            vm "nft list set inet celenn_parental allowed4_${child_uid}" | grep -q elements \
+            vm "nft list set inet sterenn_parental allowed4_${child_uid}" | grep -q elements \
                 || problem "the filter did not give the allowed site's addresses to nftables (dnsmasq nftset)"
             answer="$(vm "runuser -u ${PARENTAL_CHILD} -- python3 ${PROBES}/connect.py example.com 443" 2>&1)" || true
             echo "An allowed site, port 443, for the child: ${answer}"
@@ -1686,19 +1686,19 @@ sites_checks() {
         else
             echo "::warning::Parental controls: the allowed site does not resolve (no internet?)"
         fi
-        if wait_for 40 "grep -q example.net /var/lib/celenn/parental-controls/${PARENTAL_CHILD}.refused"; then
-            answer="$(vm "stat -c '%a %G' /var/lib/celenn/parental-controls/${PARENTAL_CHILD}.refused")" || answer=""
+        if wait_for 40 "grep -q example.net /var/lib/sterenn/parental-controls/${PARENTAL_CHILD}.refused"; then
+            answer="$(vm "stat -c '%a %G' /var/lib/sterenn/parental-controls/${PARENTAL_CHILD}.refused")" || answer=""
             [[ "${answer}" == "640 wheel" ]] || problem "the sites refused to the child are readable by others (${answer})"
         else
             problem "the sites refused with Only allowed sites are not kept for the parents"
-            vm "ls -l /run/celenn/parental-dns; tail -n 5 /run/celenn/parental-dns/${child_uid}.log" || true
+            vm "ls -l /run/sterenn/parental-dns; tail -n 5 /run/sterenn/parental-dns/${child_uid}.log" || true
         fi
     fi
     # (-q: nothing refused prints nothing, not "-- No entries --")
     vm "journalctl -b -q --no-pager -g 'avc: +denied.*dnsmasq'" | tail -n 5 | sed 's/^/::warning::Parental controls: SELinux: /' || true
     # The rules of the other checks again
-    vm "printf '%s\n' '${rules}' | /usr/libexec/celenn-parental-helper set ${PARENTAL_CHILD}" \
-        || problem "celenn-parental-helper set failed"
+    vm "printf '%s\n' '${rules}' | /usr/libexec/sterenn-parental-helper set ${PARENTAL_CHILD}" \
+        || problem "sterenn-parental-helper set failed"
     wait_for 40 "! grep -q 'address=/#/' ${env}" \
         || problem "the child's filter kept Only allowed sites"
 }
@@ -1708,19 +1708,19 @@ parental_checks() {
     problem() { echo "::error::Parental controls: $*"; parental_failed=1; }
     rules='{"limit":{"enabled":true,"weekdays":120,"weekend":180},"bedtime":{"enabled":true,"start":1230,"end":420},"web_filter":true,"apps":{"enabled":true,"allowed":["org.mozilla.firefox","org.mozilla.thunderbird"]}}'
     vm "printf '%s\n%s\n' ${DEMO_PASSWORD} '${rules}' \
-            | /usr/libexec/celenn-parental-helper add-child ${PARENTAL_CHILD} 'Léa' /usr/share/pixmaps/faces/rocket.png" \
-        || { problem "celenn-parental-helper could not create a child account"; return 1; }
+            | /usr/libexec/sterenn-parental-helper add-child ${PARENTAL_CHILD} 'Léa' /usr/share/pixmaps/faces/rocket.png" \
+        || { problem "sterenn-parental-helper could not create a child account"; return 1; }
     vm "id -nG ${PARENTAL_CHILD} | grep -qw wheel" && problem "the child account is an administrator"
     # Its avatar, one of the system's own, is copied where the login screen
-    # reads it (celenn-login-pictures.path)
+    # reads it (sterenn-login-pictures.path)
     if ! wait_for 15 "cmp -s /usr/share/pixmaps/faces/rocket.png /var/lib/AccountsService/icons/${PARENTAL_CHILD}"; then
         problem "the child's avatar is not where the login screen reads it"
         vm "grep -H '^Icon=' /var/lib/AccountsService/users/*; ls -l /var/lib/AccountsService/icons; \
-            systemctl status --no-pager -n 5 celenn-login-pictures.path celenn-login-pictures.service; \
+            systemctl status --no-pager -n 5 sterenn-login-pictures.path sterenn-login-pictures.service; \
             journalctl -b --no-pager -u accounts-daemon.service -n 15" || true
     fi
-    wait_for 30 'systemctl is-active celenn-parental-controls.service' \
-        || problem "celenn-parental-controls.service did not start"
+    wait_for 30 'systemctl is-active sterenn-parental-controls.service' \
+        || problem "sterenn-parental-controls.service did not start"
     # A week of screen time for the chart
     json='{"today":{"date":"'"$(vm 'date +%F')"'","weekday":'"$(vm 'date +%u')"',"seconds":4800},"history":['
     for day in 6 5 4 3 2 1; do
@@ -1728,15 +1728,15 @@ parental_checks() {
         (( day > 1 )) && json+=','
     done
     json+=']}'
-    vm "echo '${json}' > /var/lib/celenn/parental-controls/${PARENTAL_CHILD}.json"
+    vm "echo '${json}' > /var/lib/sterenn/parental-controls/${PARENTAL_CHILD}.json"
 
     # Web filter: the child's DNS queries go to its own filter
     local child_uid
     child_uid="$(vm "id -u ${PARENTAL_CHILD}")" || child_uid=""
-    wait_for 30 'nft list table inet celenn_parental' \
+    wait_for 30 'nft list table inet sterenn_parental' \
         || problem "no nftables rules for the web filter"
-    wait_for 30 "systemctl is-active celenn-family-dns@${child_uid}.service" \
-        || problem "celenn-family-dns@${child_uid}.service did not start"
+    wait_for 30 "systemctl is-active sterenn-family-dns@${child_uid}.service" \
+        || problem "sterenn-family-dns@${child_uid}.service did not start"
     # The probes below are Python scripts of the system (root's, outside the
     # child's folders): the child may run those, not its own (Applications
     # validated by a parent, below)
@@ -1793,7 +1793,7 @@ PROBE
         problem "a downloaded program still runs on the child's account"
         vm "pkill -u ${PARENTAL_CHILD} -x game" || true
     fi
-    vm "journalctl -b --no-pager -u celenn-parental-controls.service -g 'stopped .*home/${PARENTAL_CHILD}/game'" >/dev/null \
+    vm "journalctl -b --no-pager -u sterenn-parental-controls.service -g 'stopped .*home/${PARENTAL_CHILD}/game'" >/dev/null \
         || echo "::warning::Parental controls: the service did not log the downloaded program it stopped"
     # ... and so are its scripts, code it types, a program it starts through
     # the system's loader, and a program file of its own outside its folders
@@ -1825,9 +1825,9 @@ PROBE
     else
         problem "no dynamic loader found in /lib64 or /lib"
     fi
-    vm "journalctl -b --no-pager -u celenn-parental-controls.service -g 'stopped .*, at its start\\)'" >/dev/null \
+    vm "journalctl -b --no-pager -u sterenn-parental-controls.service -g 'stopped .*, at its start\\)'" >/dev/null \
         || problem "the service stopped nothing as it started (the kernel's exec events)"
-    vm "journalctl -b --no-pager -u celenn-parental-controls.service -g 'stopped '" | tail -n 8 || true
+    vm "journalctl -b --no-pager -u sterenn-parental-controls.service -g 'stopped '" | tail -n 8 || true
     vm "rm -f /home/${PARENTAL_CHILD}/game.sh /home/${PARENTAL_CHILD}/game.py ${PROBES}/nap" || true
 
     # What would go around the filter is refused to the child: DNS to another
@@ -1841,15 +1841,15 @@ PROBE
         echo "${target#* * } for the child: ${probe}"
         [[ "${probe}" == refused ]] || problem "${target#* * } is not refused to the child (${probe})"
     done
-    vm "id -nG ${PARENTAL_CHILD}" | grep -qw celenn-children \
-        || problem "the child account is not in the celenn-children group"
+    vm "id -nG ${PARENTAL_CHILD}" | grep -qw sterenn-children \
+        || problem "the child account is not in the sterenn-children group"
     probe="$(vm "runuser -u ${PARENTAL_CHILD} -- busctl call org.freedesktop.resolve1 /org/freedesktop/resolve1 \
         org.freedesktop.resolve1.Manager ResolveHostname isit 0 example.com 0 0" 2>&1)" && probe="answered: ${probe}"
     echo "systemd-resolved over D-Bus for the child: ${probe}"
     grep -qi 'access denied' <<<"${probe}" \
         || problem "systemd-resolved answers the child over D-Bus (${probe})"
-    if vm "journalctl -b --no-pager -u polkit -g 'celenn-parental'" | grep -qi error; then
-        problem "polkit could not load 10-celenn-parental.rules"
+    if vm "journalctl -b --no-pager -u polkit -g 'sterenn-parental'" | grep -qi error; then
+        problem "polkit could not load 10-sterenn-parental.rules"
     fi
     sites_checks
 
@@ -1866,10 +1866,10 @@ PROBE
     local entry
     for entry in "09-parental-controls|" "09-parental-controls-child|--user ${PARENTAL_CHILD}"; do
         if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
-                setsid -f /usr/libexec/celenn-parental-controls ${entry#*|} >/dev/null 2>&1 </dev/null"; then
+                setsid -f /usr/libexec/sterenn-parental-controls ${entry#*|} >/dev/null 2>&1 </dev/null"; then
             sleep 12
             screenshot "${SHOTS}/${entry%%|*}"
-            vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/celenn-parental-controls( --user|$)'" || true
+            vm "pkill -u ${DEMO_USER} -f '^/usr/libexec/sterenn-parental-controls( --user|$)'" || true
             sleep 3
         else
             warn "could not open Parental controls"
@@ -1891,8 +1891,8 @@ PROBE
     # The test user becomes a child with 10 minutes a day, 4 min 40 s left:
     # the agent of its session warns
     vm "echo '{\"limit\":{\"enabled\":true,\"weekdays\":10,\"weekend\":10},\"bedtime\":{\"enabled\":false,\"start\":0,\"end\":0},\"web_filter\":false}' \
-            | /usr/libexec/celenn-parental-helper set ${DEMO_USER}" \
-        || problem "celenn-parental-helper set failed"
+            | /usr/libexec/sterenn-parental-helper set ${DEMO_USER}" \
+        || problem "sterenn-parental-helper set failed"
     # The service adds the time on screen to the same file every 15 s: when
     # it read the file just before this write, its own count lands after it
     # (and a busy VM may miss one ssh call), so the file is written again
@@ -1901,9 +1901,9 @@ PROBE
         local try used=""
         for try in 1 2 3; do
             vm "echo '{\"today\":{\"date\":\"'\$(date +%F)'\",\"weekday\":'\$(date +%u)',\"seconds\":$1}}' \
-                > /var/lib/celenn/parental-controls/${DEMO_USER}.json" || true
+                > /var/lib/sterenn/parental-controls/${DEMO_USER}.json" || true
             sleep 2
-            used="$(vm '/usr/libexec/celenn-parental-daemon status' 2>/dev/null \
+            used="$(vm '/usr/libexec/sterenn-parental-daemon status' 2>/dev/null \
                 | sed -n "s/^${DEMO_USER}: used \([0-9]*\)s.*/\1/p")" || true
             ((${used:-0} >= $1)) && return 0
             log "Parental controls: the time used is ${used:-unknown} s after writing $1 s (try ${try})"
@@ -1911,7 +1911,7 @@ PROBE
         problem "the time used could not be set to $1 s (the service reports ${used:-nothing})"
     }
     # A parent's password typed in the child's session is asked again for
-    # each change (11-celenn-parental-ask-again.rules)
+    # each change (11-sterenn-parental-ask-again.rules)
     local as_child
     as_child="$(remembered)"
     echo "polkit for the test user, a child: ${as_child}"
@@ -1921,11 +1921,11 @@ PROBE
         problem "polkit remembers a parent's password for a few minutes in a child's session"
     fi
     set_used 320
-    vm "pgrep -u ${DEMO_USER} -f -- 'celenn-parental-controls --agent'" >/dev/null \
+    vm "pgrep -u ${DEMO_USER} -f -- 'sterenn-parental-controls --agent'" >/dev/null \
         || problem "the warnings agent does not run in the session"
     sleep 15
     screenshot "${SHOTS}/09-parental-warning"
-    state="$(vm '/usr/libexec/celenn-parental-daemon status' 2>&1)" || true
+    state="$(vm '/usr/libexec/sterenn-parental-daemon status' 2>&1)" || true
     echo "${state}"
     grep -q "^${DEMO_USER}: .*blocked no" <<<"${state}" || problem "the test user is blocked too early"
     fake_lock_checks
@@ -1934,16 +1934,16 @@ PROBE
 
     # The more time window, and more time given (as a parent would)
     if vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} \
-            setsid -f /usr/libexec/celenn-parental-controls --more-time >/dev/null 2>&1 </dev/null"; then
+            setsid -f /usr/libexec/sterenn-parental-controls --more-time >/dev/null 2>&1 </dev/null"; then
         sleep 10
         screenshot "${SHOTS}/09-parental-more-time"
-        vm "pkill -u ${DEMO_USER} -f -- 'celenn-parental-controls --more-time'" || true
+        vm "pkill -u ${DEMO_USER} -f -- 'sterenn-parental-controls --more-time'" || true
     fi
-    vm "/usr/libexec/celenn-parental-extend ${DEMO_USER} 15" || problem "celenn-parental-extend failed"
-    state="$(vm '/usr/libexec/celenn-parental-daemon status' 2>&1)" || true
+    vm "/usr/libexec/sterenn-parental-extend ${DEMO_USER} 15" || problem "sterenn-parental-extend failed"
+    state="$(vm '/usr/libexec/sterenn-parental-daemon status' 2>&1)" || true
     grep -q "^${DEMO_USER}: .*allowed 1500s" <<<"${state}" || problem "more time was not added: ${state}"
-    vm "/usr/libexec/celenn-parental-extend ${DEMO_USER} 600" 2>/dev/null \
-        && problem "celenn-parental-extend accepted 600 minutes"
+    vm "/usr/libexec/sterenn-parental-extend ${DEMO_USER} 600" 2>/dev/null \
+        && problem "sterenn-parental-extend accepted 600 minutes"
 
     # Six more accounts, so that the login screen shows the most avatars it
     # can (8, two rows of 4); removed once the login has been refused
@@ -1957,7 +1957,7 @@ PROBE
         log "Parental controls closed the session when its time was up"
     else
         problem "the session was not closed when its time was up"
-        vm 'loginctl list-sessions; /usr/libexec/celenn-parental-daemon status' || true
+        vm 'loginctl list-sessions; /usr/libexec/sterenn-parental-daemon status' || true
     fi
     sleep 20
     # Eight accounts now (the test user, the child and the six above): the
@@ -1972,18 +1972,18 @@ PROBE
     sleep 20
     vm "pgrep -u ${DEMO_USER} -x cosmic-panel" >/dev/null \
         && problem "the login screen let the test user in after its time was up"
-    vm "env -i PAM_USER=${DEMO_USER} /usr/libexec/celenn-parental-daemon login-check" \
+    vm "env -i PAM_USER=${DEMO_USER} /usr/libexec/sterenn-parental-daemon login-check" \
         && problem "the login check lets the test user in after its time was up"
-    if ! vm "journalctl -b --no-pager -g 'pam_celenn_parental\\(cosmic-greeter:account\\): login refused for ${DEMO_USER}'" >/dev/null; then
+    if ! vm "journalctl -b --no-pager -g 'pam_sterenn_parental\\(cosmic-greeter:account\\): login refused for ${DEMO_USER}'" >/dev/null; then
         problem "the login screen did not run the login check"
         vm "grep -rs . /etc/greetd/ | grep -v '^#'; ls /etc/pam.d /usr/lib/pam.d | grep -i greet; \
-            journalctl -b --no-pager -g 'pam_celenn_parental|greetd' | tail -n 10; \
+            journalctl -b --no-pager -g 'pam_sterenn_parental|greetd' | tail -n 10; \
             ausearch -m avc -ts boot 2>/dev/null | grep -i parental | tail -n 10" || true
     fi
-    vm "journalctl -b --no-pager -u celenn-parental-controls.service" | tail -n 20 || true
-    vm "journalctl -b --no-pager -g pam_celenn_parental" | tail -n 5 || true
+    vm "journalctl -b --no-pager -u sterenn-parental-controls.service" | tail -n 20 || true
+    vm "journalctl -b --no-pager -g pam_sterenn_parental" | tail -n 5 || true
     greeter_switch_timing ana ben chloe
-    vm "rm -f /etc/celenn/parental-controls/${DEMO_USER}.json"
+    vm "rm -f /etc/sterenn/parental-controls/${DEMO_USER}.json"
     for extra in "${extra_users[@]}"; do
         vm "userdel -r ${extra}" || true
     done

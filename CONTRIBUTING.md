@@ -1,6 +1,6 @@
-# Contributing to Celenn OS
+# Contributing to Sterenn OS
 
-Thanks for helping. Celenn OS is a small independent project: the image is
+Thanks for helping. Sterenn OS is a small independent project: the image is
 built, tested and published by CI from this repository.
 
 ## Reporting
@@ -8,7 +8,7 @@ built, tested and published by CI from this repository.
 - Bugs: run `ujust report-bug` on the affected computer, it opens a filled-in
   issue. Bugs that also happen with COSMIC on other systems belong to
   [COSMIC](https://github.com/pop-os/cosmic-epoch/issues).
-- Questions and ideas: [Discussions](https://github.com/celenn-os/celenn/discussions).
+- Questions and ideas: [Discussions](https://github.com/sterenn-os/sterenn/discussions).
 - Security problems: privately, see [SECURITY.md](SECURITY.md).
 
 ## Changes
@@ -34,7 +34,7 @@ Where things are:
 
 ## Translations
 
-The texts Celenn OS adds to the system are in English, French, German,
+The texts Sterenn OS adds to the system are in English, French, German,
 Spanish, Italian and Brazilian Portuguese. Any change to one of them goes in
 every language. To add a language:
 
@@ -42,16 +42,16 @@ every language. To add a language:
   `<language>.po` in the same folder (for example `nl.po`, or `pt_BR.po` for
   a regional variant), translate every `msgstr`, and add the file to the
   program's catalog in `src/i18n.rs`:
-  - tours, first steps and live ISO welcome: `po/celenn-tour.pot`, catalog
+  - tours, first steps and live ISO welcome: `po/sterenn-tour.pot`, catalog
     `TOUR`;
-  - Celenn OS Tools (with Updates): `po/tools/celenn-tools.pot`, catalog
+  - Sterenn OS Tools (with Updates): `po/tools/sterenn-tools.pot`, catalog
     `TOOLS`;
   - Parental controls (the app and the login screen's message):
-    `po/parental/celenn-parental-controls.pot`, catalog `PARENTAL`.
+    `po/parental/sterenn-parental-controls.pot`, catalog `PARENTAL`.
 - Password prompts of the apps: add a `<description xml:lang="…">` and a
   `<message xml:lang="…">` to each action of
-  `system_files/usr/share/polkit-1/actions/io.github.celenn_os.*.policy`.
-- Terminal tips: copy `system_files/usr/share/celenn/tips/en.txt` to
+  `system_files/usr/share/polkit-1/actions/io.github.sterenn_os.*.policy`.
+- Terminal tips: copy `system_files/usr/share/sterenn/tips/en.txt` to
   `<language>.txt`, one tip per line, in the same order.
 - Launchers: add `Name[<language>]` and `Comment[<language>]` (and
   `Keywords[<language>]`) to the `.desktop` files of `system_files/` and
