@@ -3,7 +3,7 @@
 set -euox pipefail
 
 : "${IMAGE_NAME:=sterenn}"
-: "${IMAGE_VENDOR:=celenn-os}"
+: "${IMAGE_VENDOR:=sterenn-os}"
 : "${UBLUE_IMAGE_TAG:=latest}"
 : "${VERSION:=}"
 export IMAGE_NAME IMAGE_VENDOR UBLUE_IMAGE_TAG VERSION

@@ -230,41 +230,41 @@ status_json() { # image [rollback digest] [queued] [booted image, when another i
         }}'
 }
 mkdir -p "${T}/hold" && touch "${T}/hold/update-hold"
-BOOTC_STATUS="$(status_json ghcr.io/celenn-os/sterenn:stable)" run sterenn-updates-helper channel testing
-{ [[ "${status}" == 0 ]] && logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/sterenn:testing" \
+BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable)" run sterenn-updates-helper channel testing
+{ [[ "${status}" == 0 ]] && logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/sterenn-os/sterenn:testing" \
     && [[ ! -e "${T}/hold/update-hold" ]]; } && ok || fail "channel testing: ${output}"
 # Turned back before the restart: the testing version waiting for it is
 # dropped, stable is not downloaded again
-BOOTC_STATUS="$(status_json ghcr.io/celenn-os/sterenn:testing "" false ghcr.io/celenn-os/sterenn:stable)" \
+BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:testing "" false ghcr.io/sterenn-os/sterenn:stable)" \
     run sterenn-updates-helper channel stable
 { [[ "${status}" == 0 ]] && logged "rpm-ostree cleanup --pending" && ! grep -q sterenn-bootc "${LOG}"; } \
     && ok || fail "channel turned back before the restart: ${output}"
 # Running testing, nothing waiting: switching to stable downloads it
-BOOTC_STATUS="$(status_json ghcr.io/celenn-os/sterenn:testing "" false ghcr.io/celenn-os/sterenn:testing)" \
+BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:testing "" false ghcr.io/sterenn-os/sterenn:testing)" \
     run sterenn-updates-helper channel stable
-{ logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/sterenn:stable" \
+{ logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/sterenn-os/sterenn:stable" \
     && ! grep -q "rpm-ostree" "${LOG}"; } && ok || fail "channel stable from testing: ${output}"
-BOOTC_STATUS="$(status_json ghcr.io/celenn-os/sterenn-nvidia:testing)" run sterenn-updates-helper pin stable-20261124
-logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/sterenn-nvidia:stable-20261124" \
+BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn-nvidia:testing)" run sterenn-updates-helper pin stable-20261124
+logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/sterenn-os/sterenn-nvidia:stable-20261124" \
     && ok || fail "pin: ${output}"
-for image in ghcr.io/celenn-os-evil/sterenn:stable quay.io/other/image:stable \
-    ghcr.io/celenn-os/sterenn@sha256:0000 ghcr.io/celenn-os/sterenn ""; do
+for image in ghcr.io/sterenn-os-evil/sterenn:stable quay.io/other/image:stable \
+    ghcr.io/sterenn-os/sterenn@sha256:0000 ghcr.io/sterenn-os/sterenn ""; do
     BOOTC_STATUS="$(status_json "${image}")" run sterenn-updates-helper channel stable
     { [[ "${status}" == 1 ]] && ! grep -q sterenn-bootc "${LOG}"; } && ok || fail "image ${image:-none} followed: ${output}"
 done
-BOOTC_STATUS="$(status_json ghcr.io/celenn-os/sterenn:stable)" run sterenn-updates-helper edition nvidia
-{ logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/celenn-os/sterenn-nvidia:stable" \
+BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable)" run sterenn-updates-helper edition nvidia
+{ logged "sterenn-bootc switch --enforce-container-sigpolicy ghcr.io/sterenn-os/sterenn-nvidia:stable" \
     && ! grep -q "mokutil --import" "${LOG}"; } && ok || fail "edition nvidia: ${output}"
-SECURE_BOOT=1 BOOTC_STATUS="$(status_json ghcr.io/celenn-os/sterenn:testing)" run sterenn-updates-helper edition nvidia
+SECURE_BOOT=1 BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:testing)" run sterenn-updates-helper edition nvidia
 logged "mokutil --import ${T}/key.der" && ok || fail "driver key not queued with Secure Boot: ${output}"
-BOOTC_STATUS="$(status_json ghcr.io/celenn-os/sterenn-nvidia:stable)" run sterenn-updates-helper edition nvidia
+BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn-nvidia:stable)" run sterenn-updates-helper edition nvidia
 { [[ "${status}" == 0 ]] && ! grep -q sterenn-bootc "${LOG}"; } && ok || fail "nvidia again: ${output}"
-BOOTC_STATUS="$(status_json ghcr.io/celenn-os/sterenn:stable sha256:previous)" run sterenn-updates-helper rollback
+BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable sha256:previous)" run sterenn-updates-helper rollback
 { logged "bootc rollback" && [[ "$(cat "${T}/hold/update-hold")" == "sha256:booted 45.20261127" ]]; } \
     && ok || fail "rollback: ${output}"
-BOOTC_STATUS="$(status_json ghcr.io/celenn-os/sterenn:stable)" run sterenn-updates-helper rollback
+BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable)" run sterenn-updates-helper rollback
 { [[ "${status}" == 1 ]] && ! logged "bootc rollback"; } && ok || fail "rollback without a previous version: ${output}"
-BOOTC_STATUS="$(status_json ghcr.io/celenn-os/sterenn:stable sha256:previous true)" run sterenn-updates-helper rollback
+BOOTC_STATUS="$(status_json ghcr.io/sterenn-os/sterenn:stable sha256:previous true)" run sterenn-updates-helper rollback
 { [[ "${status}" == 0 ]] && ! logged "bootc rollback"; } && ok || fail "rollback queued twice: ${output}"
 
 # --- sterenn-parental-helper -------------------------------------------------
