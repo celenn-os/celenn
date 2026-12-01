@@ -181,6 +181,7 @@ pub(super) const TEXTS: &[&str] = &[
     "Who uses this computer?",
     "One account per person: everyone finds their own files, wallpaper and settings.",
     "Administrator · this is you",
+    "Standard account · this is you",
     "Adult",
     "Child",
     "Set up…",

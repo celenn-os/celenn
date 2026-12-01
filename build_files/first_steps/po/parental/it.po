@@ -875,3 +875,7 @@ msgstr "Nessuna applicazione trovata."
 
 msgid "Only the applications allowed to this account are listed."
 msgstr "Sono elencate solo le applicazioni consentite a questo account."
+
+# Who uses this computer? (parental_family.rs): the account in use, when it is not an administrator
+msgid "Standard account · this is you"
+msgstr "Account standard · sei tu"

@@ -50,8 +50,10 @@ impl App {
             adults.sort_by_key(|a| !a.admin);
             let mut section = settings::section();
             for account in adults {
-                let caption = if account.user == me {
+                let caption = if account.user == me && account.admin {
                     tr("Administrator · this is you")
+                } else if account.user == me {
+                    tr("Standard account · this is you")
                 } else if account.admin {
                     tr("Administrator · no limits")
                 } else {
