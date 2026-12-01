@@ -21,14 +21,3 @@ pub mod layout;
 pub mod style;
 pub mod system;
 pub mod toggle;
-
-/// Whether the image's screenshot test asks for a made-up state
-/// (STERENN_TOOLS_PREVIEW in tests/vm-lib.sh, several separated by commas):
-/// "failure" (a failure card in Free up space), "developer-tools" (the list
-/// open in Install apps), "offline" (Web apps without fetching its sites'
-/// icons), "rename" (the computer's name being changed) or "computer" (an
-/// example computer instead of the test's virtual machine)
-pub fn preview(what: &str) -> bool {
-    std::env::var("STERENN_TOOLS_PREVIEW")
-        .is_ok_and(|value| value.split(',').any(|asked| asked == what))
-}

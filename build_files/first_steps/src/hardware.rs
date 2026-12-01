@@ -34,27 +34,7 @@ pub enum Boot {
 
 pub fn hardware() -> &'static Hardware {
     static HARDWARE: OnceLock<Hardware> = OnceLock::new();
-    HARDWARE.get_or_init(|| {
-        if crate::preview("computer") {
-            example()
-        } else {
-            read()
-        }
-    })
-}
-
-/// The screenshots' computer: the test runs in a virtual machine, which
-/// the site's pictures should not be about
-fn example() -> Hardware {
-    Hardware {
-        model: "Lenovo IdeaPad Slim 5".to_owned(),
-        virtual_machine: None,
-        cpu: "AMD Ryzen 5 7530U".to_owned(),
-        cores: 6,
-        memory_gb: 16,
-        gpus: vec!["AMD Radeon Graphics".to_owned()],
-        boot: Boot::Uefi(Some(true)),
-    }
+    HARDWARE.get_or_init(read)
 }
 
 fn read_file(path: impl AsRef<Path>) -> String {

@@ -171,7 +171,13 @@ pub fn label<'a, M: 'static>(title: &'static str, caption: String) -> Element<'a
     two_lines(row_title(title).into(), caption)
 }
 
-pub use sterenn_apps::preview;
+/// What the image's screenshot test asks a page to show at once, from
+/// STERENN_TOOLS_PREVIEW (tests/vm-lib.sh): "failure" (a failure card in
+/// Free up space), "developer-tools" (the list open in Install apps) or
+/// "offline" (Web apps without fetching its sites' icons)
+pub fn preview(what: &str) -> bool {
+    std::env::var("STERENN_TOOLS_PREVIEW").is_ok_and(|value| value == what)
+}
 
 /// A page of the Sterenn OS site in the session language ("docs/#updates")
 pub fn site_url(path: &str) -> String {
