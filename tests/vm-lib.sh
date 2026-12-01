@@ -445,20 +445,19 @@ wait_for() {
     local deadline=$((SECONDS + seconds))
     until vm "$@" >/dev/null 2>&1; do
         (( SECONDS > deadline )) && return 1
-        sleep 3
+        sleep 1
     done
 }
 warn() { echo "::warning::Desktop screenshots: $*"; }
 # Usage: still_watch; <start a program>; still_wait
 #   The wait between starting a program and its screenshot: until its window
 #   has opened and the screen stands still (tests/wait-still.py, which says
-#   what it waited for), 6 seconds at least and 12 at most after the start.
-#   12 seconds is what the fixed wait was. A page that fills late after
-#   standing still (from the network, or from a service that has to start)
-#   keeps that fixed wait instead. still_cancel: when the program did not
-#   start.
+#   what it waited for), 4 seconds at least and 12 at most after the start.
+#   A page that fills late after standing still (from the network, or from a
+#   service that has to start) gets a fixed wait of 12 seconds instead.
+#   still_cancel: when the program did not start.
 still_watch() {
-    python3 -I "${TESTS_DIR}/wait-still.py" "${WORK}/qmp.sock" "${WORK}/frames" 7 3 13 \
+    python3 -I "${TESTS_DIR}/wait-still.py" "${WORK}/qmp.sock" "${WORK}/frames" 5 3 13 \
         > "${WORK}/still.log" 2>&1 &
     STILL_PID=$!
     # (its first frame is the screen without the window)

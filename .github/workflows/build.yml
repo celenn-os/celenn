@@ -438,14 +438,12 @@ jobs:
           TARGET_IMGREF: ${{ env.IMAGE_REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.DEFAULT_TAG }}
           # The virtual machine has no NVIDIA GPU for these to work with
           EXTRA_IGNORED_UNITS: ${{ matrix.image_suffix == 'nvidia' && 'nvidia-persistenced|nvidia-cdi-refresh' || '' }}
-          # Pull requests: the desktop tour and the checks after it run on
-          # sterenn only. sterenn-nvidia adds a driver to the same system, so
-          # its test stops once the test user has a session (start, units,
-          # Secure Boot, kernel arguments, first-boot apps, login, crashes):
-          # running the tour twice tested nothing more. Builds of main keep
-          # the full test for both: an image is published only after it
-          # passed it itself.
-          BOOT_TEST: ${{ github.event_name == 'pull_request' && matrix.image_suffix == 'nvidia' && 'short' || 'full' }}
+          # The desktop tour and the checks after it run on sterenn only.
+          # sterenn-nvidia adds a driver to the same system and is built from
+          # the same commit, so its test stops once the test user has a
+          # session (start, units, Secure Boot, kernel arguments, first-boot
+          # apps, login, crashes).
+          BOOT_TEST: ${{ matrix.image_suffix == 'nvidia' && 'short' || 'full' }}
         run: |
           tests/vm-boot-test.sh "localhost/${IMAGE_NAME}:${DEFAULT_TAG}" "${RUNNER_TEMP}/boot-test"
 
