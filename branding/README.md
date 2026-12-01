@@ -53,12 +53,16 @@ Regenerate the SVGs with `python3 logo/build.py`.
 
 All 5120x2880, in `system_files/usr/share/backgrounds/sterenn/`:
 
+- `sterenn-45-polaris.jpg`, and one per later release
+  (`sterenn-<Fedora release>-<name>.jpg`): the release's wallpaper, the
+  default COSMIC wallpaper and the greeter background of its release (see
+  below)
 - `sterenn-arcs.jpg`: the logo mark, left of centre, with fainter orbits
   around it, and the name "Sterenn OS" small near the
   bottom right corner, whole on 16:9, 16:10 and 3:2 screens once COSMIC crops the
   wallpaper to fill (4:3, 5:4 and 21:9 screens cut part of it), with no stars
   next to it (`wallpaper/shaders/echoes.frag`, `wallpaper/logo_mark.py`), the
-  default COSMIC wallpaper and the greeter background
+  default before Sterenn OS Polaris, offered in Settings
 - `sterenn-comet.jpg`: a comet high on the right, its straight blue ion tail
   and its wider, curved dust tail streaming towards the lower left, offered
   in Settings
@@ -85,10 +89,41 @@ All 5120x2880, in `system_files/usr/share/backgrounds/sterenn/`:
 - `sterenn-waves.jpg`: layered ribbons of light, offered in Settings
 
 COSMIC Settings lists the wallpapers in the order of the folders on disk
-(alphabetical in the deployed image), so the file names put the default
-(arcs) first, then the others in alphabetical order. The build moves
+(alphabetical in the deployed image), so the file names put the release
+wallpapers first (a digit sorts before a letter), oldest first, then the
+others in alphabetical order. The build moves
 COSMIC's own wallpapers to `/usr/share/backgrounds/cosmic-desktop` so that they
 come after ours (`build_files/20-cosmic.sh`).
+
+### Release wallpapers
+
+Each release is named after a star (`build_files/release-names`) and has its
+own wallpaper, drawn by `wallpaper/release.py` with the same rules so that
+they make a series:
+
+- the release's star sits where the logo sits on the arcs wallpaper, left of
+  centre, the only star with four thin rays
+- its constellation is drawn from its stars' real positions
+  (`wallpaper/stars.py`, J2000), as on a sky chart: thin lines that stop
+  short of the stars, dots sized by magnitude, turned so that it unfolds from
+  the star towards the lower right, the same size on every release, clear of
+  the panel, the dock and the name, and whole on 4:3 screens
+- circles around the star, as far apart on every release, echo the orbits
+  of the arcs wallpaper, over its night-blue field and in the logo's blues
+  (`wallpaper/shaders/release.frag`); only the scatter of the small stars
+  changes from one release to the next
+- "Sterenn OS" and the release's name, in Manrope Regular and pale blue
+  (`wallpaper/release-glyphs.json`, written by `wallpaper/release_glyphs.py`),
+  sit in the bottom right corner where the arcs wallpaper has its name
+
+The names follow the same idea: after Polaris, the brightest stars seen from
+Europe, one per constellation, so that no two release wallpapers show the
+same one. A new release name needs its constellation in `wallpaper/stars.py`
+(lint checks it); a new Fedora release in the Containerfile needs its
+wallpaper rendered and set as the default (`wallpaper/build.sh`, then the
+three `com.system76.CosmicBackground*` defaults, `Containerfile.helpers` and
+the `Justfile`; lint checks them too). The previous releases' wallpapers stay
+in the image for the accounts that picked them.
 
 Keep the main elements inside the centre so they survive cropping to 16:10,
 4:3 and 21:9. `wallpaper/build.sh` renders them all; the output is
@@ -224,6 +259,7 @@ repository's Apache-2.0 license. Third-party parts shipped in the image:
 | Part | Source | License |
 |------|--------|---------|
 | Wordmark letters (outlines in `logo/glyphs.json`) | [Manrope](https://github.com/sharanda/manrope) SemiBold | SIL Open Font License 1.1 |
+| Release names on the release wallpapers (outlines in `wallpaper/release-glyphs.json`) | [Manrope](https://github.com/sharanda/manrope) Regular | SIL Open Font License 1.1 |
 | Land outlines of the Earth avatar (`avatars/earth-land.txt`) | [Natural Earth](https://www.naturalearthdata.com), 1:110m land | Public domain |
 | Icon theme base | [Tela circle](https://github.com/vinceliuice/Tela-circle-icon-theme), recolored | No license file in the upstream repository (the author's other themes are GPL-3.0) |
 | Cursor theme | [Bibata](https://github.com/ful1e5/Bibata_Cursor), recolored | GPL-3.0 (its LICENSE ships with the theme) |

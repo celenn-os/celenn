@@ -19,9 +19,12 @@ for face in "${faces}"/*.png; do
     test "$(od -An -tx1 -N8 "${face}" | tr -d ' ')" = 89504e470d0a1a0a
     test "$(od -An -tu1 -j16 -N8 "${face}" | tr -s ' ')" = " 0 0 2 0 0 0 2 0"
 done
-# Sterenn OS wallpapers: arcs (the logo and name) is the COSMIC default, the others are
-# extras. No light duplicates.
+# Sterenn OS wallpapers: the wallpaper of the image's release (its star, named
+# in os-release, branding/wallpaper/release.py) is the COSMIC default, the
+# others are extras. No light duplicates.
 bg=/usr/share/backgrounds/sterenn
+default="${bg}/sterenn-$(. /usr/lib/os-release && echo "${VERSION_ID}-${VERSION_CODENAME}").jpg"
+test -s "${default}"
 for name in arcs comet crescent deep-spiral eclipse galaxy gas-veils line-orbits \
         milky-way ringed-planet orbits waves; do
     test -s "${bg}/sterenn-${name}.jpg"
@@ -36,13 +39,13 @@ test ! -e "${bg}/sterenn-light.jpg"
 test ! -e "${bg}/sterenn-orbits-light.jpg"
 test ! -e "${bg}/sterenn-constellation.jpg"
 test ! -e "${bg}/sterenn-emblem.jpg"
-grep -q "Path(\"${bg}/sterenn-arcs.jpg\")" \
+grep -q "Path(\"${default}\")" \
     /usr/share/cosmic/com.system76.CosmicBackground/v1/all
 # Per-theme defaults (used by COSMIC releases after 1.11): the same wallpaper
 # for both themes
-grep -q "Path(\"${bg}/sterenn-arcs.jpg\")" \
+grep -q "Path(\"${default}\")" \
     /usr/share/cosmic/com.system76.CosmicBackground.Dark/v1/all
-grep -q "Path(\"${bg}/sterenn-arcs.jpg\")" \
+grep -q "Path(\"${default}\")" \
     /usr/share/cosmic/com.system76.CosmicBackground.Light/v1/all
 # Constellations (COSMIC theme bundles) Sterenn Dark and Sterenn Light: the
 # default themes and wallpaper under their names, so that COSMIC Settings

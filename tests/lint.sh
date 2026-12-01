@@ -53,6 +53,29 @@ if grep -v '^#' build_files/release-names | grep -vxE '[0-9]+ [A-Z][a-z]+'; then
     echo "build_files/release-names: one line per Fedora release, its number and one word (Polaris)"
     exit 1
 fi
+# Every release's star has its constellation for its wallpaper
+# (branding/wallpaper/stars.py), and the image's release has its wallpaper
+# (release.py), the default one: COSMIC's, for both themes, and the login
+# screen's
+while read -r _ name; do
+    if ! grep -q "^    \"${name}\": ($" branding/wallpaper/stars.py; then
+        echo "branding/wallpaper/stars.py: add the stars of ${name}'s constellation"
+        exit 1
+    fi
+done < <(grep -v '^#' build_files/release-names)
+release="$(awk -v fedora="${fedora}" '$1 == fedora { print tolower($2) }' build_files/release-names)"
+wallpaper="/usr/share/backgrounds/sterenn/sterenn-${fedora}-${release}.jpg"
+if [[ ! -s "system_files${wallpaper}" ]]; then
+    echo "No wallpaper for the ${release^} release: run branding/wallpaper/build.sh"
+    exit 1
+fi
+for file in system_files/usr/share/cosmic/com.system76.CosmicBackground{,.Dark,.Light}/v1/all \
+        Containerfile.helpers Justfile; do
+    if ! grep -qF "${wallpaper}" "${file}"; then
+        echo "${file}: the default wallpaper is the release's, ${wallpaper}"
+        exit 1
+    fi
+done
 
 # A source file stays short enough to be read in one go: past 1,000 lines, a
 # part of it moves to a file of its own (as tools.rs did with tool_list.rs

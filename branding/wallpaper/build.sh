@@ -32,9 +32,14 @@ for pair in comet:comet crescent:crescent milky-way:milky-way spiral:deep-spiral
         "${name}.png" "${out}/sterenn-${pair#*:}.jpg"
     rm -f "${name}.png"
 done
-# The default: the logo mark, its orbit echoing outwards, the name in a corner
+# The logo mark, its orbit echoing outwards, the name in a corner (the
+# default until Sterenn OS Polaris)
 SHADER_DEFINES="$(python3 logo_mark.py --defines)" node shaders/render.js echoes echoes.png
 python3 logo_mark.py echoes.png "${out}/sterenn-arcs.jpg" corner
 rm -f echoes.png
+
+# The default: the wallpaper of each release, its star and constellation on a
+# sky chart (release.py), up to the image's Fedora release
+python3 release.py "${out}"
 
 rm -f sky.png foreground.svg foreground.png concept.svg concept.png

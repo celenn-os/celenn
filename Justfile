@@ -235,7 +235,7 @@ helpers-keys:
                     files build_files/first_steps
                     echo "week $(date -u +%G-W%V)" ;;
                 greeter)
-                    files build_files/greeter system_files/usr/share/backgrounds/sterenn/sterenn-arcs.jpg
+                    files build_files/greeter system_files/usr/share/backgrounds/sterenn/sterenn-45-polaris.jpg
                     package cosmic-greeter ;;
                 compositor)
                     files build_files/compositor
