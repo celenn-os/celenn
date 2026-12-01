@@ -338,6 +338,14 @@ run sterenn-parental-helper install-apps edu.mit.Scratch net.supertuxkart.SuperT
 { [[ "${status}" == 0 ]] \
     && logged "flatpak install --system --noninteractive -y flathub edu.mit.Scratch net.supertuxkart.SuperTuxKart"; } \
     && ok || fail "install-apps: ${output} ($(tr '\n' ';' < "${LOG}"))"
+# Only the apps that "Add a child account" offers (KIDS_APPS of
+# parental_kids.rs), no more, no less
+app_list="$(sed -n '/^pub(super) const KIDS_APPS/,/^];/p' build_files/first_steps/src/parental_kids.rs \
+    | grep -oE '"[a-z0-9]+(\.[A-Za-z0-9]+){2,}"' | tr -d '"' | sort)"
+helper_list="$(sed -n '/^KIDS_APPS=(/,/)/p' "${LIBEXEC}/sterenn-parental-helper" \
+    | tr -d '()' | sed 's/^KIDS_APPS=//' | tr -s ' ' '\n' | grep . | sort)"
+[[ -n "${app_list}" && "${app_list}" == "${helper_list}" ]] \
+    && ok || fail "install-apps: the helper's list ($(echo ${helper_list})) is not the app's ($(echo ${app_list}))"
 
 # --- sterenn-parental-extend -------------------------------------------------
 mkdir -p "${T}/state"

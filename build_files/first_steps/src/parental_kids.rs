@@ -2,9 +2,9 @@
 // with. "Add a child account" lists them (all picked at first, "Choose…"
 // opens the list); once the account is made, those not installed yet are
 // installed from Flathub (sterenn-parental-helper install-apps, which only
-// installs these), and all of them are allowed (they are in the account's
-// first rules). The child's tour shows them on its apps page
-// (tour_child.rs).
+// installs these: tests/check-helpers.sh checks that both lists match),
+// and all of them are allowed (they are in the account's first rules). The
+// child's tour shows them on its apps page (tour_child.rs).
 
 use super::*;
 
@@ -121,26 +121,5 @@ impl App {
                 widget::button::suggested(tr("Done")).on_press(Message::KidsChoose(false)),
             )
             .into()
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The helper installs only its own list: the same apps
-    #[test]
-    fn same_list_as_the_helper() {
-        let helper = std::fs::read_to_string(
-            Path::new(env!("CARGO_MANIFEST_DIR"))
-                .join("../../system_files/usr/libexec/sterenn-parental-helper"),
-        )
-        .unwrap();
-        let list = helper.split("KIDS_APPS=(").nth(1).unwrap();
-        let list: BTreeSet<String> = list[..list.find(')').unwrap()]
-            .split_whitespace()
-            .map(str::to_owned)
-            .collect();
-        assert_eq!(list, all_kids_apps());
     }
 }
