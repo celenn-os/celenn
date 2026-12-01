@@ -1197,41 +1197,6 @@ window_size_checks() {
     return "${failed}"
 }
 
-# DIAGNOSTIC (temporary, CI check only): after the window size checks,
-# COSMIC's dock kept a piece of itself where it was drawn at 1600x900 in
-# every later screenshot. Which change of the session draws it whole again?
-dock_redraw() {
-    local cfg="~${DEMO_USER}/.config/cosmic" saved entries
-    screenshot "${SHOTS}/07-dock-0-after-resize"
-    # 1. The dock's size, M then back
-    saved="$(vm "cat ${cfg}/com.system76.CosmicPanel.Dock/v1/size 2>/dev/null || cat /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size")" || saved=L
-    log "dock size before: ${saved}"
-    vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p ${cfg}/com.system76.CosmicPanel.Dock/v1 && printf M > ${cfg}/com.system76.CosmicPanel.Dock/v1/size'" || true
-    sleep 6
-    screenshot "${SHOTS}/07-dock-1-size-m"
-    vm "runuser -u ${DEMO_USER} -- sh -c 'printf ${saved} > ${cfg}/com.system76.CosmicPanel.Dock/v1/size'" || true
-    sleep 6
-    screenshot "${SHOTS}/07-dock-2-size-back"
-    # 2. Light theme, then dark again
-    vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p ${cfg}/com.system76.CosmicTheme.Mode/v1 && printf false > ${cfg}/com.system76.CosmicTheme.Mode/v1/is_dark'" || true
-    sleep 6
-    vm "runuser -u ${DEMO_USER} -- sh -c 'printf true > ${cfg}/com.system76.CosmicTheme.Mode/v1/is_dark'" || true
-    sleep 6
-    screenshot "${SHOTS}/07-dock-3-theme-back"
-    # 3. The dock out of the panels, then back
-    entries="$(vm "cat ${cfg}/com.system76.CosmicPanel/v1/entries 2>/dev/null || cat /usr/share/cosmic/com.system76.CosmicPanel/v1/entries")" || entries=""
-    log "panel entries before: $(tr '\n' ' ' <<<"${entries}")"
-    if [[ "${entries}" == *Dock* ]]; then
-        vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p ${cfg}/com.system76.CosmicPanel/v1 && cat > ${cfg}/com.system76.CosmicPanel/v1/entries'" <<<'["Panel"]' || true
-        sleep 6
-        screenshot "${SHOTS}/07-dock-4-no-dock"
-        vm "runuser -u ${DEMO_USER} -- sh -c 'cat > ${cfg}/com.system76.CosmicPanel/v1/entries'" <<<"${entries}" || true
-        sleep 10
-        screenshot "${SHOTS}/07-dock-5-dock-back"
-    fi
-    log "dock processes: $(vm "ps -o pid=,etimes=,args= -u ${DEMO_USER} | grep -E 'cosmic-(panel|app-list|applet)' | tr -s ' ' | tr '\n' ';'")"
-}
-
 # The mean color of a few pixels of a screenshot, as "R G B"
 # Usage: color_at <screenshot> <x> <y>
 color_at() {
@@ -1407,9 +1372,10 @@ demo_journal() {
 # open, locked by the tour's last step): a child account created with the
 # app's helper (rules, service, web filter), screenshots of the app, then the
 # test user itself as a child: the warning before its time is up, the more
-# time window, more time given, its session closed when the time is up, and
-# the login refused. Returns 1 when a rule is not applied; a missing
-# screenshot or an unreachable family filter is a warning.
+# time window and more time given; then (parental_time_up_checks) its
+# session closed when the time is up, and the login refused. Returns 1 when
+# a rule is not applied; a missing screenshot or an unreachable family
+# filter is a warning.
 # Other disks (Tools, Other disks): a second, empty virtual disk (vdb, added by
 # vm-boot-test.sh) gets an ext4 partition labeled "Mes Jeux" before the
 # desktop tour (Tools then lists it), then the helper opens it at startup and
@@ -1979,6 +1945,18 @@ PROBE
     grep -q "^${DEMO_USER}: .*allowed 1500s" <<<"${state}" || problem "more time was not added: ${state}"
     vm "/usr/libexec/celenn-parental-extend ${DEMO_USER} 600" 2>/dev/null \
         && problem "celenn-parental-extend accepted 600 minutes"
+    return "${parental_failed}"
+}
+
+# The end of the parental checks, after parental_checks (the test user is a
+# child with more time given, its session open): its time is up, the
+# service closes the session and the login screen refuses it. Returns 1
+# when a rule is not applied.
+parental_time_up_checks() {
+    local parental_failed=0
+    problem() { echo "::error::Parental controls: $*"; parental_failed=1; }
+    # (set_used comes from parental_checks, which made the test user a child)
+    declare -F set_used >/dev/null || return 1
 
     # Six more accounts, so that the login screen shows the most avatars it
     # can (8, two rows of 4); removed once the login has been refused

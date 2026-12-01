@@ -232,13 +232,6 @@ elif (( errors == 0 )); then
         echo "::error::${problem}"
         errors=1
     done
-    # The screen follows the virtual machine's window (before the crash
-    # check: a resize must not crash COSMIC)
-    if vm "pgrep -u ${DEMO_USER} -x cosmic-panel" >/dev/null 2>&1; then
-        window_size_checks || errors=1
-        dock_redraw
-    fi
-    vm_check_crashes boot || errors=1
     if vm "id ${DEMO_USER}" >/dev/null 2>&1; then
         # The user's own runtime folder (just writes there), not root's from SSH
         ujust_checks="$(vm "runuser -u ${DEMO_USER} -- env -u XDG_RUNTIME_DIR ${DEMO_ENV:-} bash -s" \
@@ -251,8 +244,20 @@ elif (( errors == 0 )); then
         disks_checks || errors=1
         name_checks || errors=1
         switch_user_checks || errors=1
-        # Last: it closes the test user's session
         parental_checks || errors=1
+    fi
+    # The screen follows the virtual machine's window. Once the screenshots
+    # are taken: after the resizes, COSMIC's dock kept a piece of itself
+    # where it was drawn at 1600x900 (in the Parental controls screenshots,
+    # on the website, 2026-12-01). Before the crash check: a resize must not
+    # crash COSMIC.
+    if vm "pgrep -u ${DEMO_USER} -x cosmic-panel" >/dev/null 2>&1; then
+        window_size_checks || errors=1
+    fi
+    vm_check_crashes boot || errors=1
+    # Last: it closes the test user's session
+    if vm "id ${DEMO_USER}" >/dev/null 2>&1; then
+        parental_time_up_checks || errors=1
     fi
     # The website and the README show some of these screenshots: dark ones
     python3 -I "${TESTS_DIR}/check-site-shots.py" "${OUT}/${SHOTS}" || errors=1
