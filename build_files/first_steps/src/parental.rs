@@ -59,6 +59,7 @@ use sterenn_apps::{failure, i18n, parental_apps, parental_rules, parental_sites,
 
 mod parental_accounts;
 mod parental_agent;
+mod parental_apps_page;
 mod parental_fields;
 mod parental_focus;
 mod parental_history;
@@ -370,46 +371,12 @@ impl App {
             .map(cosmic::Action::App)
     }
 
-    /// The applications the search finds (all of them without a search)
-    fn found_apps(&self) -> Vec<&parental_apps::App> {
-        let search = self.search.trim().to_lowercase();
-        self.apps
-            .iter()
-            .flatten()
-            .filter(|app| {
-                search.is_empty()
-                    || app.name.to_lowercase().contains(&search)
-                    || app.comment.to_lowercase().contains(&search)
-            })
-            .collect()
-    }
-
     /// The child account shown
     fn shown_user(&self) -> Option<&str> {
         match &self.page {
             Page::Child(user) | Page::Apps(user) | Page::Sites(user, _) => Some(user),
             _ => None,
         }
-    }
-
-    /// The applications ticked at first: those of the usual kinds, not the
-    /// terminals, system tools and the like
-    fn usual_apps(&self) -> BTreeSet<String> {
-        self.apps
-            .iter()
-            .flatten()
-            .filter(|app| app.ticked_first())
-            .map(|app| app.id.clone())
-            .collect()
-    }
-
-    /// The terminals among the applications a child may use
-    fn allowed_terminals(&self, rules: &Rules) -> Vec<&parental_apps::App> {
-        self.apps
-            .iter()
-            .flatten()
-            .filter(|app| app.is_terminal() && rules.allowed_apps.contains(&app.id))
-            .collect()
     }
 
     /// The rules of the child account shown
@@ -849,17 +816,7 @@ impl Application for App {
                 }
                 return self.update(Message::Rules(rules));
             }
-            Message::AppsEnabled(on) => {
-                let Some(mut rules) = self.shown_rules() else {
-                    return Task::none();
-                };
-                rules.apps_enabled = on;
-                // The first time: the usual applications ticked
-                if on && rules.allowed_apps.is_empty() {
-                    rules.allowed_apps = self.usual_apps();
-                }
-                return self.update(Message::Rules(rules));
-            }
+            Message::AppsEnabled(on) => return self.apps_enabled(on),
             Message::FamilyFolder(on) => {
                 let Some(mut rules) = self.shown_rules() else {
                     return Task::none();
@@ -867,77 +824,10 @@ impl Application for App {
                 rules.family_folder = on;
                 return self.update(Message::Rules(rules));
             }
-            Message::Allow(id, on) => {
-                let Some(mut rules) = self.shown_rules() else {
-                    return Task::none();
-                };
-                if on {
-                    rules.allowed_apps.insert(id);
-                } else {
-                    rules.allowed_apps.remove(&id);
-                }
-                return self.update(Message::Rules(rules));
-            }
-            Message::BlockTerminals => {
-                let Some(mut rules) = self.shown_rules() else {
-                    return Task::none();
-                };
-                let terminals: Vec<String> = self
-                    .allowed_terminals(&rules)
-                    .into_iter()
-                    .map(|app| app.id.clone())
-                    .collect();
-                for id in terminals {
-                    rules.allowed_apps.remove(&id);
-                }
-                return self.update(Message::Rules(rules));
-            }
-            Message::AllowAll(on) => {
-                let Some(mut rules) = self.shown_rules() else {
-                    return Task::none();
-                };
-                let before = rules.allowed_apps.clone();
-                let ids: Vec<String> = self
-                    .found_apps()
-                    .into_iter()
-                    .map(|app| app.id.clone())
-                    .collect();
-                for id in ids {
-                    if on {
-                        rules.allowed_apps.insert(id);
-                    } else {
-                        rules.allowed_apps.remove(&id);
-                    }
-                }
-                let changed = before.symmetric_difference(&rules.allowed_apps).count();
-                if changed == 0 {
-                    return Task::none();
-                }
-                let text = match (on, changed) {
-                    (true, 1) => tr("One application allowed").to_owned(),
-                    (false, 1) => tr("One application blocked").to_owned(),
-                    (true, n) => fill(tr("{} applications allowed"), &n.to_string()),
-                    (false, n) => fill(tr("{} applications blocked"), &n.to_string()),
-                };
-                let toast = self
-                    .toasts
-                    .push(
-                        widget::toaster::Toast::new(text)
-                            .action(tr("Undo").to_owned(), move |id| {
-                                Message::Undo(id, before.clone())
-                            }),
-                    )
-                    .map(cosmic::Action::App);
-                return Task::batch([toast, self.update(Message::Rules(rules))]);
-            }
-            Message::Undo(id, allowed) => {
-                self.toasts.remove(id);
-                let Some(mut rules) = self.shown_rules() else {
-                    return Task::none();
-                };
-                rules.allowed_apps = allowed;
-                return self.update(Message::Rules(rules));
-            }
+            Message::Allow(id, on) => return self.allow(id, on),
+            Message::BlockTerminals => return self.block_terminals(),
+            Message::AllowAll(on) => return self.allow_all(on),
+            Message::Undo(id, allowed) => return self.undo(id, allowed),
             Message::Close => std::process::exit(0),
             Message::CloseToast(id) => self.toasts.remove(id),
         }
