@@ -679,30 +679,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sterenn-core"
-version = "0.1.0"
-dependencies = [
- "serde_json",
-]
-
-[[package]]
-name = "sterenn-pam-parental"
-version = "0.1.0"
-
-[[package]]
-name = "sterenn-tour"
-version = "0.1.0"
-dependencies = [
- "sterenn-core",
- "image",
- "libcosmic",
- "ron",
- "serde",
- "serde_json",
- "tokio",
-]
-
-[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4736,6 +4712,30 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+
+[[package]]
+name = "sterenn-core"
+version = "0.1.0"
+dependencies = [
+ "serde_json",
+]
+
+[[package]]
+name = "sterenn-pam-parental"
+version = "0.1.0"
+
+[[package]]
+name = "sterenn-tour"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "libcosmic",
+ "ron",
+ "serde",
+ "serde_json",
+ "sterenn-core",
+ "tokio",
+]
 
 [[package]]
 name = "strict-num"
