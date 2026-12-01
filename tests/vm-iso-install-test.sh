@@ -21,8 +21,8 @@ OUT="$(realpath -m "$3")"
 # shellcheck source=tests/vm-lib.sh
 source "$(dirname "$0")/vm-lib.sh"
 
-# The installer's choices, checked on the installed system: the maintainer's
-# Swiss French keyboard and a language with a 24-hour clock
+# The installer's choices, checked on the installed system: a keyboard
+# layout with a variant (Swiss French) and a language with a 24-hour clock
 KS_LANG=fr_CH.UTF-8
 KS_XLAYOUT="ch (fr)"
 INSTALL_TIMEOUT=7200
