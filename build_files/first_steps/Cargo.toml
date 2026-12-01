@@ -13,15 +13,10 @@ publish = false
 # applet: "applet" below, src/parental_panel.rs);
 # check-cosmic-version.yml refreshes it with each COSMIC version.
 #
-# Three packages, whose sources are all in src/:
-# - this one: the three apps with a window, sterenn-tour (src/main.rs),
-#   sterenn-tools (src/tools.rs, with its Updates page) and
-#   sterenn-parental-controls (src/parental.rs), and the library of what they
-#   share (sterenn_apps, src/lib.rs), compiled once
-# - core/: what needs no window (sterenn_core, src/core.rs: the translations,
-#   the parental controls' rules) and the service that applies those rules
-#   as root (src/parental_daemon.rs), built without libcosmic
-# - pam/: the login screen's check (src/pam_parental.rs)
+# Three packages whose sources are all in src/: this one (the apps with a
+# window and what they share), core/ (what needs no window, built without
+# libcosmic) and pam/ (the login screen's check). docs/architecture.md has
+# the details.
 [workspace]
 members = ["core", "pam"]
 default-members = [".", "core", "pam"]

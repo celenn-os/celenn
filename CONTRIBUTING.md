@@ -39,7 +39,7 @@ Comments are written for the next person who reads the file. A header says
 in a few lines what the file is for; a comment says why the code is the way
 it is, not what it does, and describes it as it is now (history is in git).
 A script's options go in its `--help`, the overall picture in
-`docs/architecture.md`.
+`docs/architecture.md`. The lint refuses a comment of more than 12 lines.
 
 ## Build and test locally
 

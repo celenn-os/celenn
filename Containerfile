@@ -3,12 +3,12 @@
 
 # Fedora release: the one of Bluefin's stable tag. check-cosmic-version.yml
 # opens the pull request that moves BASE_TAG and BASE_IMAGE together when
-# Bluefin stable moves to a new release (in 2026-11, Fedora 45 still broke the
-# live ISO installer: systemd-tmpfiles exited with code 73).
+# Bluefin stable moves to a new release: by then the new Fedora works for it,
+# the live ISO installer included.
 # The base image is followed by tag: every daily build takes the latest
 # base-main (Fedora package updates). The Bluefin common and brew images are
 # pinned by digest: they bring scripts, services and ujust recipes that
-# change without notice (a common change broke every build on 2026-11-16), so
+# change without notice and can break every build, so
 # Renovate moves them once a week in a pull request that must build and pass
 # the boot test (see .github/renovate.json5).
 # BASE_TAG is the Fedora release of Containerfile.helpers (`just fedora-version`).

@@ -1,17 +1,14 @@
 // The desktop's layout, shared by the tour (main.rs) and Sterenn OS Tools
-// (more.rs, with whether the panel and dock stay visible), like the layout
-// page of COSMIC's own first-run assistant:
+// (more.rs), like the layout page of COSMIC's own first-run assistant:
 //
-//   - Panel and dock: Sterenn OS's default (the system defaults in
-//     /usr/share/cosmic), close to the Mac.
-//   - One bar at the bottom: the bar holds the app library, launcher and
-//     workspaces buttons on the left, the open windows, then the status
-//     icons and the clock on the right; no dock. Close to Windows.
+//   - Panel and dock: Sterenn OS's default, close to the Mac.
+//   - One bar at the bottom: the app library, launcher and workspaces
+//     buttons, the open windows, then the status icons and the clock; no
+//     dock. Close to Windows.
 //
 // Only the panel's place, its width, whether it hides, its applets and
-// whether the dock exists are written to the person's settings
-// (~/.config/cosmic); going back to the default removes them, so the rest of
-// their panel settings stay.
+// whether the dock exists are written to the person's settings; going back
+// to the default removes them, so the rest of their panel settings stay.
 
 use std::path::{Path, PathBuf};
 

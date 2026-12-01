@@ -1,52 +1,15 @@
 // Sterenn OS Parental controls: how long and when children can use the
-// computer, and a family filter for the web.
-//
-//   - the parent's window: the child accounts (accounts without
-//     administrator rights that have rules) with their picture and their
-//     screen time today, a button that creates one, the other accounts
-//     (a standard account becomes a child's with "This is a child"), and
-//     for each child, in tabs: a daily limit (weekdays, weekend) and
-//     bedtime hours, the applications (allowed one by one, or all those a
-//     search finds at once, with Undo), the web filter, and the history:
-//     the screen time of a day by hour, of a week or a month by day, a
-//     year back, with the applications most used in front;
-//   - in a child's session, a small agent (autostart) that warns 10, 5 and
-//     1 minutes before the session closes, with an "Ask for more time"
-//     button, and tells the service which application is in front
-//     (parental_focus.rs);
-//   - in a child's panel, the time left as a disc that empties, and on a
-//     click how long is left, when the session closes and "Ask for more
-//     time" (an applet, parental_panel.rs);
-//   - that button's window: a parent gives some more time (a few clicks,
-//     or a typed duration, up to 4 h) or no limit for the day, with their
-//     password, there and then; it shows when the session will close.
-//
-// The rules are applied by a service (parental_daemon.rs: screen time,
-// closing the session, the web filter) and at login (PAM). Changing them
-// needs an administrator password: the app runs
-// /usr/libexec/sterenn-parental-helper (polkit action
-// io.github.sterenn_os.parental.manage, remembered a few minutes), and
-// more time /usr/libexec/sterenn-parental-extend (action
-// io.github.sterenn_os.parental.extend, asked every time, so that a
-// child cannot give itself more).
+// computer, their applications and a web filter.
 //
 //   sterenn-parental-controls               the parent's window
-//   sterenn-parental-controls --user NAME   the same, on a child's page
-//                             [--history]   on its History tab, last week
-//                                               (the image build's screenshot)
-//   sterenn-parental-controls --family      "Who uses this computer?": the
-//                                               adults and the children (the
-//                                               tour's last page opens it)
-//   sterenn-parental-controls --more-time   the "more time" window
-//   sterenn-parental-controls --agent       the warnings (autostart)
-//   sterenn-parental-controls --panel       the time left, in the panel
-//                                               (an applet, see
-//                                               parental_panel.rs)
-//   sterenn-parental-controls --check       image build test: every text
-//                                               has its translations
+//   sterenn-parental-controls --user NAME   a child's page (--history: its tab)
+//   sterenn-parental-controls --family      "Who uses this computer?"
+//   sterenn-parental-controls --more-time   the child's "More time" window
+//   sterenn-parental-controls --agent       the warnings in a child's session
+//   sterenn-parental-controls --panel       the time left, in a child's panel
+//   sterenn-parental-controls --check       every text has its translations
 //
-// The look is that of Sterenn OS Tools: a compact page header (the picture,
-// the title and a caption, style.rs), then COSMIC settings sections.
+// The service applies the rules (parental_daemon.rs).
 
 use cosmic::app::{Core, Settings, Task};
 use cosmic::iced::core::text::Wrapping;
@@ -89,7 +52,11 @@ use parental_site_lists::refused_sites;
 use parental_texts::TEXTS;
 use parental_view::*;
 
+/// Changes the rules, with an administrator's password (polkit remembers it
+/// a few minutes)
 const HELPER: &str = "/usr/libexec/sterenn-parental-helper";
+/// Gives more time. The password is asked every time, so that a child
+/// cannot give itself more
 const EXTEND: &str = "/usr/libexec/sterenn-parental-extend";
 const ICON: &str = "sterenn-parental-controls";
 /// The child's launcher (see more_time_launcher)

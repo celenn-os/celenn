@@ -1,35 +1,15 @@
-// Sterenn OS tours, built with libcosmic so they look exactly like COSMIC's
-// own first-run assistant (cosmic-initial-setup): same window, title, text,
-// lists and buttons, frosted glass and accent color from the COSMIC theme.
+// Sterenn OS tours, built with libcosmic to look like COSMIC's own first-run
+// assistant (cosmic-initial-setup, whose App::view the layout follows).
 //
-//   sterenn-tour             "First steps": the installed system, opened once
-//                                at the first login of each new account
-//                                (/usr/libexec/sterenn-first-steps-autostart)
-//                                and from the "First steps" launcher
-//   sterenn-tour --live      Welcome tour of the live ISO, with a button
-//                                that starts the installer
-//   sterenn-tour --open FILE What a downloaded .exe, .msi, .deb or .rpm
-//                                file opens: why it does not install here, and
-//                                a search for the app in COSMIC Store
-//   sterenn-tour --shortcuts The "Keyboard shortcuts" app: COSMIC's main
-//                                shortcuts on one page
-//   sterenn-tour --belongings "Bring your things": files, photos,
-//                                bookmarks and email from the old computer
-//   sterenn-tour --check     Image build test: every text has its
-//                                translations (no window)
-//
-// The first steps tour adapts to the person. Its first page asks where they
-// come from (Windows, macOS or Linux: the bearings page), and those coming
-// from Linux how well they know it: five short pages, or three for the
-// experienced. Every change applies at once (look, apps, the computer's
-// settings) and nothing is installed or changed without a click. A child
-// (an account with parental controls rules) is not asked anything: it gets
-// three pages of its own (tour_child.rs).
-// No notifications: the tour stays in the app library.
-//
-// Text is in English, translated to the session language from the PO files
-// of po/ (i18n.rs). The layout follows cosmic-initial-setup's App::view
-// (src/main.rs of its epoch-<version> tag).
+//   sterenn-tour               "First steps", opened once at the first login
+//                              of a new account (a child has its own pages)
+//   sterenn-tour --live        the live ISO's welcome, with the button that
+//                              starts the installer
+//   sterenn-tour --open FILE   what a downloaded .exe, .msi, .deb or .rpm
+//                              opens: why it does not install, and a search
+//   sterenn-tour --shortcuts   the "Keyboard shortcuts" app
+//   sterenn-tour --belongings  "Bring your things" from the old computer
+//   sterenn-tour --check       every text has its translations (no window)
 
 use cosmic::app::{Core, Settings, Task};
 use cosmic::iced::core::text::Wrapping;

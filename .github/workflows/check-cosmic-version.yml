@@ -1,22 +1,16 @@
 ---
 name: Check Fedora and COSMIC versions
-# Every day, this workflow compares the image with:
-#   - the Fedora release of Bluefin's stable tag (ghcr.io/ublue-os/bluefin),
-#     which moves to a new Fedora once Universal Blue has tested it,
-#   - the COSMIC version that this Fedora release ships.
-# It also checks that the COSMIC settings Sterenn OS ships and changes are at
-# the versions this COSMIC reads (tests/check-cosmic-config.sh).
-# When one of them changed, it:
-#   1. opens a pull request that moves BASE_TAG and BASE_IMAGE to the new
-#      Fedora release, the theme tool to the libcosmic revision of the COSMIC
-#      release and updates build_files/cosmic-version,
-#   2. builds the image from that branch (build.yml, nothing is published),
-#   3. if it is green, merges the pull request and starts the main build. A
-#      move to a new Fedora release is merged by hand unless FEDORA_AUTOMERGE
-#      is true: the build only boot-tests the image, not the live ISO install.
-# If the build fails, the pull request stays open with a link to the failed
-# run, and this workflow fails too, which opens a "CI failure" issue; later
-# daily runs leave both alone until it is fixed by hand.
+# Every day, compares the image with the Fedora release of Bluefin's stable
+# tag (which moves once Universal Blue has tested the new Fedora) and with
+# the COSMIC version that release ships, and checks that the COSMIC settings
+# Sterenn OS ships are at the versions this COSMIC reads
+# (tests/check-cosmic-config.sh). When one of them moved, it opens a pull
+# request (BASE_TAG and BASE_IMAGE, the theme tool's libcosmic revision,
+# build_files/cosmic-version), builds the image from it and, if it is green,
+# merges it and starts the main build. A new Fedora release is merged by hand
+# unless FEDORA_AUTOMERGE is true: the build does not test the ISO install.
+# A failed build leaves the pull request open and fails this workflow, which
+# opens a "CI failure" issue; later runs leave both alone until it is fixed.
 on:
   schedule:
     - cron: '11 5 * * *'  # every day at 05:11 UTC, before the image build (06:17)

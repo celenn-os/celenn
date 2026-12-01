@@ -82,18 +82,16 @@ firewall-offline-cmd --zone=public --add-service=localsend
 
 # Keep systemd-gpt-auto-generator from stacking an automount of the EFI
 # system partition on /boot. GRUB tells systemd which disk it booted from
-# (LoaderDevicePartUUID), so on installs where /boot is a directory of the
-# root filesystem (bootc install to-disk, disk images) the generator adds
+# (LoaderDevicePartUUID), so where /boot is a directory of the root
+# filesystem (bootc install to-disk, disk images) the generator adds
 # boot.automount on top of ostree's /boot bind mount. Once that automount
 # idles out (2 minutes), ostree cannot remount /boot read-write at shutdown
-# ("Remounting /boot read-write: Invalid argument") and silently drops the
-# staged update: the system reboots into the old image. Fixed upstream in
-# ostree 84188e3 (2026-11-06, bootc-dev/bootc#2402).
-# Nothing else of the generator is used: bootc sets root= on the kernel
-# command line, bootupd mounts the ESP itself, and there is no swap, /home or
-# /srv partition to discover. Installs from the ISO normally have a separate
-# /boot partition, which this does not concern. Remove this once the base
-# image ships an ostree with that fix.
+# and silently drops the staged update: the system reboots into the old
+# image. Nothing else of the generator is used: bootc sets root= on the
+# kernel command line, bootupd mounts the ESP itself, and there is no swap,
+# /home or /srv partition to discover.
+# Remove this once the base image ships an ostree with the fix (ostree
+# 84188e3, bootc-dev/bootc#2402).
 mkdir -p /etc/systemd/system-generators
 ln -sf /dev/null /etc/systemd/system-generators/systemd-gpt-auto-generator
 
@@ -103,8 +101,8 @@ systemctl disable rpm-ostreed-automatic.timer || true
 # Flathub and the COSMIC flatpak repository (COSMIC applets and apps from
 # System76) instead of the Fedora flatpak remote, both shown in COSMIC Store.
 # Files in /usr/share/flatpak/remotes.d are added by flatpak itself the first
-# time it opens the system installation, so systems installed before this
-# change get them too; the remotes are also added now for new installs.
+# time it opens the system installation, on a system already installed
+# too; the remotes are also added now for new installs.
 mkdir -p /usr/share/flatpak/remotes.d
 curl --fail --retry 5 --retry-delay 10 --retry-all-errors -sSL -o /usr/share/flatpak/remotes.d/flathub.flatpakrepo \
     https://dl.flathub.org/repo/flathub.flatpakrepo

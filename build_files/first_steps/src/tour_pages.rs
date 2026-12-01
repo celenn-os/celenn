@@ -501,8 +501,11 @@ pub(super) fn belongings_rows() -> Vec<Row> {
     ]
 }
 
-/// The pages of a tour. A child (an account with parental controls rules)
-/// gets its own first steps, whatever the rest says
+/// The pages of a tour. The first steps adapt to the person: the first page
+/// asks where they come from (Windows, macOS or Linux, for the bearings
+/// page), and those coming from Linux how well they know it: five short
+/// pages, or three for the experienced. A child (an account with parental
+/// controls rules) is asked nothing and gets its own first steps
 pub(super) fn pages(
     mode: &Mode,
     origin: Option<Origin>,

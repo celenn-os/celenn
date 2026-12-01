@@ -1,28 +1,9 @@
 #!/usr/bin/bash
-# The changes the Parental controls app (/usr/libexec/sterenn-parental-controls)
-# makes to the system, run as root through pkexec after an administrator
-# password (polkit action io.github.sterenn_os.parental.manage). Only these:
-#
-#   set <user>        the rules of a child account, as JSON on the standard
-#                     input (see build_files/first_steps/src/parental_rules.rs)
-#   add-child <user> <full name> [<picture>]
-#                     creates an account without administrator rights, with
-#                     the password on the first line of the standard input and
-#                     its rules (JSON) on the second; its profile picture is
-#                     one of Sterenn OS's (/usr/share/pixmaps/faces/*.png).
-#                     All or nothing: an account that could not get its
-#                     password or its rules is removed again.
-#   remove <user>     the account is no longer a child's: its rules and what
-#                     the service kept about it (screen time, more time,
-#                     sites refused) are erased. The account, its files and
-#                     its applications stay.
-#   install-apps <app id>...
-#                     installs apps for children from Flathub (only those of
-#                     KIDS_APPS), with the password just typed for add-child
-#                     (remembered a few minutes): no second one for Flatpak.
-#
-# Administrators cannot get rules: they could remove them anyway.
-# The rules are applied by sterenn-parental-controls.service, started here.
+# The changes the Parental controls app makes to the system, run as root
+# through pkexec after an administrator's password (polkit action
+# io.github.sterenn_os.parental.manage). Only the changes of --help, and
+# every argument is checked again here. The rules are applied by
+# sterenn-parental-controls.service, started here.
 set -euo pipefail
 
 CONFIG_DIR=/etc/sterenn/parental-controls
@@ -37,11 +18,36 @@ usage() {
     exit 2
 }
 
+if [[ "${1:-}" == --help ]]; then
+    cat <<EOF
+Usage: ${0##*/} set <user> | add-child <user> <full name> [<picture>]
+       | remove <user> | install-apps <app id>...
+  set <user>    the rules of a child account, as JSON on the standard input
+                (build_files/first_steps/src/parental_rules.rs)
+  add-child <user> <full name> [<picture>]
+                create an account without administrator rights, with the
+                password on the first line of the standard input and its
+                rules (JSON) on the second; its picture is one of
+                /usr/share/pixmaps/faces. All or nothing: an account that
+                could not get its password or its rules is removed again
+  remove <user> the account is no longer a child's: its rules and what the
+                service kept about it (screen time, more time, sites
+                refused) are erased; the account, its files and its
+                applications stay
+  install-apps <app id>...
+                install apps for children from Flathub (only those of
+                KIDS_APPS), with the password just typed for add-child, which
+                polkit remembers a few minutes
+EOF
+    exit 0
+fi
+
 valid_user() {
     [[ "$1" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]
 }
 
-# A person's account (user id 1000 and up) without administrator rights
+# A person's account (user id 1000 and up) without administrator rights:
+# an administrator could remove its rules anyway
 check_child() {
     local uid
     uid="$(id -u "$1" 2>/dev/null)" || { echo "No account named $1." >&2; exit 1; }
