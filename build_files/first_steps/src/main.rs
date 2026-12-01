@@ -47,6 +47,7 @@ use sterenn_apps::{
     apps, devtools, failure, hardware, i18n, layout, process, style, system, toggle, units,
 };
 
+mod display_size;
 mod readiness;
 mod shortcuts;
 mod tour_apps;
@@ -255,6 +256,10 @@ enum Message {
     Exit,
     Origin(Origin),
     Dark(bool),
+    /// Display: Large (true) or Normal; what the screens allow; done
+    Display(bool),
+    DisplayState(Option<bool>),
+    DisplayDone(bool, Result<(), String>),
     Wallpaper(usize),
     Avatar(usize),
     /// The picture is set, or not: the one before it, in that case
@@ -382,6 +387,9 @@ struct App<T: Tour> {
     nvidia: Nvidia,
     tried: BTreeSet<Try>,
     tiling: bool,
+    /// The welcome page's Display: Large (true) or Normal, None when the
+    /// screens are too small for Large (display_size.rs)
+    display: Option<bool>,
 }
 
 impl<T: Tour> App<T> {
@@ -585,6 +593,7 @@ impl<T: Tour> Application for App<T> {
             nvidia: Nvidia::Idle,
             tried: BTreeSet::new(),
             tiling: system::tiling(),
+            display: None,
         };
         let title = match &mode {
             Mode::Live => tr("Welcome to Sterenn OS").to_owned(),
@@ -609,6 +618,9 @@ impl<T: Tour> Application for App<T> {
         }
         if mode == Mode::Live {
             tasks.push(blocking(readiness::run, Message::Readiness));
+        }
+        if matches!(mode, Mode::FirstSteps | Mode::Live) && app.child.is_none() {
+            tasks.push(blocking(display_size::state, Message::DisplayState));
         }
         (app, Task::batch(tasks))
     }
@@ -666,6 +678,21 @@ impl<T: Tour> Application for App<T> {
                     tr(if dark { "Dark" } else { "Light" }),
                     failure::local(&error),
                     Message::Dark(dark),
+                ),
+            },
+            Message::Display(large) => {
+                return blocking(
+                    move || display_size::set(large),
+                    move |result| Message::DisplayDone(large, result),
+                );
+            }
+            Message::DisplayState(state) => self.display = state,
+            Message::DisplayDone(large, result) => match result {
+                Ok(()) => self.display = Some(large),
+                Err(error) => self.fail(
+                    tr("Display"),
+                    failure::local(&error),
+                    Message::Display(large),
                 ),
             },
             Message::Wallpaper(i) => {
