@@ -375,6 +375,7 @@ impl App {
                             .align_bottom(Length::Fill)
                             .width(Length::Fill),
                     )
+                    .name(format!("{}, {}", slot.label, duration(slot.seconds)))
                     .padding(0)
                     .width(Length::Fill)
                     .height(Length::Fill)

@@ -218,6 +218,14 @@ impl TimeLeft {
         lines
     }
 
+    /// The last minutes, said beside the icon: "8 min" (None before them,
+    /// and once the time is up)
+    fn last_minutes(&self) -> Option<String> {
+        self.remaining
+            .filter(|remaining| !self.school && (1..=LOW).contains(remaining))
+            .map(duration_left)
+    }
+
     /// "Ask for more time": while the session has an end today
     fn can_ask(&self) -> bool {
         self.remaining.is_some() || self.school
@@ -256,8 +264,9 @@ fn hex(color: cosmic::cosmic_theme::palette::Srgba) -> String {
 /// The crescent, in a 24 px box
 const MOON: &str = "M15.5 4.2a8 8 0 1 0 4.3 12.1 6.6 6.6 0 0 1-4.3-12.1z";
 
-/// The panel's icon as an SVG: a faint ring and, from the top, clockwise,
-/// a slice for what is left
+/// The panel's icon as an SVG: a faint ring (a plain one for the last
+/// minutes, when the slice is thin) and, from the top, clockwise, a slice
+/// for what is left
 fn icon_svg(look: Look, color: &str, warning: &str) -> String {
     let svg = |body: String| {
         format!(r#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">{body}</svg>"#)
@@ -268,12 +277,13 @@ fn icon_svg(look: Look, color: &str, warning: &str) -> String {
             if low { warning } else { color }
         )),
         Look::Full | Look::Disc { .. } => {
-            let (left, color) = match look {
-                Look::Disc { left, low } => (left, if low { warning } else { color }),
-                _ => (1.0, color),
+            let (left, color, ring) = match look {
+                Look::Disc { left, low: true } => (left, warning, "1"),
+                Look::Disc { left, low: false } => (left, color, ".5"),
+                _ => (1.0, color, ".5"),
             };
             let ring = format!(
-                r#"<circle cx="12" cy="12" r="9.2" fill="none" stroke="{color}" stroke-opacity=".5" stroke-width="1.6"/>"#
+                r#"<circle cx="12" cy="12" r="9.2" fill="none" stroke="{color}" stroke-opacity="{ring}" stroke-width="1.6"/>"#
             );
             let r = 6.4_f32;
             let slice = if left >= 0.999 {
@@ -314,6 +324,8 @@ pub(super) enum PanelMessage {
     Tick,
     AskMoreTime,
     Token(TokenUpdate),
+    /// The tooltip's surface, which libcosmic opens and closes
+    Surface(cosmic::surface::Action<PanelMessage>),
 }
 
 struct Panel {
@@ -422,6 +434,7 @@ impl cosmic::Application for Panel {
                 TokenUpdate::Finished => self.token = None,
                 TokenUpdate::ActivationToken { token, .. } => more_time_window(token),
             },
+            PanelMessage::Surface(action) => return cosmic::surface::surface_task(action),
         }
         Task::none()
     }
@@ -431,13 +444,46 @@ impl cosmic::Application for Panel {
             // Nothing to show: no width in the panel
             return self.core.applet.autosize_window(nothing()).into();
         };
-        let (size, _) = self.core.applet.suggested_size(true);
-        let button = self
-            .core
-            .applet
-            .button_from_element(panel_icon(time.look(), size), true)
+        let applet = &self.core.applet;
+        let (size, _) = applet.suggested_size(true);
+        let icon = panel_icon(time.look(), size);
+        // The last minutes are written beside the disc, in its color (a
+        // panel on a side of the screen has no room for them)
+        let button = match time.last_minutes().filter(|_| applet.is_horizontal()) {
+            Some(minutes) => {
+                let (major, minor) = applet.suggested_padding(true);
+                let minutes = applet.text(minutes).class(theme::Text::Custom(|theme| {
+                    cosmic::iced::widget::text::Style {
+                        color: Some(theme.cosmic().warning_color().into()),
+                        ..Default::default()
+                    }
+                }));
+                widget::button::custom(
+                    widget::row::with_capacity(2)
+                        .spacing(theme::spacing().space_xxs)
+                        .align_y(Alignment::Center)
+                        .push(icon)
+                        .push(minutes),
+                )
+                .padding([minor, major])
+                .class(theme::Button::AppletIcon)
+            }
+            None => applet.button_from_element(icon, true),
+        };
+        // What the popup's title says, for a pointer over the icon and for
+        // a screen reader
+        let title = time.title();
+        let button = button
+            .name(title.clone())
             .on_press_down(PanelMessage::TogglePopup);
-        self.core.applet.autosize_window(button).into()
+        let button = applet.applet_tooltip(
+            button,
+            title,
+            self.popup.is_some(),
+            PanelMessage::Surface,
+            None,
+        );
+        applet.autosize_window(button).into()
     }
 
     fn view_window(&self, _id: window::Id) -> Element<'_, PanelMessage> {
@@ -524,6 +570,7 @@ pub(super) fn popup<'a, M: Clone + 'static>(time: &TimeLeft, ask: M) -> Element<
                 .center_x(Length::Fill)
                 .center_y(Length::Fill),
         )
+        .name(tr("Ask for more time"))
         .width(Length::Fill)
         .height(Length::Fixed(f32::from(theme::active().cosmic().space_l())))
         .class(theme::Button::Suggested)
@@ -661,6 +708,14 @@ mod tests {
     fn the_last_minutes_are_low() {
         let time = TimeLeft::new(&rules(Some(60), None), 3300, &[], &now(600)).expect("a limit");
         assert!(matches!(time.look(), Look::Disc { low: true, .. }));
+        // Said beside the disc, as the popup's title says them
+        assert_eq!(time.last_minutes().as_deref(), Some("5 min"));
+        assert_eq!(time.title(), "You have 5 min left");
+        // Not before the last 10 minutes, nor once the time is up
+        let before = TimeLeft::new(&rules(Some(60), None), 2400, &[], &now(600)).expect("a limit");
+        assert_eq!(before.last_minutes(), None);
+        let after = TimeLeft::new(&rules(Some(60), None), 3600, &[], &now(600)).expect("a limit");
+        assert_eq!(after.last_minutes(), None);
     }
 
     #[test]

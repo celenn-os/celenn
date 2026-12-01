@@ -309,20 +309,7 @@ impl<T: Tour> App<T> {
                     text::heading(tr("Display")).into(),
                     tr("Large: the text, the pointer and the windows get bigger at once."),
                 ),
-                [(false, "Normal"), (true, "Large")]
-                    .into_iter()
-                    .fold(
-                        widget::row::with_capacity(2).spacing(space_s),
-                        |row, (value, label)| {
-                            let button = if large == value {
-                                widget::button::suggested(tr(label))
-                            } else {
-                                widget::button::standard(tr(label))
-                            };
-                            row.push(button.on_press(Message::Display(value)))
-                        },
-                    )
-                    .into(),
+                style::choice([tr("Normal"), tr("Large")], large, Message::Display),
             ]),
             None => settings::item_row(vec![
                 widget::icon::from_name("sterenn-tour-computer")

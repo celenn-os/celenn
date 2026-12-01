@@ -21,6 +21,9 @@ pub(super) struct Child {
     /// The names of the apps for school that stay open once the time is up
     /// (Rules::school_enabled)
     pub(super) school_apps: Vec<String>,
+    /// One bar at the bottom of the screen, where the time left and the
+    /// app library then are, rather than the panel at the top
+    pub(super) bottom_bar: bool,
 }
 
 /// An app of the child's last page
@@ -73,6 +76,10 @@ const LIMIT_WEEKEND: &str = "{} a day, {} at the weekend";
 const LIMIT_RANGE: &str = "Between {} and {} a day";
 const LIMIT_CAPTION: &str = "Only the time spent in front of the screen counts.";
 const LEFT_TODAY: &str = "Today, you have {} left.";
+const DISC_TOP: &str = "The disc at the top of the screen";
+const DISC_BOTTOM: &str = "The disc at the bottom of the screen";
+const DISC_CAPTION: &str =
+    "It empties during the day. Click it to see how much time you have left.";
 const SCHOOL_UNTIL_BEDTIME: &str = "Then, for school, you can still use {} until bedtime.";
 const SCHOOL_DAY: &str = "Then, for school, you can still use {}.";
 const AND: &str = "{first} and {last}";
@@ -92,7 +99,9 @@ const WEB_ONLY_CAPTION: &str =
     "Only the sites your parents chose open. You need another one? Tell a parent.";
 const MISSING_ALLOW: &str = "One is missing? Ask a parent: they allow it in Parental controls.";
 const MISSING_INSTALL: &str = "One is missing? Ask a parent: they can install it.";
-const LIBRARY: &str = "You find them all in the app library: Super + A.";
+// ({}: the app library's button, drawn as the panel shows it)
+const LIBRARY_TOP: &str = "To see them all, click {} at the top of the screen.";
+const LIBRARY_BOTTOM: &str = "To see them all, click {} at the bottom of the screen.";
 
 /// The texts of the child's tour that are not in a page's title,
 /// description or note, for the translation check
@@ -104,6 +113,9 @@ pub(super) const TEXTS: &[&str] = &[
     LIMIT_RANGE,
     LIMIT_CAPTION,
     LEFT_TODAY,
+    DISC_TOP,
+    DISC_BOTTOM,
+    DISC_CAPTION,
     SCHOOL_UNTIL_BEDTIME,
     SCHOOL_DAY,
     AND,
@@ -122,7 +134,8 @@ pub(super) const TEXTS: &[&str] = &[
     WEB_ONLY_CAPTION,
     MISSING_ALLOW,
     MISSING_INSTALL,
-    LIBRARY,
+    LIBRARY_TOP,
+    LIBRARY_BOTTOM,
     "{h} h {m} min",
     "{h} h",
     "{m} min",
@@ -164,6 +177,7 @@ impl Child {
             left_today,
             apps,
             school_apps,
+            bottom_bar: layout::bottom_bar(),
         })
     }
 
@@ -176,6 +190,7 @@ impl Child {
             left_today: None,
             apps: Vec::new(),
             school_apps: Vec::new(),
+            bottom_bar: false,
         }
     }
 
@@ -214,13 +229,14 @@ pub(super) fn launcher(id: &str) -> Option<PathBuf> {
 fn duration(seconds: u64) -> String {
     let minutes = seconds.div_ceil(60);
     let (h, m) = (minutes / 60, minutes % 60);
-    let text = match (h, m) {
-        (0, _) => tr("{m} min"),
-        (_, 0) => tr("{h} h"),
-        _ => tr("{h} h {m} min"),
-    };
-    text.replace("{h}", &h.to_string())
-        .replace("{m}", &m.to_string())
+    match (h, m) {
+        (0, _) => tr("{m} min").replace("{m}", &m.to_string()),
+        (_, 0) => tr("{h} h").replace("{h}", &h.to_string()),
+        // (two digits after the hours: "1 h 05")
+        _ => tr("{h} h {m} min")
+            .replace("{h}", &h.to_string())
+            .replace("{m}", &format!("{m:02}")),
+    }
 }
 
 /// A rule said to the child: the icon of its row, a title, a caption, and
@@ -284,6 +300,19 @@ pub(super) fn rule_rows(child: &Child) -> Vec<RuleRow> {
             icon: "sterenn-tour-time",
             title,
             caption,
+            more_time: false,
+        });
+        // Where that time shows all day: the panel's disc
+        // (parental_panel.rs)
+        rows.push(RuleRow {
+            icon: "sterenn-tour-disc",
+            title: tr(if child.bottom_bar {
+                DISC_BOTTOM
+            } else {
+                DISC_TOP
+            })
+            .to_owned(),
+            caption: tr(DISC_CAPTION).to_owned(),
             more_time: false,
         });
     }
@@ -467,7 +496,8 @@ impl<T: Tour> App<T> {
     }
 
     /// The child's apps: a tile each, with what it is for and the button
-    /// that opens it, then whom to ask for another one
+    /// that opens it, then whom to ask for another one and where they all
+    /// are
     pub(super) fn child_apps_view<'a>(&'a self, space_s: u16) -> Element<'a, Message> {
         let Some(child) = &self.child else {
             return widget::space::horizontal().into();
@@ -509,17 +539,17 @@ impl<T: Tour> App<T> {
         } else {
             MISSING_INSTALL
         });
-        widget::column::with_capacity(3)
+        widget::column::with_capacity(4)
             .spacing(theme::spacing().space_xs)
             .align_x(Alignment::Center)
             .push(apps::grid(tiles))
             .push(widget::space::vertical().height(theme::spacing().space_xxs))
-            .push(with_keys_centered(tr(LIBRARY)))
             .push(
                 dim_caption(missing)
                     .align_x(Alignment::Center)
                     .wrapping(Wrapping::Word),
             )
+            .push(library_line(child.bottom_bar))
             .into()
     }
 
@@ -542,6 +572,40 @@ impl<T: Tour> App<T> {
     }
 }
 
+/// Where every app is: the sentence, with the app library's button drawn in
+/// it as the panel shows it (white on a disc of the accent color)
+fn library_line<'a>(bottom_bar: bool) -> Element<'a, Message> {
+    let line = tr(if bottom_bar {
+        LIBRARY_BOTTOM
+    } else {
+        LIBRARY_TOP
+    });
+    let (before, after) = line.split_once("{}").unwrap_or((line, ""));
+    let button = widget::icon::from_name("view-app-grid-symbolic")
+        .size(16)
+        .apply(widget::container)
+        .padding(4)
+        .class(theme::Container::custom(|theme| {
+            let cosmic = theme.cosmic();
+            cosmic::iced::widget::container::Style {
+                icon_color: Some(cosmic.accent.on.into()),
+                background: Some(cosmic::iced::Color::from(cosmic.accent_color()).into()),
+                border: cosmic::iced::Border {
+                    radius: 12.0.into(),
+                    ..Default::default()
+                },
+                ..Default::default()
+            }
+        }));
+    widget::row::with_capacity(3)
+        .spacing(theme::spacing().space_xxs)
+        .align_y(Alignment::Center)
+        .push(text::body(before.trim_end()))
+        .push(button)
+        .push(text::body(after.trim_start()))
+        .into()
+}
+
 /// An app tile's height: its name and two lines of caption, in every
 /// language (as the live tour's highlight cards)
 const APP_TILE_HEIGHT: f32 = 80.0;
@@ -558,6 +622,7 @@ mod tests {
             left_today: Some(2 * 3600),
             apps: Vec::new(),
             school_apps: Vec::new(),
+            bottom_bar: false,
         }
     }
 
@@ -575,14 +640,15 @@ mod tests {
 
     #[test]
     fn says_the_rules_turned_on_only() {
-        // Everything on: the limit, the bedtime, the warnings, more time,
-        // the protected internet
+        // Everything on: the limit and where the time left shows, the
+        // bedtime, the warnings, more time, the protected internet
         let all = rule_rows(&child(Rules::default()));
         let icons: Vec<&str> = all.iter().map(|row| row.icon).collect();
         assert_eq!(
             icons,
             [
                 "sterenn-tour-time",
+                "sterenn-tour-disc",
                 "sterenn-tour-bedtime",
                 "sterenn-tour-warning",
                 "sterenn-tour-more-time",
@@ -591,9 +657,10 @@ mod tests {
         );
         assert_eq!(all[0].title, "2 h a day, 3 h at the weekend");
         assert!(all[0].caption.ends_with("Today, you have 2 h left."));
-        assert_eq!(all[1].title, "No computer from 20:30 to 07:00");
+        assert_eq!(all[1].title, "The disc at the top of the screen");
+        assert_eq!(all[2].title, "No computer from 20:30 to 07:00");
         assert!(
-            all[1]
+            all[2]
                 .caption
                 .starts_with("On Friday and Saturday evenings, from 21:30. ")
         );
@@ -607,7 +674,7 @@ mod tests {
         };
         let rows = rule_rows(&child(same));
         assert_eq!(rows[0].title, "2 h a day");
-        assert_eq!(rows[1].caption, BEDTIME_CAPTION);
+        assert_eq!(rows[2].caption, BEDTIME_CAPTION);
         // A day of its own: from the least to the most
         let mut wednesday = Rules::default();
         wednesday.limits[2] = 4 * 60;
@@ -622,8 +689,18 @@ mod tests {
             ..Rules::default()
         };
         let rows = rule_rows(&child(weekend));
-        assert_eq!(rows[1].title, "No computer from 23:00 to 07:00");
-        assert!(rows[1].caption.starts_with(BEDTIME_WEEKEND_ONLY));
+        assert_eq!(rows[2].title, "No computer from 23:00 to 07:00");
+        assert!(rows[2].caption.starts_with(BEDTIME_WEEKEND_ONLY));
+        // With one bar at the bottom, the disc is there
+        let mut bar = child(Rules::default());
+        bar.bottom_bar = true;
+        assert_eq!(rule_rows(&bar)[1].title, DISC_BOTTOM);
+        // Bedtime only: a crescent in the panel, no disc to tell about
+        let night = Rules {
+            limit_enabled: false,
+            ..Rules::default()
+        };
+        assert_eq!(rule_rows(&child(night))[0].icon, "sterenn-tour-bedtime");
         // Only the web filter: no warnings, nothing to ask more time for
         let web = Rules {
             limit_enabled: false,
@@ -726,6 +803,7 @@ mod tests {
     fn durations() {
         assert_eq!(duration(2 * 3600), "2 h");
         assert_eq!(duration(80 * 60), "1 h 20 min");
+        assert_eq!(duration(65 * 60), "1 h 05 min");
         assert_eq!(duration(25 * 60), "25 min");
         // A started minute counts
         assert_eq!(duration(61), "2 min");

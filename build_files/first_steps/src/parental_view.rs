@@ -177,11 +177,11 @@ fn days_title(days: Days) -> String {
     }
 }
 
-/// A day's tile: lighter than its row; the days picked
-/// outlined in the accent color
-fn day_style(picked: bool) -> theme::Button {
+/// A day's tile, or the round button of several days at once: lighter than
+/// its row; what is picked is outlined in the accent color
+fn day_style(picked: bool, round: bool) -> theme::Button {
     fn style(
-        picked: bool,
+        (picked, round): (bool, bool),
         theme: &cosmic::Theme,
         hover: bool,
         focused: bool,
@@ -197,7 +197,11 @@ fn day_style(picked: bool) -> theme::Button {
             }
             .into(),
         ));
-        style.border_radius = cosmic.corner_radii.radius_s.into();
+        style.border_radius = if round {
+            cosmic.corner_radii.radius_xl.into()
+        } else {
+            cosmic.corner_radii.radius_s.into()
+        };
         style.text_color = Some(component.on.into());
         if picked {
             style.border_width = 2.0;
@@ -210,10 +214,10 @@ fn day_style(picked: bool) -> theme::Button {
         style
     }
     theme::Button::Custom {
-        active: Box::new(move |focused, theme| style(picked, theme, false, focused)),
-        disabled: Box::new(move |theme| style(picked, theme, false, false)),
-        hovered: Box::new(move |focused, theme| style(picked, theme, true, focused)),
-        pressed: Box::new(move |focused, theme| style(picked, theme, true, focused)),
+        active: Box::new(move |focused, theme| style((picked, round), theme, false, focused)),
+        disabled: Box::new(move |theme| style((picked, round), theme, false, false)),
+        hovered: Box::new(move |focused, theme| style((picked, round), theme, true, focused)),
+        pressed: Box::new(move |focused, theme| style((picked, round), theme, true, focused)),
     }
 }
 
@@ -538,19 +542,32 @@ impl App {
             // The days, each with its screen time; the days picked are set
             // under them
             let tiles = (1..=7).map(|weekday| {
+                let time = short_duration(rules.limits[weekday as usize - 1]);
                 widget::column::with_capacity(2)
                     .push(style::dim_caption(parental_history::weekday_short(weekday)))
-                    .push(
-                        style::row_title(short_duration(rules.limits[weekday as usize - 1]))
-                            .wrapping(Wrapping::None),
-                    )
+                    .push(style::row_title(time.clone()).wrapping(Wrapping::None))
                     .align_x(Alignment::Center)
                     .width(Length::Fill)
                     .apply(widget::button::custom)
-                    .class(day_style(self.days.has(weekday)))
+                    .name(format!("{}, {time}", weekday_name(weekday)))
+                    .class(day_style(self.days.has(weekday), false))
                     .padding([6, 2])
                     .width(Length::Fill)
                     .on_press(Message::Day(weekday))
+                    .into()
+            });
+            // Several days at once, without the keyboard
+            let groups = [
+                ("School days", Days::WEEKDAYS),
+                ("Weekend", Days::WEEKEND),
+                ("Every day", Days::ALL),
+            ]
+            .map(|(label, days)| {
+                widget::button::custom(text::body(tr(label)).wrapping(Wrapping::None))
+                    .name(tr(label))
+                    .class(day_style(self.days == days, true))
+                    .padding([1, 10])
+                    .on_press(Message::Days(days))
                     .into()
             });
             screen = screen
@@ -561,10 +578,15 @@ impl App {
                 ]))
                 .add(
                     settings::item_row(vec![
-                        two_lines(
-                            days_title(self.days),
-                            tr("Shift + click on the days to set several at once.").to_owned(),
-                        ),
+                        widget::column::with_capacity(2)
+                            .spacing(theme::spacing().space_xxxs)
+                            .push(style::row_title(days_title(self.days)))
+                            .push(
+                                widget::row::with_children(groups)
+                                    .spacing(theme::spacing().space_xxs),
+                            )
+                            .width(Length::Fill)
+                            .into(),
                         minutes_button(Field::Limit(self.days)),
                     ])
                     .spacing(space_s),
@@ -673,8 +695,11 @@ impl App {
             .spacing(space_s),
         );
 
-        // One tab at a time, so that the page fits without scrolling
+        // One tab at a time, so that the page fits without scrolling. Four
+        // tabs: hardly any room kept on their sides, or the longest name
+        // ("Tiempo de pantalla", with the mark of the tab shown) is cut
         let tabs = widget::segmented_control::horizontal(&self.tabs)
+            .button_padding([2, 0, 2, 0])
             .on_activate(Message::Tab)
             .width(Length::Fill);
         let mut content = widget::column::with_capacity(3).spacing(space_m).push(tabs);

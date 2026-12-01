@@ -690,8 +690,8 @@ for icon in sterenn-welcome sterenn-tour-store sterenn-tour-computer sterenn-tou
     sterenn-tour-files sterenn-tour-accessibility sterenn-tour-passwords org.gnome.DejaDup \
     sterenn-update sterenn-parental-controls sterenn-tools com.system76.CosmicStore \
     webapp-manager org.mozilla.firefox steam cs-tiling org.gnome.Terminal \
-    sterenn-tour-time sterenn-tour-bedtime sterenn-tour-warning sterenn-tour-more-time \
-    sterenn-tour-web-filter; do
+    sterenn-tour-time sterenn-tour-disc sterenn-tour-bedtime sterenn-tour-warning \
+    sterenn-tour-more-time sterenn-tour-web-filter; do
     [[ -n "$(find /usr/share/icons/sterenn /usr/share/icons/Tela-circle-4f8dff \
         /usr/share/icons/hicolor -name "${icon}.svg" -print -quit)" ]] \
         || { echo "Tour icon ${icon} not found" >&2; exit 1; }

@@ -1,14 +1,15 @@
-// The welcome page's "Display: Normal | Large" (tour_view.rs, origin_view).
-// Large makes the text, the pointer and the windows bigger at once: the
-// scale of the main screen goes up one step of COSMIC Settings' Displays
-// (25 %), the other screens' in proportion, and their positions too, so
-// that they still touch. Normal takes it back. Applied with cosmic-randr,
-// which COSMIC keeps like a change made in Settings.
+// "Display: Normal | Large", on the tour's welcome page (tour_view.rs) and
+// in Tools' "Make it yours" (more_views.rs). Large makes the text, the
+// pointer and the windows bigger at once: the scale of the main screen goes
+// up one step of COSMIC Settings' Displays (25 %), the other screens' in
+// proportion, and their positions too, so that they still touch. Normal
+// takes it back. Applied with cosmic-randr, which COSMIC keeps like a change
+// made in Settings.
 //
 // The factor applied is kept (~/.local/state/sterenn/display-large), so that
-// the tour shows Large again later, and Normal undoes that and nothing else.
-// Large is offered only when the screens stay big enough for the windows
-// (the tour's is 720 high, plus the panel): at least 1024 x 800 points.
+// Large shows as on later, and Normal undoes that and nothing else. Large is
+// offered only when the screens stay big enough for the windows (the tour's
+// is 720 high, plus the panel): at least 1024 x 800 points.
 
 use std::io::Write;
 use std::path::PathBuf;

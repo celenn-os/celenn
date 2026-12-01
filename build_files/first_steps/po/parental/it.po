@@ -702,9 +702,6 @@ msgstr "Ogni giorno della settimana"
 msgid "{h} h {m}"
 msgstr "{h} h {m}"
 
-msgid "Shift + click on the days to set several at once."
-msgstr "Maiusc + clic sui giorni per impostarne più di uno alla volta."
-
 msgid "School nights"
 msgstr "Sere prima della scuola"
 
@@ -897,3 +894,12 @@ msgstr "Sono elencate solo le applicazioni consentite a questo account."
 # Who uses this computer? (parental_family.rs): the account in use, when it is not an administrator
 msgid "Standard account · this is you"
 msgstr "Account standard · sei tu"
+
+msgid "School days"
+msgstr "Giorni di scuola"
+
+msgid "Weekend"
+msgstr "Fine settimana"
+
+msgid "Every day"
+msgstr "Tutti i giorni"
