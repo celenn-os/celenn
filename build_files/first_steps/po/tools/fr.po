@@ -681,8 +681,14 @@ msgstr "Vos applications pour l’école sont prêtes."
 msgid "Your video apps are ready."
 msgstr "Vos applications vidéo sont prêtes."
 
-msgid "Ready in one click. In each list, the apps most used on Linux are already ticked."
-msgstr "Prêt en un clic. Dans chaque liste, les applications les plus utilisées sous Linux sont déjà cochées."
+msgid "A selection, not a store: for each need, the best-known apps. The most used ones are already ticked."
+msgstr "Une sélection, pas un magasin : pour chaque usage, les applications les plus connues. Les plus utilisées sont déjà cochées."
+
+msgid "Another app?"
+msgstr "Une autre application ?"
+
+msgid "Thousands of other apps are in COSMIC Store."
+msgstr "Des milliers d’autres applications sont dans COSMIC Store."
 
 msgid "Printers and scanners"
 msgstr "Imprimantes et scanners"
@@ -989,8 +995,8 @@ msgstr "Pilote NVIDIA"
 msgid "Not set up yet."
 msgstr "Pas encore en place."
 
-msgid "Office, games, school…"
-msgstr "Bureautique, jeux, école…"
+msgid "The best known, by need"
+msgstr "Les plus connues, par usage"
 
 msgid "Print and scan"
 msgstr "Imprimer et numériser"

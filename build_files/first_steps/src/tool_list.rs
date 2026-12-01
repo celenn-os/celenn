@@ -114,10 +114,12 @@ impl Tool {
                 "Sterenn OS updates itself in the background. A new version starts at the next restart, without interrupting you.",
                 "System, apps and devices",
             ),
+            // A selection, not a store: COSMIC Store has the others (its
+            // row under the tiles)
             Tool::Apps => (
                 "Install apps",
-                "Ready in one click. In each list, the apps most used on Linux are already ticked.",
-                "Office, games, school…",
+                "A selection, not a store: for each need, the best-known apps. The most used ones are already ticked.",
+                "The best known, by need",
             ),
             Tool::WebApps => (
                 "Web apps",

@@ -679,7 +679,13 @@ msgstr ""
 msgid "Your video apps are ready."
 msgstr ""
 
-msgid "Ready in one click. In each list, the apps most used on Linux are already ticked."
+msgid "A selection, not a store: for each need, the best-known apps. The most used ones are already ticked."
+msgstr ""
+
+msgid "Another app?"
+msgstr ""
+
+msgid "Thousands of other apps are in COSMIC Store."
 msgstr ""
 
 msgid "Printers and scanners"
@@ -987,7 +993,7 @@ msgstr ""
 msgid "Not set up yet."
 msgstr ""
 
-msgid "Office, games, school…"
+msgid "The best known, by need"
 msgstr ""
 
 msgid "Print and scan"
