@@ -255,7 +255,9 @@ impl Page {
             .into()
     }
 
-    /// The kinds of apps as tiles; or the list of the category opened
+    /// The kinds of apps as tiles, then the way to COSMIC Store for any
+    /// other app (a selection, not a store); or the list of the category
+    /// opened
     pub(super) fn software<'a>(&'a self, state: &'a State) -> Element<'a, Message> {
         if let Some(n) = self.open {
             return self.list(state, n);
@@ -273,8 +275,29 @@ impl Page {
                 )
             })
             .collect();
-        // The web apps among them, as in the first steps tour
-        apps::grid(apps::with_web_apps(tiles, Some(Message::WebApps)))
+        let cosmic_theme::Spacing {
+            space_s, space_m, ..
+        } = theme::spacing();
+        // Any other app: COSMIC Store, with its own icon
+        let store = settings::section().add(
+            settings::item_row(vec![
+                widget::icon::from_name(STORE_ICON).size(32).into(),
+                label(tr(STORE_TITLE), tr(STORE_CAPTION).to_owned()),
+                widget::button::standard(open_title(STORE))
+                    .on_press(Message::OpenStore)
+                    .into(),
+            ])
+            .spacing(space_s),
+        );
+        widget::column::with_capacity(2)
+            .spacing(space_m)
+            // The web apps among them, as in the first steps tour
+            .push(apps::grid(apps::with_web_apps(
+                tiles,
+                Some(Message::WebApps),
+            )))
+            .push(store)
+            .into()
     }
 
     /// A category's apps by group, each with its checkbox, then Apply

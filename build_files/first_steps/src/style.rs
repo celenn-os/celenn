@@ -57,6 +57,8 @@ pub fn image_name(path: &std::path::Path) -> String {
         .map(|stem| stem.to_string_lossy())
         .unwrap_or_default()
         .trim_start_matches("sterenn-")
+        // a release wallpaper's Fedora release (sterenn-45-polaris)
+        .trim_start_matches(|c: char| c.is_ascii_digit() || c == '-')
         .replace(['-', '_'], " ")
 }
 

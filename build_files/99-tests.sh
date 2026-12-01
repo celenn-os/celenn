@@ -25,8 +25,7 @@ done
 bg=/usr/share/backgrounds/sterenn
 default="${bg}/sterenn-$(. /usr/lib/os-release && echo "${VERSION_ID}-${VERSION_CODENAME}").jpg"
 test -s "${default}"
-for name in arcs comet crescent deep-spiral eclipse galaxy gas-veils line-orbits \
-        milky-way ringed-planet orbits waves; do
+for name in arcs comet crescent galaxy line-orbits milky-way ringed-planet waves; do
     test -s "${bg}/sterenn-${name}.jpg"
 done
 # Wallpapers taken out of the image are gone, and the ones that replace them
@@ -287,8 +286,14 @@ done
 if grep -q 'Fedora\|\\ue0b0' /usr/share/sterenn/starship.toml; then exit 1; fi
 # The system monitor is COSMIC Monitor (rpm)
 rpm -q cosmic-monitor
-# Fedora's own wallpapers stay available
-rpm -q "f${FEDORA_MAJOR_VERSION}-backgrounds-base"
+# COSMIC Settings offers only Sterenn OS's wallpapers and the constellations'
+# (20-cosmic.sh)
+while IFS= read -r -d '' file; do
+    [[ "${file}" == /usr/share/backgrounds/sterenn/* ]] && continue
+    grep -qF "source: Path(\"${file}\")," /usr/share/cosmic/com.system76.CosmicThemeBundle.*.Background/v1/base
+done < <(find /usr/share/backgrounds -mindepth 1 ! -type d -print0)
+test ! -e /usr/share/backgrounds/fedora-workstation
+test ! -e "/usr/share/backgrounds/f${FEDORA_MAJOR_VERSION}"
 # Each wallpaper is listed once in COSMIC Settings: no aliases, no copies
 test -z "$(find /usr/share/backgrounds -type l)"
 # Sterenn OS's wallpapers come first in COSMIC Settings (folder order)

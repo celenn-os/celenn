@@ -870,7 +870,7 @@ switch-channel channel="status":
     image="${image#ostree-unverified-registry:}"
     repo="${image%:*}"
     tag="${image##*:}"
-    if [[ "${repo}" != ghcr.io/celenn-os/* || "${repo}" == "${image}" ]]; then
+    if [[ "${repo}" != ghcr.io/sterenn-os/* || "${repo}" == "${image}" ]]; then
         echo "This system does not follow a Sterenn OS image (${ref:-none}): nothing to switch." >&2
         exit 1
     fi

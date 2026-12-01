@@ -1172,6 +1172,15 @@ main {
 
 .gallery figure { margin: 0; }
 
+/* One heading per group of screenshots */
+.gallery-title {
+  margin: 0 0 20px;
+  font-size: 1.4rem;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -.018em;
+}
+
 .gallery figcaption { margin-top: 12px; }
 .gallery figcaption strong { color: var(--text); font-weight: 600; }
 .gallery figcaption p { margin: 2px 0 0; color: var(--muted); font-size: .95rem; }

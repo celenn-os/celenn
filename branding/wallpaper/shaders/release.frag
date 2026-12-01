@@ -1,7 +1,7 @@
 // A release wallpaper: the release's star on a sky chart, its constellation
 // drawn with thin lines, circles around the star echoing the orbits of the
-// default wallpaper, over the same night-blue field.
-// Stars and lines: SHADER_DEFINES="$(python3 release_sky.py NAME)"; the
+// arcs wallpaper, over the same night-blue field.
+// Stars and lines: SHADER_DEFINES="$(python3 release.py --defines NAME)"; the
 // first star is the release's.
 float seg(vec2 p, vec3 a, vec3 b) {
   // a constellation line, stopping short of both stars
@@ -28,8 +28,7 @@ void main() {
   vec2 frag = gl_FragCoord.xy, res = iResolution, p = (frag - .5 * res) / res.y;
   float px = 1. / res.y;
   vec2 hero = ST[0].xy;
-  vec3 col = mix(hex(0x14234a), hex(0x1a2f63), smoothstep(-.6, .6, p.y + p.x * .3));
-  col = mix(col, hex(0x22407e), exp(-dot(p - hero, p - hero) / .5) * .6);
+  vec3 col = nightField(p, hero);
   // flat stars, a different scatter for each release
   vec2 g = floor(frag / (res.y / 30.)), f = fract(frag / (res.y / 30.));
   bool keep = true;

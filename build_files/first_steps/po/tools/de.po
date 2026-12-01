@@ -681,8 +681,14 @@ msgstr "Ihre Lern-Apps sind bereit."
 msgid "Your video apps are ready."
 msgstr "Ihre Video-Apps sind bereit."
 
-msgid "Ready in one click. In each list, the apps most used on Linux are already ticked."
-msgstr "Mit einem Klick bereit. In jeder Liste sind die unter Linux meistgenutzten Apps bereits angehakt."
+msgid "A selection, not a store: for each need, the best-known apps. The most used ones are already ticked."
+msgstr "Eine Auswahl, kein App-Store: für jeden Zweck die bekanntesten Apps. Die meistgenutzten sind bereits angehakt."
+
+msgid "Another app?"
+msgstr "Eine andere App?"
+
+msgid "Thousands of other apps are in COSMIC Store."
+msgstr "Tausende weitere Apps gibt es in COSMIC Store."
 
 msgid "Printers and scanners"
 msgstr "Drucker und Scanner"
@@ -989,8 +995,8 @@ msgstr "NVIDIA-Treiber"
 msgid "Not set up yet."
 msgstr "Noch nicht eingerichtet."
 
-msgid "Office, games, school…"
-msgstr "Büro, Spiele, Schule…"
+msgid "The best known, by need"
+msgstr "Die bekanntesten, nach Zweck"
 
 msgid "Print and scan"
 msgstr "Drucken und Scannen"
@@ -1242,7 +1248,7 @@ msgid "Chrome, Edge, Brave, Vivaldi…"
 msgstr "Chrome, Edge, Brave, Vivaldi…"
 
 msgid "Email, chat and video calls"
-msgstr "E-Mail, Chat und Videoanrufe"
+msgstr "E-Mail, Chat und Anrufe"
 
 msgid "Thunderbird, Signal, Telegram…"
 msgstr "Thunderbird, Signal, Telegram…"

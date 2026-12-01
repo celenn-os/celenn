@@ -11,7 +11,7 @@
 
 /// The version left behind by the last rollback: "<digest> <version>"
 const HOLD: &str = "/var/lib/sterenn/update-hold";
-const VENDOR: &str = "ghcr.io/celenn-os/";
+const VENDOR: &str = "ghcr.io/sterenn-os/";
 
 /// --older and --status: Some(exit code) when one of them is given
 pub fn command_line(args: &[String]) -> Option<i32> {
@@ -41,7 +41,7 @@ pub fn command_line(args: &[String]) -> Option<i32> {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Deployment {
     pub version: String,
-    /// "ostree-image-signed:docker://ghcr.io/celenn-os/sterenn:stable"
+    /// "ostree-image-signed:docker://ghcr.io/sterenn-os/sterenn:stable"
     reference: String,
     booted: bool,
     staged: bool,
@@ -287,7 +287,7 @@ fn is_stable_tag(tag: &str) -> bool {
 mod tests {
     use super::*;
 
-    const IMAGE: &str = "ostree-image-signed:docker://ghcr.io/celenn-os/sterenn";
+    const IMAGE: &str = "ostree-image-signed:docker://ghcr.io/sterenn-os/sterenn";
 
     /// rpm-ostree status --json, with only what the page reads: (version,
     /// image reference, booted, staged) in the order of the next restarts
@@ -411,11 +411,11 @@ mod tests {
         );
         // The other ways rpm-ostree and bootc write the image
         assert_eq!(
-            channel("ostree-unverified-registry:ghcr.io/celenn-os/sterenn:stable"),
+            channel("ostree-unverified-registry:ghcr.io/sterenn-os/sterenn:stable"),
             Some(Channel::Stable)
         );
         assert_eq!(
-            channel("ostree-unverified-image:docker://ghcr.io/celenn-os/sterenn:testing"),
+            channel("ostree-unverified-image:docker://ghcr.io/sterenn-os/sterenn:testing"),
             Some(Channel::Testing)
         );
         // Not ours, or pinned by digest: the page offers no channel
@@ -428,7 +428,7 @@ mod tests {
         assert_eq!(channel(""), None);
 
         let tagged = deployment(&format!("{IMAGE}:stable-20261119"));
-        assert_eq!(tagged.image(), "ghcr.io/celenn-os/sterenn:stable-20261119");
+        assert_eq!(tagged.image(), "ghcr.io/sterenn-os/sterenn:stable-20261119");
         assert_eq!(tagged.tag(), Some("stable-20261119"));
     }
 

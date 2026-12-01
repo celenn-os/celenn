@@ -106,13 +106,27 @@ pub fn set_dark(dark: bool) -> Result<(), String> {
     cosmic_write(id, "is_dark", if dark { "true" } else { "false" })
 }
 
-/// The wallpapers of Sterenn OS that have a small copy, sorted by name:
-/// (wallpaper, its small copy)
+/// The Fedora release of a release wallpaper (sterenn-45-polaris.jpg: 45),
+/// None for the others
+fn release_of(wallpaper: &Path) -> Option<u32> {
+    let stem = wallpaper.file_stem()?.to_str()?.strip_prefix("sterenn-")?;
+    stem.split_once('-')?.0.parse().ok()
+}
+
+/// Whether this is the wallpaper of a release (named after its star)
+pub fn release_wallpaper(wallpaper: &Path) -> bool {
+    release_of(wallpaper).is_some()
+}
+
+/// The wallpapers of Sterenn OS the tour offers, those with a small copy:
+/// the image's own release wallpaper (the newest, the default) first, then
+/// the others sorted by name; the earlier releases' wallpapers stay in COSMIC
+/// Settings. (wallpaper, its small copy)
 pub fn wallpapers() -> Vec<(PathBuf, PathBuf)> {
     let Ok(entries) = std::fs::read_dir(THUMBNAILS) else {
         return Vec::new();
     };
-    let mut found: Vec<(PathBuf, PathBuf)> = entries
+    let found: Vec<(PathBuf, PathBuf)> = entries
         .flatten()
         .map(|entry| entry.path())
         .filter_map(|thumb| {
@@ -120,7 +134,22 @@ pub fn wallpapers() -> Vec<(PathBuf, PathBuf)> {
             wallpaper.is_file().then_some((wallpaper, thumb))
         })
         .collect();
-    found.sort();
+    tour_wallpapers(found)
+}
+
+/// The newest release wallpaper first, the other release wallpapers left
+/// out, the rest sorted by name
+fn tour_wallpapers(mut found: Vec<(PathBuf, PathBuf)>) -> Vec<(PathBuf, PathBuf)> {
+    let newest = found
+        .iter()
+        .filter_map(|(wallpaper, _)| release_of(wallpaper))
+        .max();
+    found.retain(|(wallpaper, _)| {
+        release_of(wallpaper).is_none() || release_of(wallpaper) == newest
+    });
+    found.sort_by(|a, b| {
+        (release_of(&a.0).is_none(), &a.0).cmp(&(release_of(&b.0).is_none(), &b.0))
+    });
     found
 }
 
@@ -680,6 +709,43 @@ mod tests {
         );
         assert_eq!(first_name("admin:x:1002:1002::/home/admin:/bin/bash"), None);
         assert_eq!(first_name(""), None);
+    }
+
+    #[test]
+    fn tour_offers_the_newest_release_wallpaper_first() {
+        let pair = |name: &str| {
+            (
+                PathBuf::from(format!("/bg/{name}")),
+                PathBuf::from(format!("/th/{name}")),
+            )
+        };
+        let found = [
+            "sterenn-waves.jpg",
+            "sterenn-46-sirius.jpg",
+            "sterenn-arcs.jpg",
+            "sterenn-45-polaris.jpg",
+        ]
+        .map(pair)
+        .to_vec();
+        let names: Vec<PathBuf> = tour_wallpapers(found)
+            .into_iter()
+            .map(|(wallpaper, _)| wallpaper)
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "/bg/sterenn-46-sirius.jpg",
+                "/bg/sterenn-arcs.jpg",
+                "/bg/sterenn-waves.jpg"
+            ]
+            .map(PathBuf::from)
+        );
+        assert!(release_wallpaper(Path::new("/bg/sterenn-45-polaris.jpg")));
+        assert!(!release_wallpaper(Path::new("/bg/sterenn-line-orbits.jpg")));
+        assert_eq!(
+            crate::style::image_name(Path::new("/bg/sterenn-45-polaris.jpg")),
+            "polaris"
+        );
     }
 
     #[test]
