@@ -10,8 +10,7 @@
 void main() {
   vec2 frag = gl_FragCoord.xy, res = iResolution, p = (frag - .5 * res) / res.y;
   float px = 1. / 720.;
-  vec3 col = mix(hex(0x14234a), hex(0x1a2f63), smoothstep(-.6, .6, p.y + p.x * .3));
-  col = mix(col, hex(0x22407e), exp(-dot(p - LOGO, p - LOGO) / .5) * .6);
+  vec3 col = nightField(p, LOGO);
   // flat stars
   vec2 g = floor(frag / (res.y / 26.)), f = fract(frag / (res.y / 26.));
   if (hash12(g) < .40) {

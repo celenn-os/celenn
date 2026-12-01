@@ -11,10 +11,12 @@ python3 foreground.py
 node render.js
 python3 compose.py dark sterenn-logo-scene.jpg
 
-# Waves of light
+# Waves of fine lines over the night-blue field of the others
 python3 concept.py waves concept.svg
 node render.js concept.svg concept.png
-python3 compose.py concept "${out}/sterenn-waves.jpg" concept.png
+node shaders/render.js waves waves.png
+python3 compose.py waves "${out}/sterenn-waves.jpg" waves.png concept.png
+rm -f waves.png
 
 # Shader wallpapers (GLSL, rendered with headless Chromium): a comet, a
 # crescent planet and its moon, the Milky Way above a planet, a galaxy, orbit
