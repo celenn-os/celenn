@@ -236,7 +236,7 @@ elif (( errors == 0 )); then
     # check: a resize must not crash COSMIC)
     if vm "pgrep -u ${DEMO_USER} -x cosmic-panel" >/dev/null 2>&1; then
         window_size_checks || errors=1
-        panel_restart || errors=1
+        dock_redraw
     fi
     vm_check_crashes boot || errors=1
     if vm "id ${DEMO_USER}" >/dev/null 2>&1; then

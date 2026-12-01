@@ -1198,21 +1198,23 @@ window_size_checks() {
 }
 
 # After the window size checks, COSMIC's dock kept a piece of itself where
-# it was drawn at 1600x900, with the apps open then, in every screenshot
-# that followed (Parental controls, on the website; 2026-12-01). The panel
-# and dock (cosmic-panel) are started again, as cosmic-session does when
-# they stop, so that they are drawn whole at the screen's size. Returns 1
-# when they do not come back.
-panel_restart() {
-    local before
-    before="$(vm "pgrep -o -u ${DEMO_USER} -x cosmic-panel")" || return 1
-    vm "pkill -u ${DEMO_USER} -x cosmic-panel" || true
-    if ! wait_for 60 "pgrep -u ${DEMO_USER} -x cosmic-panel | grep -vqx ${before}"; then
-        echo "::error::cosmic-panel (panel and dock) did not start again after it was stopped"
-        return 1
-    fi
-    # Its applets (App Library, workspaces, the dock's apps...) start with it
-    sleep 10
+# it was drawn while the screen grew back from 1600x900, with the apps open
+# then, in every screenshot that followed (Parental controls, on the
+# website; 2026-12-01). Its size is changed and set back, as from Settings,
+# so that it is drawn whole again (stopping cosmic-panel crashed its
+# applets).
+dock_redraw() {
+    local size="~${DEMO_USER}/.config/cosmic/com.system76.CosmicPanel.Dock/v1/size" saved other=M
+    saved="$(vm "cat ${size} 2>/dev/null || cat /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size")" \
+        || saved=L
+    [[ "${saved}" =~ ^[A-Z]+$ ]] || saved=L
+    [[ "${saved}" != M ]] || other=L
+    vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p \$(dirname ${size}) && printf ${other} > ${size}'" \
+        || { warn "could not change the dock's size"; return 0; }
+    sleep 4
+    vm "runuser -u ${DEMO_USER} -- sh -c 'printf ${saved} > ${size}'" \
+        || warn "could not set the dock's size back to ${saved}"
+    sleep 6
 }
 
 # The mean color of a few pixels of a screenshot, as "R G B"
