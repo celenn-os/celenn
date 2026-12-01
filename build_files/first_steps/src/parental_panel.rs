@@ -40,14 +40,14 @@ pub(super) const TEXTS: &[&str] = &[
     "At {}, only the apps for school stay open",
 ];
 
-/// `--panel`: the applet for a child; an account without rules waits
-/// without a surface for the session to end
+/// `--panel`: the applet for a child. An account without rules waits
+/// without a surface, and looks for rules now and then: a parent can make
+/// it a child's account while its session is open
 pub(super) fn run() -> cosmic::iced::Result {
+    const LOOK_AGAIN: std::time::Duration = std::time::Duration::from_secs(60);
     let user = user_name();
-    if Rules::load(&user).is_none() {
-        loop {
-            std::thread::park();
-        }
+    while Rules::load(&user).is_none() {
+        std::thread::sleep(LOOK_AGAIN);
     }
     cosmic::applet::run::<Panel>(user)
 }

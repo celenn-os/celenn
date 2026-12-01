@@ -456,7 +456,9 @@ fn tick(now: &Now, elapsed: u64, applied: &mut Applied) {
         let mut changed = usage.roll(now);
         // A day ended: the week's days go in the history too, kept a year
         // (parental_days.rs; again each day, so a failure is made up for)
-        if changed && let Err(error) = parental_days::archive(&user, &usage.history, &now.date) {
+        if changed
+            && let Err(error) = parental_days::archive(&user, &usage.history, &now.date, gid(GROUP))
+        {
             eprintln!("{user}: could not save the history: {error}");
         }
         if on_screen && elapsed > 0 {

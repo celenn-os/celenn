@@ -76,6 +76,37 @@ struct Watcher {
     children: std::collections::BTreeMap<u32, (String, parental_apps::Policy, bool)>,
     /// Last message per child and reason, not to repeat it every 2 s
     told: std::collections::BTreeMap<(u32, parental_apps::Stop), Instant>,
+    /// The processes asked to quit (see how), and when
+    quitting: std::collections::BTreeMap<u32, Instant>,
+}
+
+/// An application asked to quit has this long to save and close
+const QUIT_WITHIN: Duration = Duration::from_secs(10);
+
+#[derive(Debug, PartialEq)]
+enum How {
+    /// Asked to quit (SIGTERM), so that it saves what it can
+    Quit,
+    /// Asked already: it still has time
+    Wait,
+    /// Stopped at once (SIGKILL)
+    Kill,
+}
+
+/// How a program that may not run is stopped. An application that was open
+/// when the time ran out (`school`: only the applications for school are
+/// left) is asked to quit first: it was allowed until then, and may hold
+/// homework that is not saved. Anything else should not run at all, as
+/// what starts once the time is up.
+fn how(stop: &parental_apps::Stop, school: bool, at_start: bool, asked: Option<Duration>) -> How {
+    if !school || at_start || !matches!(stop, parental_apps::Stop::App(_)) {
+        return How::Kill;
+    }
+    match asked {
+        None => How::Quit,
+        Some(since) if since < QUIT_WITHIN => How::Wait,
+        Some(_) => How::Kill,
+    }
 }
 
 impl Watcher {
@@ -104,6 +135,8 @@ impl Watcher {
         }
         self.told
             .retain(|_, at| at.elapsed() < Duration::from_secs(60));
+        self.quitting
+            .retain(|_, at| at.elapsed() < Duration::from_secs(60));
     }
 
     fn check(&mut self, uid: u32, process: &parental_apps::Process, at_start: bool) {
@@ -113,8 +146,15 @@ impl Watcher {
         let Some(stop) = policy.check(process, &|file| process.place(file)) else {
             return;
         };
-        // At once, without letting it save: it should not run at all
-        stop_process(process.pid);
+        let asked = self.quitting.get(&process.pid).map(Instant::elapsed);
+        match how(&stop, *school, at_start, asked) {
+            How::Quit => {
+                signal(process.pid, SIGTERM);
+                self.quitting.insert(process.pid, Instant::now());
+            }
+            How::Wait => return,
+            How::Kill => signal(process.pid, SIGKILL),
+        }
         let key = (uid, stop.clone());
         if self
             .told
@@ -141,12 +181,13 @@ unsafe extern "C" {
     fn kill(pid: i32, signal: i32) -> i32;
 }
 
-/// SIGKILL to a process
-fn stop_process(pid: u32) {
-    const SIGKILL: i32 = 9;
+const SIGKILL: i32 = 9;
+const SIGTERM: i32 = 15;
+
+fn signal(pid: u32, signal: i32) {
     if let Ok(pid) = i32::try_from(pid) {
         // SAFETY: kill() takes plain integers
-        unsafe { kill(pid, SIGKILL) };
+        unsafe { kill(pid, signal) };
     }
 }
 
@@ -188,4 +229,40 @@ fn tell_child(user: &str, uid: u32, stop: &parental_apps::Stop, school: bool) {
         .stderr(Stdio::null())
         .spawn()
         .and_then(|mut child| child.wait());
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use parental_apps::Stop;
+
+    #[test]
+    fn an_app_open_when_the_time_ran_out_is_asked_to_quit_first() {
+        let app = Stop::App("Minecraft".to_owned());
+        assert_eq!(how(&app, true, false, None), How::Quit);
+        assert_eq!(
+            how(&app, true, false, Some(Duration::from_secs(4))),
+            How::Wait
+        );
+        assert_eq!(how(&app, true, false, Some(QUIT_WITHIN)), How::Kill);
+    }
+
+    #[test]
+    fn what_should_not_run_at_all_is_stopped_at_once() {
+        let app = Stop::App("Minecraft".to_owned());
+        // Not allowed by a parent, whatever the time
+        assert_eq!(how(&app, false, false, None), How::Kill);
+        // Started once the time is up
+        assert_eq!(how(&app, true, true, None), How::Kill);
+        // A downloaded program or a script, even while only the applications
+        // for school are left
+        assert_eq!(
+            how(&Stop::Downloaded("game".to_owned()), true, false, None),
+            How::Kill
+        );
+        assert_eq!(
+            how(&Stop::Code("cheat.sh".to_owned()), true, false, None),
+            How::Kill
+        );
+    }
 }

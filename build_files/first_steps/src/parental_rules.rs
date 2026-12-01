@@ -364,22 +364,25 @@ pub fn extra_path(user: &str) -> PathBuf {
     PathBuf::from(STATE_DIR).join(format!("{user}.extra"))
 }
 
-/// Erases everything kept about an account: its rules, the time it used,
-/// the more time it was given and the sites refused to it. The account
-/// itself is not touched. As root.
+/// Erases everything kept about an account: its rules, the time it used
+/// and its history, the more time it was given and the sites refused to it.
+/// The account itself is not touched. As root.
 pub fn forget(user: &str) -> std::io::Result<()> {
+    let gone = |result: std::io::Result<()>| match result {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    };
     for path in [
         config_path(user),
         usage_path(user),
         extra_path(user),
         crate::parental_sites::attempts_path(user),
     ] {
-        match std::fs::remove_file(&path) {
-            Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error),
-            _ => {}
-        }
+        gone(std::fs::remove_file(&path))?;
     }
-    Ok(())
+    gone(std::fs::remove_dir_all(crate::parental_days::history_dir(
+        user,
+    )))
 }
 
 /// The accounts that have rules

@@ -497,12 +497,13 @@ impl Watcher {
 }
 
 fn watch(folder: &Path, me: u32, group: u32) -> io::Result<()> {
-    // SAFETY: inotify_init1() takes a plain flag; a valid descriptor is
-    // owned by the File below, which closes it
+    // SAFETY: inotify_init1() takes a plain flag
     let fd = unsafe { inotify_init1(IN_CLOEXEC) };
     if fd < 0 {
         return Err(io::Error::last_os_error());
     }
+    // SAFETY: a descriptor just opened, which nothing else holds: the File
+    // owns it and closes it
     let events = unsafe { File::from_raw_fd(fd) };
     let mut watcher = Watcher {
         events,

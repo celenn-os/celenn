@@ -3,8 +3,7 @@
 //
 // The service keeps the last week in the time used file (parental_rules.rs,
 // written every few seconds). When a day ends, it puts those days in the
-// history too: one file a month, written once a day, readable by everyone
-// like the time used file:
+// history too, one file a month, for the adults only:
 //   /var/lib/sterenn/parental-controls/<user>.history/<YYYY-MM>.json
 //       [{"date": "2026-11-21", "weekday": 6, "seconds": 5400,
 //         "apps": {...}, "hours": [0, ..., 1800, ...]}, ...]
@@ -67,16 +66,46 @@ fn month_days(path: &Path) -> Vec<Day> {
 /// Puts days in the history (the service, once a day: the days of the
 /// time used file, which keeps only a week), each in its month's file, and
 /// removes the months older than HISTORY_MONTHS before `today`'s. A day
-/// already there is replaced, so this can be done again.
-pub fn archive(user: &str, days: &[Day], today: &str) -> std::io::Result<()> {
-    archive_in(&history_dir(user), days, today)
+/// already there is replaced, so this can be done again. `children`: the
+/// group of the child accounts, which may not read it (a child reads
+/// neither another child's history nor its own, which only the parent's
+/// window shows).
+pub fn archive(
+    user: &str,
+    days: &[Day],
+    today: &str,
+    children: Option<u32>,
+) -> std::io::Result<()> {
+    archive_in(&history_dir(user), days, today, children)
 }
 
-fn archive_in(dir: &Path, days: &[Day], today: &str) -> std::io::Result<()> {
+/// The month of a day, "2026-11" (None for a date not written that way)
+fn month_of(day: &Day) -> Option<&str> {
+    day_number(&day.date)?;
+    day.date
+        .get(..7)
+        .filter(|month| month_number(month).is_some())
+}
+
+/// Gives a file or a folder to the children's group, with nothing for it
+/// in `mode`: the others read it
+fn keep_from(path: &Path, mode: u32, children: Option<u32>) -> std::io::Result<()> {
+    use std::os::unix::fs::PermissionsExt;
+    let Some(group) = children else {
+        return Ok(());
+    };
+    std::os::unix::fs::chown(path, None, Some(group))?;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(mode))
+}
+
+fn archive_in(dir: &Path, days: &[Day], today: &str, children: Option<u32>) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
+    keep_from(dir, 0o705, children)?;
     let mut months: BTreeMap<&str, Vec<&Day>> = BTreeMap::new();
-    for day in days.iter().filter(|day| day_number(&day.date).is_some()) {
-        months.entry(&day.date[..7]).or_default().push(day);
+    for day in days {
+        if let Some(month) = month_of(day) {
+            months.entry(month).or_default().push(day);
+        }
     }
     let oldest = month_number(today.get(..7).unwrap_or_default()).map(|m| m - HISTORY_MONTHS);
     for (month, new) in months {
@@ -94,6 +123,7 @@ fn archive_in(dir: &Path, days: &[Day], today: &str) -> std::io::Result<()> {
         let text = Value::Array(kept.values().map(Day::to_value).collect()).to_string();
         let tmp = path.with_extension("tmp");
         std::fs::write(&tmp, text)?;
+        keep_from(&tmp, 0o604, children)?;
         std::fs::rename(&tmp, &path)?;
     }
     for entry in std::fs::read_dir(dir)?.flatten() {
@@ -176,7 +206,7 @@ mod tests {
             day("2025-11-30", 60),
             day("2026-11-20", 600),
         ];
-        archive_in(&dir, &days, "2026-11-21").expect("archive");
+        archive_in(&dir, &days, "2026-11-21", None).expect("archive");
         // The month 13 months back is not kept; the one 12 months back is
         let mut months: Vec<String> = std::fs::read_dir(&dir)
             .unwrap()
@@ -186,13 +216,13 @@ mod tests {
         months.sort();
         assert_eq!(months, ["2025-11.json", "2026-11.json"]);
         // Again, with the day's time grown: replaced, not added
-        archive_in(&dir, &[day("2026-11-20", 900)], "2026-11-21").expect("archive");
+        archive_in(&dir, &[day("2026-11-20", 900)], "2026-11-21", None).expect("archive");
         let kept = month_days(&dir.join("2026-11.json"));
         assert_eq!(kept.len(), 1);
         assert_eq!(kept[0].seconds, 900);
         assert_eq!(kept[0].hours[16], 900);
         // A month later than a year: the old month goes
-        archive_in(&dir, &[], "2026-12-01").expect("archive");
+        archive_in(&dir, &[], "2026-12-01", None).expect("archive");
         assert!(!dir.join("2025-11.json").exists());
         // Every day, the time used file's last
         let usage = Usage {
@@ -207,5 +237,18 @@ mod tests {
             [("2026-11-20", 1200), ("2026-11-21", 60)]
         );
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_damaged_date_is_left_out() {
+        let day = |date: &str| Day {
+            date: date.into(),
+            ..Default::default()
+        };
+        assert_eq!(month_of(&day("2026-11-21")), Some("2026-11"));
+        // Dates day_number reads, but not written as a month's file is named
+        for date in ["1-1-1", "2026-1-21", "é026-11-21", "", "2026-11"] {
+            assert_eq!(month_of(&day(date)), None, "{date}");
+        }
     }
 }

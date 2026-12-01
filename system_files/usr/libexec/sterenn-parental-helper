@@ -206,7 +206,11 @@ case "${1:-} $#" in
     "install-apps "*)
         (( $# >= 2 )) || usage
         for app in "${@:2}"; do
-            [[ " ${KIDS_APPS[*]} " == *" ${app} "* ]] || usage
+            known=no
+            for kid_app in "${KIDS_APPS[@]}"; do
+                [[ "${app}" == "${kid_app}" ]] && known=yes
+            done
+            [[ "${known}" == yes ]] || usage
         done
         flatpak install --system --noninteractive -y flathub "${@:2}"
         ;;

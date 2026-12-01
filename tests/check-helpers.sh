@@ -153,6 +153,7 @@ refused sterenn-parental-helper install-apps
 refused sterenn-parental-helper install-apps org.evil.App
 refused sterenn-parental-helper install-apps edu.mit.Scratch "edu.mit.Scratch;id"
 refused sterenn-parental-helper install-apps edu.mit.Scratch --user
+refused sterenn-parental-helper install-apps "edu.mit.Scratch net.supertuxkart.SuperTuxKart"
 refused sterenn-parental-extend
 refused sterenn-parental-extend bob
 refused sterenn-parental-extend bob 4
