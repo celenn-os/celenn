@@ -1,39 +1,32 @@
 // Parental controls: the rules of a child account and the time it used,
 // shared by the service that applies them (parental_daemon.rs, as root) and
-// the app that shows and changes them (parental.rs).
-//
-// Files (JSON, readable by everyone, written by root only):
-//   /etc/sterenn/parental-controls/<user>.json      the rules, set by a
-//       parent in the app (through sterenn-parental-helper):
-//       {"limit": {"enabled": true, "weekdays": 120, "weekend": 180},
-//        "bedtime": {"enabled": true, "start": 1230, "end": 420},
-//        "web_filter": true,
-//        "apps": {"enabled": false, "allowed": ["org.mozilla.firefox"]},
-//        "sites": {"blocked": ["roblox.com"], "exceptions": ["vikidia.org"],
-//                  "allowed": ["lumni.fr"], "social": true,
-//                  "only_allowed": false}}
-//       (minutes a day; start and end in minutes after midnight; apps:
-//       only the applications allowed can be used, see parental_apps.rs;
-//       sites: see parental_sites.rs)
-//   /var/lib/sterenn/parental-controls/<user>.json  the time used, kept
-//       by the service: today's, and the days before for the weekly chart
-//       (not readable by the other children)
-//   /var/lib/sterenn/parental-controls/<user>.extra more time granted
-//       by a parent: one "<unix time> <minutes>" line per grant
-//   /var/lib/sterenn/parental-controls/<user>.refused the sites refused
-//       lately with "Only allowed sites" (readable by the parents only)
-//
-// An account without a rules file has no limits.
+// the app that shows and changes them (parental.rs). Both are JSON files,
+// written by root only. An account without a rules file has no limits.
 
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
+/// The rules, `<user>.json`, set by a parent in the app (through
+/// sterenn-parental-helper) and readable by everyone
 pub const CONFIG_DIR: &str = "/etc/sterenn/parental-controls";
+/// What the service keeps: `<user>.json` (the time used today and the days
+/// before, not readable by the other children), `<user>.extra` (more time
+/// granted by a parent, one "<unix time> <minutes>" line per grant) and
+/// `<user>.refused` (the sites refused lately with "Only allowed sites",
+/// readable by the parents only)
 pub const STATE_DIR: &str = "/var/lib/sterenn/parental-controls";
 /// Days kept for the weekly chart, today included
 pub const HISTORY_DAYS: usize = 7;
 
+/// The rules of an account. Their file:
+/// {"limit": {"enabled": true, "weekdays": 120, "weekend": 180},
+///  "bedtime": {"enabled": true, "start": 1230, "end": 420},
+///  "web_filter": true,
+///  "apps": {"enabled": false, "allowed": ["org.mozilla.firefox"]},
+///  "sites": {"blocked": ["roblox.com"], "exceptions": ["vikidia.org"],
+///            "allowed": ["lumni.fr"], "social": true, "only_allowed": false}}
+/// (apps: see parental_apps.rs; sites: see parental_sites.rs)
 #[derive(Clone, Debug, PartialEq)]
 pub struct Rules {
     pub limit_enabled: bool,

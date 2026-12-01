@@ -1,12 +1,11 @@
 #!/usr/bin/bash
 # ISO install test: boots the live ISO in a virtual machine with an empty
-# disk, installs Sterenn OS with the live session's Anaconda installer
-# (automated with a kickstart that keeps the ISO's own installer settings:
-# embedded image, partitioning, post-install scripts), then boots the
-# installed system and checks it the way a person would see it, all with
-# Secure Boot on: clean boot, image followed for updates, btrfs layout,
-# keyboard layout and clock format chosen in the installer, user created by
-# the installer able to log in.
+# disk and installs Sterenn OS with the live session's Anaconda installer
+# (a kickstart that keeps the ISO's own installer settings). Then boots the
+# installed system, Secure Boot on, and checks it the way a person would see
+# it: clean boot, image followed for updates, btrfs layout, keyboard layout
+# and clock format chosen in the installer, the installer's user able to log
+# in.
 #
 # Usage: tests/vm-iso-install-test.sh <iso> <image ref> <output dir>
 #   <image ref>: the image installed systems should follow, e.g.

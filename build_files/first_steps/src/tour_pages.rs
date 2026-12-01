@@ -495,6 +495,10 @@ pub(super) fn belongings_rows() -> Vec<Row> {
     ]
 }
 
+/// The pages of a tour. The first steps adapt to the person: the first page
+/// asks where they come from (Windows, macOS or Linux, for the bearings
+/// page), and those coming from Linux how well they know it: five short
+/// pages, or three for the experienced
 pub(super) fn pages(mode: &Mode, origin: Option<Origin>, experienced: bool) -> Vec<Page> {
     match mode {
         Mode::FirstSteps => {
