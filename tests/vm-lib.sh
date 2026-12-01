@@ -572,7 +572,7 @@ desktop_login() {
 # suffix, from a made-up os-release and rpm-ostree status
 # (STERENN_OS_RELEASE, STERENN_UPDATES_STATUS_JSON). Prints the settings to
 # put before the command, or nothing.
-STABLE_IMAGE="ostree-image-signed:docker://ghcr.io/celenn-os/sterenn:stable"
+STABLE_IMAGE="ostree-image-signed:docker://ghcr.io/sterenn-os/sterenn:stable"
 stable_preview() {
     local booted version
     booted="$(vm 'rpm-ostree status --json' \
