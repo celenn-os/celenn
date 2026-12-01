@@ -10,7 +10,7 @@
 #
 # Usage: tests/vm-iso-install-test.sh <iso> <image ref> <output dir>
 #   <image ref>: the image installed systems should follow, e.g.
-#   ghcr.io/sterenn-os/sterenn:stable
+#   ghcr.io/celenn-os/sterenn:stable
 # Needs: qemu-system-x86_64, OVMF, xorriso, mtools, sfdisk, socat, openssh-client, jq, KVM.
 set -euo pipefail
 trap 'echo "::error::Command failed at line ${LINENO}: ${BASH_COMMAND}"' ERR
@@ -21,8 +21,8 @@ OUT="$(realpath -m "$3")"
 # shellcheck source=tests/vm-lib.sh
 source "$(dirname "$0")/vm-lib.sh"
 
-# The installer's choices, checked on the installed system: the maintainer's
-# Swiss French keyboard and a language with a 24-hour clock
+# The installer's choices, checked on the installed system: a keyboard
+# layout with a variant (Swiss French) and a language with a 24-hour clock
 KS_LANG=fr_CH.UTF-8
 KS_XLAYOUT="ch (fr)"
 INSTALL_TIMEOUT=7200

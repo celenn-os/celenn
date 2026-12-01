@@ -632,13 +632,15 @@ desktop_tour() {
     # logos that came in the usual wait, which shows they come quickly) and
     # Keyboard shortcuts
     # (Sterenn OS's own apps; images before them skip them). A command may
-    # start with VARIABLE=value settings.
+    # start with VARIABLE=value settings. The pages that show the hardware
+    # show an example computer: the site's pictures are not about this
+    # virtual machine.
     local entry name cmd program settings fixed
     for entry in "05-files|cosmic-files /home/${DEMO_USER}" "06-settings|cosmic-settings appearance" "06-store|cosmic-store" \
-        "06-tools-overview|/usr/libexec/sterenn-tools" \
+        "06-tools-overview|STERENN_TOOLS_PREVIEW=computer /usr/libexec/sterenn-tools" \
         "06-tools-space|/usr/libexec/sterenn-tools --tool space" \
-        "06-tools-inside|/usr/libexec/sterenn-tools --tool inside" \
-        "06-tools-rename|STERENN_TOOLS_PREVIEW=rename /usr/libexec/sterenn-tools --tool inside" \
+        "06-tools-inside|STERENN_TOOLS_PREVIEW=computer /usr/libexec/sterenn-tools --tool inside" \
+        "06-tools-rename|STERENN_TOOLS_PREVIEW=rename,computer /usr/libexec/sterenn-tools --tool inside" \
         "06-tools-software|/usr/libexec/sterenn-tools --tool apps" \
         "06-tools-look|/usr/libexec/sterenn-tools --tool look" \
         "06-tools-repair|/usr/libexec/sterenn-tools --tool repair" \
@@ -760,7 +762,7 @@ desktop_tour() {
         status="$(jq -n --arg ready "${major}.${day}" \
             --arg current "${major}.$(date -u -d "${day} -7 days" +%Y%m%d)" \
             --arg previous "${major}.$(date -u -d "${day} -14 days" +%Y%m%d)" \
-            --arg image "ostree-image-signed:docker://ghcr.io/sterenn-os/sterenn:stable" \
+            --arg image "ostree-image-signed:docker://ghcr.io/celenn-os/sterenn:stable" \
             '{deployments: [
                 {version: $ready, "container-image-reference": $image, booted: false, staged: true},
                 {version: $current, "container-image-reference": $image, booted: true, staged: false},
