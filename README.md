@@ -72,7 +72,7 @@ sudo bootc rollback   # go back to the previous version on next boot
 
 ## Developer tools
 
-Pick them in Sterenn OS Tools, *Extra software*, or from a terminal:
+Pick them in Sterenn OS Tools, *Install apps*, or from a terminal:
 
 ```bash
 ujust install-dev-tools   # Docker, VS Code, Podman Desktop and other developer tools

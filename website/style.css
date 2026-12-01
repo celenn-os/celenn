@@ -1447,3 +1447,41 @@ main {
 @media (forced-colors: active) and (prefers-color-scheme: light) {
   .brand .name { filter: invert(1); }
 }
+
+/* On paper: black on white, without the menus, the footer and the buttons.
+   Closed sections are printed too, and a link to another site shows its
+   address. */
+@media print {
+  :root { color-scheme: light; }
+
+  *,
+  *::before,
+  *::after {
+    border-color: #999 !important;
+    background: none !important;
+    box-shadow: none !important;
+    color: #000 !important;
+  }
+
+  body { font-size: 11pt; }
+
+  .site-header,
+  .site-footer,
+  .skip,
+  .doc-side,
+  .search,
+  .search-open,
+  .lightbox,
+  .copy,
+  .button { display: none !important; }
+
+  .doc-layout { display: block; }
+  .hero { padding-top: 0; }
+
+  details::details-content { content-visibility: visible; }
+  main a[href^="http"]::after { content: " (" attr(href) ")"; overflow-wrap: anywhere; }
+
+  .code pre { overflow: visible; white-space: pre-wrap; }
+  h1, h2, h3, summary { break-after: avoid; }
+  pre, img, figure, tr, li { break-inside: avoid; }
+}

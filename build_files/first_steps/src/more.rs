@@ -143,7 +143,7 @@ pub const TEXTS: &[&str] = &[
     "Restart",
     "The computer restarts now. Save your work first.",
     "Restart now",
-    // Extra software
+    // Install apps
     "Microsoft fonts",
     "Arial, Times New Roman, Verdana… for documents made on Windows.",
     "Not installed",

@@ -32,6 +32,32 @@ Where things are:
   that contains it (see [docs/maintaining.md](docs/maintaining.md)).
 - `branding/`: the logo, wallpapers and icons, and how to regenerate them.
 
+## Build and test locally
+
+The apps (the tours, Sterenn OS Tools with Updates, Parental controls and
+its service) are one Rust workspace in `build_files/first_steps`. On Fedora,
+or in a Fedora toolbox on Sterenn OS:
+
+```bash
+sudo dnf install cargo rust clippy rustfmt gcc pkgconf-pkg-config libxkbcommon-devel wayland-devel
+cd build_files/first_steps
+cargo test --locked                                  # the unit tests
+cargo clippy --locked --all-targets -- -D warnings   # a warning fails the image build
+cargo run --locked --bin sterenn-tools               # or sterenn-tour, sterenn-parental-controls
+cargo run --locked --bin sterenn-tools -- --check    # every text has its translations
+```
+
+From the root of the repository:
+
+```bash
+just lint    # the static checks of pull requests (needs shellcheck)
+just build   # the whole image, with podman
+```
+
+The image build runs the same tests, clippy and `--check`, and CI then
+boots the image in a virtual machine: what the apps change on the system
+(through their helpers in `system_files/usr/libexec/`) is tested there.
+
 ## Translations
 
 The texts Sterenn OS adds to the system are in English, French, German,

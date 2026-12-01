@@ -285,5 +285,22 @@ for page in "${all_pages[@]}"; do
 done
 (( broken == 0 )) || exit 1
 
+# sitemap.xml: every page at its canonical address. Search engines do not
+# read a robots.txt in a folder of github.io, so the sitemap is given to them
+# by hand (their webmaster tools).
+{
+  echo '<?xml version="1.0" encoding="UTF-8"?>'
+  echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
+  for page in "${all_pages[@]}"; do
+    url="$(grep -m 1 -oE '<link rel="canonical" href="[^"]+"' "${out}/${page}" | cut -d '"' -f 4 || true)"
+    if [[ -z "${url}" ]]; then
+      echo "::error file=website/${page}::no canonical address for the sitemap" >&2
+      exit 1
+    fi
+    echo "  <url><loc>${url}</loc></url>"
+  done
+  echo '</urlset>'
+} > "${out}/sitemap.xml"
+
 # Stop GitHub Pages from running Jekyll on the files
 touch "${out}/.nojekyll"

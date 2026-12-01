@@ -672,7 +672,7 @@ spawn-vm rebuild="0" type="qcow2" ram="6G":
       --vsock=false --pass-ssh-key=false \
       -i ./output/**/*.{{ type }}
 
-# Runs shellcheck on the shell scripts and actionlint on the workflows
+# The static checks of pull requests (tests/lint.sh)
 lint:
     tests/lint.sh
 
