@@ -27,7 +27,7 @@
 # for the app's progress bar.
 set -euo pipefail
 
-VENDOR="ghcr.io/sterenn-os/"
+VENDOR="ghcr.io/celenn-os/"
 HOLD=/var/lib/sterenn/update-hold
 
 usage() {
