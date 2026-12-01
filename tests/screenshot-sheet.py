@@ -50,7 +50,9 @@ CAPTIONS = {
     "parental-controls-child": "Parental controls: a child's rules",
     "parental-warning": "Parental controls: warning before the session closes",
     "parental-more-time": "Parental controls: asking for more time",
+    "login-family": "Login screen: a family of four, one row of avatars",
     "parental-refused": "Parental controls: login refused after the time is up",
+    "login-users": "Login screen: eight accounts, two rows of avatars",
     "parental-refused-frames": "Login screen: a refused login, checked (the panel in each place it took)",
 }
 WIDTH = 1280

@@ -56,6 +56,7 @@ GREETER_SHOTS = (
     "lock-screen",
     "switch-user-2-lock-screen",
     "switch-user-3-login",
+    "login-family",
     "login-users",
     "parental-refused",
 )
