@@ -111,7 +111,7 @@ mod tests {
 
     #[test]
     fn reads_the_image_name() {
-        let info = r#"{"image-name": "sterenn-nvidia", "image-vendor": "sterenn-os", "fedora-version": "45"}"#;
+        let info = r#"{"image-name": "sterenn-nvidia", "image-vendor": "celenn-os", "fedora-version": "45"}"#;
         assert_eq!(name_in(info).as_deref(), Some("sterenn-nvidia"));
         assert_eq!(name_in(r#"{"image-name": 3}"#), None);
         assert_eq!(name_in("{}"), None);

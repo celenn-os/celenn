@@ -183,7 +183,7 @@ pub fn preview(what: &str) -> bool {
 /// A page of the Sterenn OS site in the session language ("docs/updates/")
 pub fn site_url(path: &str) -> String {
     format!(
-        "https://sterenn-os.github.io/sterenn/{}{path}",
+        "https://celenn-os.github.io/sterenn/{}{path}",
         crate::i18n::site_folder()
     )
 }

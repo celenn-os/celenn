@@ -6,7 +6,7 @@
 # through sterenn-bootc, which records the download progress for the app.
 set -euo pipefail
 
-VENDOR="ghcr.io/sterenn-os/"
+VENDOR="ghcr.io/celenn-os/"
 HOLD=/var/lib/sterenn/update-hold
 
 usage() {
