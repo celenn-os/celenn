@@ -1,6 +1,6 @@
 // A release wallpaper: the release's star on a sky chart, its constellation
 // drawn with thin lines, circles around the star echoing the orbits of the
-// default wallpaper, over the same night-blue field.
+// arcs wallpaper, over the same night-blue field.
 // Stars and lines: SHADER_DEFINES="$(python3 release.py --defines NAME)"; the
 // first star is the release's.
 float seg(vec2 p, vec3 a, vec3 b) {
