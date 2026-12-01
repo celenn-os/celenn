@@ -69,13 +69,7 @@ All 5120x2880, in `system_files/usr/share/backgrounds/sterenn/`:
 - `sterenn-crescent.jpg`: a large night-blue planet lit from behind, only a
   thin crescent showing on its left, opening to the right, with a small
   moon in the opening, offered in Settings
-- `sterenn-deep-spiral.jpg`: a flat illustration, a calm night-blue field
-  with a large tone-on-tone spiral and small round stars, offered in Settings
-- `sterenn-eclipse.jpg`: a deep blue planet in front of its star, ringed with
-  blue light and soft rays, offered in Settings
 - `sterenn-galaxy.jpg`: a tilted spiral galaxy, offered in Settings
-- `sterenn-gas-veils.jpg`: veils of blue gas around a star cluster, offered
-  in Settings
 - `sterenn-line-orbits.jpg`: line art, bundles of orbit lines from two
   corners, offered in Settings
 - `sterenn-milky-way.jpg`: the Milky Way rising above the curve of a deep
@@ -83,9 +77,6 @@ All 5120x2880, in `system_files/usr/share/backgrounds/sterenn/`:
   is about to rise, offered in Settings
 - `sterenn-ringed-planet.jpg`: a giant ringed planet towards the lower
   right, its thin rings sweeping across the frame, offered in Settings
-- `sterenn-orbits.jpg`: a planetary system seen from above its plane (a
-  bright star, shaded planets, a ringed giant, an asteroid belt) over the
-  Milky Way, the previous default, offered in Settings
 - `sterenn-waves.jpg`: layered ribbons of light, offered in Settings
 
 COSMIC Settings lists the wallpapers in the order of the folders on disk
@@ -143,24 +134,23 @@ There are no light versions: the same wallpaper serves both themes. Later
 COSMIC releases read a wallpaper per theme (`com.system76.CosmicBackground.Dark`
 / `.Light`); both point to the default.
 
-The ten shader wallpapers are GLSL fragment shaders in `wallpaper/shaders/`
+The shader wallpapers are GLSL fragment shaders in `wallpaper/shaders/`
 (`common.glsl` holds the palette, noise, stars and the film-like finish),
 rendered tile by tile with WebGL 2 in Playwright's headless Chromium by
 `wallpaper/shaders/render.js NAME OUT.png [WIDTH HEIGHT]`. They keep the
 top panel and the dock readable: no black edges, nothing dazzling behind
-them.
+them. The sky behind them (`skyBase` in `common.glsl`) is the logo's blue,
+lighter at the top, as on the arcs and the release wallpapers.
 
-`wallpaper/orbits.py` draws the planetary system with numpy over
-the sky of `wallpaper/sky.py`. The waves are drawn as SVG by
-`wallpaper/concept.py`, rendered by `wallpaper/render.js` and finished by
-`wallpaper/compose.py concept` (a fine grain against banding).
+The waves are drawn as SVG by `wallpaper/concept.py`, rendered by
+`wallpaper/render.js` and finished by `wallpaper/compose.py concept` (a fine
+grain against banding).
 
 `wallpaper/sterenn-logo-scene.jpg`, the logo as a scene, is the website's
 header image. It was offered in Settings until 2026-11 and is kept out of the
 image for now (it may come back). It is built from two layers:
 
-- `wallpaper/sky.py`: sky gradient, procedural Milky Way and stars (numpy),
-  also the background of the orbits
+- `wallpaper/sky.py`: sky gradient, procedural Milky Way and stars (numpy)
 - `wallpaper/foreground.py`: the logo mark as a planet, its three bands
   lit from the top left, in a blue halo (SVG, rendered by
   `wallpaper/render.js` with Playwright's Chromium)

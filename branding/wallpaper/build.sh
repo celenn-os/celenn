@@ -11,21 +11,17 @@ python3 foreground.py
 node render.js
 python3 compose.py dark sterenn-logo-scene.jpg
 
-# A planetary system, over the same sky (the default until 2026-11)
-python3 orbits.py "${out}/sterenn-orbits.jpg"
-
 # Waves of light
 python3 concept.py waves concept.svg
 node render.js concept.svg concept.png
 python3 compose.py concept "${out}/sterenn-waves.jpg" concept.png
 
 # Shader wallpapers (GLSL, rendered with headless Chromium): a comet, a
-# crescent planet and its moon, the Milky Way above a planet, a spiral, a
-# galaxy, a nebula, orbit lines, a ringed planet and an eclipse (shader
-# name:file name; the file names set the order in COSMIC Settings)
-for pair in comet:comet crescent:crescent milky-way:milky-way spiral:deep-spiral galaxy:galaxy \
-        nebula:gas-veils orbit-lines:line-orbits ringed-planet:ringed-planet \
-        eclipse:eclipse; do
+# crescent planet and its moon, the Milky Way above a planet, a galaxy, orbit
+# lines and a ringed planet (shader name:file name; the file names set the
+# order in COSMIC Settings)
+for pair in comet:comet crescent:crescent milky-way:milky-way galaxy:galaxy \
+        orbit-lines:line-orbits ringed-planet:ringed-planet; do
     name="${pair%%:*}"
     node shaders/render.js "${name}" "${name}.png"
     python3 -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2], quality=90, optimize=True)' \
