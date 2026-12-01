@@ -61,11 +61,6 @@ jobs:
               fi
             done
           fi
-          # CI ONLY: what the Family folder's units said in an earlier full test
-          gh run download 46684623825 -R "${REPO}" -n boot-test-sterenn -D dl/earlier || true
-          ls -la dl/earlier dl/sterenn || true
-          grep -ihn "family" dl/earlier/*.log | cut -c1-400 | head -n 200 || true
-          grep -ihn "family" dl/sterenn/*.log | cut -c1-400 | head -n 200 || true
           [[ -n "$(ls -A shots)" ]] || { echo "::error::No screenshots in run ${RUN_ID}"; exit 1; }
           printf 'Screenshots of build run %s/%s/actions/runs/%s\n' \
               "${GITHUB_SERVER_URL}" "${REPO}" "${RUN_ID}" > shots/README.md
