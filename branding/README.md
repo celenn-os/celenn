@@ -128,7 +128,9 @@ that replaces it to `REPLACED_WALLPAPERS` in
 accounts to the replacement at boot.
 
 The first steps tour shows the wallpapers as small thumbnails (224x126 JPEGs
-in `system_files/usr/share/sterenn/wallpapers/`, same file names): run
+in `system_files/usr/share/sterenn/wallpapers/`, same file names; 448x252 for
+the release wallpapers, as the tour shows the release's own larger, in the
+place of four, and leaves the earlier releases' to COSMIC Settings): run
 `python3 branding/tour/thumbnails.py` from the repository root after adding, removing or changing a wallpaper
 (the image build checks that each wallpaper has its thumbnail).
 
