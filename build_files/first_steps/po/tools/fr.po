@@ -469,7 +469,7 @@ msgid "Other tools"
 msgstr "Autres outils"
 
 msgid "Homebrew is not set up yet: only the apps from Flathub can be installed now."
-msgstr "Homebrew n’est pas encore prêt : seules les applis de Flathub peuvent être installées pour l’instant."
+msgstr "Homebrew n’est pas encore prêt : seules les applications de Flathub peuvent être installées pour l’instant."
 
 msgid "The developer tools are ready."
 msgstr "Les outils développeur sont prêts."
@@ -706,13 +706,13 @@ msgid "Change computers"
 msgstr "Changer d’ordinateur"
 
 msgid "Take your settings, your apps and your files to another Sterenn OS computer."
-msgstr "Emportez vos réglages, vos applis et vos fichiers sur un autre ordinateur Sterenn OS."
+msgstr "Emportez vos réglages, vos applications et vos fichiers sur un autre ordinateur Sterenn OS."
 
 msgid "Save my settings"
 msgstr "Enregistrer mes réglages"
 
 msgid "Look, keyboard, shortcuts and the list of your apps, in a file in Documents. Copy it to a USB drive to take it along."
-msgstr "Apparence, clavier, raccourcis et la liste de vos applis, dans un fichier du dossier Documents. Copiez-le sur une clé USB pour l’emporter."
+msgstr "Apparence, clavier, raccourcis et la liste de vos applications, dans un fichier du dossier Documents. Copiez-le sur une clé USB pour l’emporter."
 
 msgid "Restore my settings"
 msgstr "Reprendre mes réglages"
@@ -748,10 +748,10 @@ msgid "Restore these settings"
 msgstr "Reprendre ces réglages"
 
 msgid "Saved on {} on “{}”. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them."
-msgstr "Enregistrés le {} sur « {} ». Cochez ce que vous voulez reprendre. Vos fichiers ne sont pas dans ce fichier : utilisez l’app Sauvegardes ou LocalSend pour eux."
+msgstr "Enregistrés le {} sur « {} ». Cochez ce que vous voulez reprendre. Vos fichiers ne sont pas dans ce fichier : utilisez l’application Sauvegardes ou LocalSend pour eux."
 
 msgid "Saved on {}. Tick what you want back. Your files are not in this file: use the Backups app or LocalSend for them."
-msgstr "Enregistrés le {}. Cochez ce que vous voulez reprendre. Vos fichiers ne sont pas dans ce fichier : utilisez l’app Sauvegardes ou LocalSend pour eux."
+msgstr "Enregistrés le {}. Cochez ce que vous voulez reprendre. Vos fichiers ne sont pas dans ce fichier : utilisez l’application Sauvegardes ou LocalSend pour eux."
 
 msgid "Look"
 msgstr "Apparence"
@@ -801,10 +801,10 @@ msgid "{} settings unknown to this version of Sterenn OS were left out."
 msgstr "{} réglages inconnus de cette version de Sterenn OS ont été laissés de côté."
 
 msgid "{} app names were not valid and were left out."
-msgstr "{} noms d’applis n’étaient pas valides et ont été laissés de côté."
+msgstr "{} noms d’applications n’étaient pas valides et ont été laissés de côté."
 
 msgid "The apps could not be installed."
-msgstr "Les applis n’ont pas pu être installées."
+msgstr "Les applications n’ont pas pu être installées."
 
 msgid "A copy of your previous settings is in {}."
 msgstr "Une copie de vos réglages précédents est dans {}."
@@ -846,7 +846,7 @@ msgid "Turn on the ones you want open at every startup, without clicking them in
 msgstr "Activez ceux que vous voulez retrouver ouverts à chaque démarrage, sans cliquer dessus dans Fichiers."
 
 msgid "They open at every startup, even before you log in, and always at the same place: Files, Steam and your apps find them. USB drives are not concerned."
-msgstr "Ils s’ouvrent à chaque démarrage, avant même la connexion, et toujours au même endroit : Fichiers, Steam et vos applis les retrouvent. Les clés USB ne sont pas concernées."
+msgstr "Ils s’ouvrent à chaque démarrage, avant même la connexion, et toujours au même endroit : Fichiers, Steam et vos applications les retrouvent. Les clés USB ne sont pas concernées."
 
 msgid "Back"
 msgstr "Retour"
@@ -1035,7 +1035,7 @@ msgid "Could not read the version."
 msgstr "Version impossible à lire."
 
 msgid "System, apps and devices"
-msgstr "Système, applis et appareils"
+msgstr "Système, applications et appareils"
 
 msgid "Theme and layout"
 msgstr "Thème et disposition"
@@ -1629,13 +1629,13 @@ msgid "Most printers need nothing: turn yours on and print."
 msgstr "La plupart des imprimantes n’ont besoin de rien : allumez la vôtre et imprimez."
 
 msgid "They show in the print window of every app."
-msgstr "Elles apparaissent dans la fenêtre d’impression de chaque app."
+msgstr "Elles apparaissent dans la fenêtre d’impression de chaque application."
 
 msgid "Not installed"
 msgstr "Non installées"
 
 msgid "Every app of your account can use them."
-msgstr "Toutes les apps de votre compte peuvent les utiliser."
+msgstr "Toutes les applications de votre compte peuvent les utiliser."
 
 msgid "Other fonts stand in for them: documents made on Windows can look different."
 msgstr "D’autres polices les remplacent : les documents faits sous Windows peuvent s’afficher autrement."
@@ -1665,13 +1665,13 @@ msgid "Choose it in Backups"
 msgstr "Choisissez-le dans Sauvegardes"
 
 msgid "The button above opens the Backups app, which guides you."
-msgstr "Le bouton ci-dessus ouvre l’app Sauvegardes, qui vous guide."
+msgstr "Le bouton ci-dessus ouvre l’application Sauvegardes, qui vous guide."
 
 msgid "That's all"
 msgstr "C’est tout"
 
 msgid "New copies are then made on their own. A lost or deleted file comes back from the Backups app."
-msgstr "Les copies se refont ensuite d’elles-mêmes. Un fichier perdu ou supprimé se récupère dans l’app Sauvegardes."
+msgstr "Les copies se refont ensuite d’elles-mêmes. Un fichier perdu ou supprimé se récupère dans l’application Sauvegardes."
 
 msgid "Turn the printer on"
 msgstr "Allumez l’imprimante"
@@ -1680,7 +1680,7 @@ msgid "Plugged in by USB, or on the same Wi-Fi as this computer."
 msgstr "Branchée en USB, ou sur le même Wi-Fi que cet ordinateur."
 
 msgid "Print from any app"
-msgstr "Imprimez depuis n’importe quelle app"
+msgstr "Imprimez depuis n’importe quelle application"
 
 msgid "It shows up by itself in the print window: most printers need no driver."
 msgstr "Elle apparaît d’elle-même dans la fenêtre d’impression : la plupart des imprimantes n’ont besoin d’aucun pilote."
@@ -1719,10 +1719,10 @@ msgid "Documents made on Windows look as they should"
 msgstr "Les documents faits sous Windows s’affichent comme prévu"
 
 msgid "In LibreOffice, the browser and every other app."
-msgstr "Dans LibreOffice, le navigateur et toutes les autres apps."
+msgstr "Dans LibreOffice, le navigateur et toutes les autres applications."
 
 msgid "Restart the apps that were open"
-msgstr "Redémarrez les apps qui étaient ouvertes"
+msgstr "Redémarrez les applications qui étaient ouvertes"
 
 msgid "They see the new fonts once started again."
 msgstr "Elles voient les nouvelles polices une fois relancées."
@@ -1731,7 +1731,7 @@ msgid "Click “Use it”"
 msgstr "Cliquez sur « L’utiliser »"
 
 msgid "Sterenn OS downloads its NVIDIA edition in the background. Your files and apps stay as they are."
-msgstr "Sterenn OS télécharge son édition NVIDIA en arrière-plan. Vos fichiers et vos apps restent comme ils sont."
+msgstr "Sterenn OS télécharge son édition NVIDIA en arrière-plan. Vos fichiers et vos applications restent comme ils sont."
 
 msgid "Restart when it is ready"
 msgstr "Redémarrez quand elle est prête"
@@ -1876,3 +1876,12 @@ msgstr "Ce qu’ont fait les dernières recherches de mises à jour, ligne par l
 
 msgid "Nothing in the log yet, or only an administrator can read it."
 msgstr "Rien dans le journal pour l’instant, ou seul un administrateur peut le lire."
+
+msgid "Administrator account"
+msgstr "Compte administrateur"
+
+msgid "Standard account"
+msgstr "Compte standard"
+
+msgid "Child account"
+msgstr "Compte enfant"

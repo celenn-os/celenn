@@ -40,14 +40,21 @@ pub fn row_title<'a>(title: impl Into<Cow<'a, str>> + 'a) -> widget::Text<'a, co
 
 /// A row's caption, dimmed under its title
 pub fn dim_caption<'a>(caption: impl Into<Cow<'a, str>> + 'a) -> widget::Text<'a, cosmic::Theme> {
-    text::caption(caption).class(theme::Text::Custom(|theme| {
-        let mut color = theme.cosmic().on_bg_color();
-        color.alpha = 0.72;
-        cosmic::iced::widget::text::Style {
-            color: Some(color.into()),
-            ..Default::default()
-        }
-    }))
+    text::caption(caption).class(theme::Text::Custom(dimmed))
+}
+
+/// A few words next to a name, at the size of the text and dimmed
+pub fn dim_text<'a>(words: impl Into<Cow<'a, str>> + 'a) -> widget::Text<'a, cosmic::Theme> {
+    text::body(words).class(theme::Text::Custom(dimmed))
+}
+
+fn dimmed(theme: &cosmic::Theme) -> cosmic::iced::widget::text::Style {
+    let mut color = theme.cosmic().on_bg_color();
+    color.alpha = 0.72;
+    cosmic::iced::widget::text::Style {
+        color: Some(color.into()),
+        ..Default::default()
+    }
 }
 
 /// A picture's name from its file, for screen readers:

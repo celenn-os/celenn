@@ -84,11 +84,14 @@ impl App {
                         theme::Button::Standard
                     };
                     row.push(
-                        widget::button::custom(text::body(label).center().width(Length::Fill))
-                            .padding([5, 8])
-                            .width(Length::Fill)
-                            .class(class)
-                            .on_press_maybe(on.then_some(Message::Extra(minutes))),
+                        widget::button::custom(
+                            text::body(label.clone()).center().width(Length::Fill),
+                        )
+                        .padding([5, 8])
+                        .width(Length::Fill)
+                        .class(class)
+                        .name(label)
+                        .on_press_maybe(on.then_some(Message::Extra(minutes))),
                     )
                 },
             )

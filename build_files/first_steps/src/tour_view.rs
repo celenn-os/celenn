@@ -262,6 +262,8 @@ impl<T: Tour> App<T> {
                         .class(card_style(self.origin == Some(*origin)))
                         .height(Length::Fill)
                         .width(Length::Fill)
+                        .name(name)
+                        .description(tr(caption))
                         .on_press(Message::Origin(*origin)),
                 )
             },

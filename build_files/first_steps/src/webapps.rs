@@ -552,8 +552,8 @@ fn tile<'a>(
         .push(
             widget::column::with_capacity(2)
                 .spacing(2)
-                .push(row_title(name).ellipsize(one_line))
-                .push(dim_caption(caption).ellipsize(one_line))
+                .push(row_title(name.clone()).ellipsize(one_line))
+                .push(dim_caption(caption.clone()).ellipsize(one_line))
                 .width(Length::Fill)
                 .clip(true),
         )
@@ -565,6 +565,8 @@ fn tile<'a>(
         .padding(0)
         .width(Length::Fill)
         .height(Length::Fixed(54.0))
+        .name(name)
+        .description(caption)
         .on_press_maybe(on_press)
         .into()
 }

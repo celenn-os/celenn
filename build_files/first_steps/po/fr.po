@@ -771,7 +771,7 @@ msgid "From another Sterenn OS computer"
 msgstr "Depuis un autre ordinateur Sterenn OS"
 
 msgid "Your settings and the list of your apps, with the file saved there in Sterenn OS Tools → Change computers."
-msgstr "Vos réglages et la liste de vos applis, avec le fichier enregistré là-bas dans Outils Sterenn OS → Changer d’ordinateur."
+msgstr "Vos réglages et la liste de vos applications, avec le fichier enregistré là-bas dans Outils Sterenn OS → Changer d’ordinateur."
 
 msgid "Restore…"
 msgstr "Reprendre…"
@@ -780,7 +780,7 @@ msgid "Ticked and grey: already installed."
 msgstr "Coché et grisé : déjà installé."
 
 msgid "Homebrew is not set up yet: only the apps from Flathub can be installed now."
-msgstr "Homebrew n’est pas encore prêt : seules les applis de Flathub peuvent être installées pour l’instant."
+msgstr "Homebrew n’est pas encore prêt : seules les applications de Flathub peuvent être installées pour l’instant."
 
 msgid "LibreOffice, OnlyOffice…"
 msgstr "LibreOffice, OnlyOffice…"

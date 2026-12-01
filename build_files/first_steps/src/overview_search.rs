@@ -614,8 +614,8 @@ fn result_row<'a>(
         .push(
             widget::column::with_capacity(2)
                 .spacing(2)
-                .push(row_title(title).ellipsize(one_line))
-                .push(dim_caption(caption).ellipsize(one_line))
+                .push(row_title(title.clone()).ellipsize(one_line))
+                .push(dim_caption(caption.clone()).ellipsize(one_line))
                 .width(Length::Fill),
         );
     if chosen {
@@ -629,6 +629,8 @@ fn result_row<'a>(
         .padding(0)
         .width(Length::Fill)
         .height(Length::Fixed(52.0))
+        .name(title)
+        .description(caption)
         .on_press(message)
         .into()
 }

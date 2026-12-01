@@ -197,8 +197,8 @@ fn last_warning() -> Option<(u8, SystemTime)> {
     Some((level, when))
 }
 
-/// A child of Parental controls: the parent gets the warnings
-fn is_child() -> bool {
+/// Whether this account is a child of Parental controls (it has rules)
+pub fn is_child() -> bool {
     std::env::var("USER").is_ok_and(|user| {
         Path::new(PARENTAL_RULES)
             .join(format!("{user}.json"))

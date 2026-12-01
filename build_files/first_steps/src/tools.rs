@@ -90,6 +90,7 @@ mod overview;
 mod quick;
 mod tool_list;
 mod tool_steps;
+mod tools_account;
 mod tools_details;
 mod tools_status;
 mod tools_view;
@@ -168,6 +169,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             overview::TEXTS,
             overview::STATUS_TEXTS,
             tools_status::TEXTS,
+            tools_account::TEXTS,
             tools_details::TEXTS,
             transfer::TEXTS,
             disks::TEXTS,
@@ -288,6 +290,8 @@ struct App {
     kept: Vec<(Tool, Summary)>,
     /// Technical details shown, this account's choice (tools_details.rs)
     details: bool,
+    /// Whose account this is, for the header bar (tools_account.rs)
+    account: tools_account::Account,
 }
 
 impl App {
@@ -626,6 +630,11 @@ impl Application for App {
         &mut self.core
     }
 
+    /// Whose account this is, at the start of the header bar
+    fn header_start(&self) -> Vec<Element<'_, Message>> {
+        vec![self.account.view()]
+    }
+
     fn init(core: Core, first: Option<Tool>) -> (Self, Task<Message>) {
         let (overview, overview_task) = overview::Page::new();
         let (updates, updates_task) = updates_page::Page::new();
@@ -652,6 +661,7 @@ impl Application for App {
             cards: Vec::new(),
             kept: overview::kept_tiles(),
             details: tools_details::shown(),
+            account: tools_account::Account::current(),
         };
         // Its name in the header bar too, as in the dock and the launcher
         app.set_header_title(tr("Sterenn OS Tools").to_owned());

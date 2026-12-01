@@ -1876,3 +1876,12 @@ msgstr "Lo que hicieron las últimas búsquedas de actualizaciones, línea por l
 
 msgid "Nothing in the log yet, or only an administrator can read it."
 msgstr "Todavía no hay nada en el registro, o solo un administrador puede leerlo."
+
+msgid "Administrator account"
+msgstr "Cuenta de administrador"
+
+msgid "Standard account"
+msgstr "Cuenta estándar"
+
+msgid "Child account"
+msgstr "Cuenta infantil"

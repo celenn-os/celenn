@@ -29,6 +29,8 @@
 # was being checked), which moved the whole panel. Enter pressed before the
 # new account's login asks for the password answers it when it does. The
 # lock screen keeps its "Switch user" button while the password is checked.
+# The keyboard layout button only shows with a layout to name: upstream
+# shows it empty for an account that keeps the system's keyboard.
 # It also adds "Switch user" (src/switch_user.rs): a button on the lock
 # screen, the lock screen's logind LockedHint, and on the login screen a mark
 # on the accounts whose session is open, which their password unlocks and

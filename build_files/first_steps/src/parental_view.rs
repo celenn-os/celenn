@@ -254,7 +254,7 @@ impl App {
             let mut lines = widget::column::with_capacity(3)
                 .spacing(2)
                 .push(style::row_title(account.name.clone()))
-                .push(style::dim_caption(caption))
+                .push(style::dim_caption(caption.clone()))
                 .width(Length::Fill);
             if let Some(gauge) = gauge {
                 lines = lines.push(widget::space::vertical().height(4)).push(
@@ -275,6 +275,8 @@ impl App {
                 .class(theme::Button::MenuItem)
                 .padding(0)
                 .width(Length::Fill)
+                .name(account.name.clone())
+                .description(caption)
                 .on_press(Message::Open(account.user.clone())),
             );
         }

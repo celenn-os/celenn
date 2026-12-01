@@ -1874,3 +1874,12 @@ msgstr ""
 
 msgid "Nothing in the log yet, or only an administrator can read it."
 msgstr ""
+
+msgid "Administrator account"
+msgstr ""
+
+msgid "Standard account"
+msgstr ""
+
+msgid "Child account"
+msgstr ""

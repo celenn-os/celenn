@@ -171,6 +171,8 @@ impl App {
             .padding(0)
             .width(Length::Fill)
             .height(Length::Fixed(46.0))
+            .name(tr(title))
+            .description(tr(caption))
             .on_press(Message::Run(Some(i)))
             .into()
     }

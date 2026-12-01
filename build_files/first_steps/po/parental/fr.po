@@ -471,7 +471,7 @@ msgid "The session will close at {}."
 msgstr "La session se fermera à {}."
 
 msgid "No limit until tomorrow at {}."
-msgstr "Plus de limite jusqu’à demain {}."
+msgstr "Plus de limite jusqu’à demain à {}."
 
 msgid "No limit for the rest of the day."
 msgstr "Plus de limite pour le reste de la journée."
@@ -483,7 +483,7 @@ msgid "Remove the limit"
 msgstr "Enlever la limite"
 
 msgid "At most 4 h. For more, turn on No limit today."
-msgstr "4 h au maximum. Pour plus, active Sans limite aujourd’hui."
+msgstr "4 h au maximum. Pour plus, activez Sans limite aujourd’hui."
 
 msgid "Keep to bedtime"
 msgstr "Respecter l’heure du coucher"

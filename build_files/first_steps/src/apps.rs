@@ -423,7 +423,7 @@ fn any_tile<'a, M: Clone + 'static>(
     let lines = widget::column::with_capacity(2)
         .spacing(2)
         .push(text::heading(tr(title)))
-        .push(dim_caption(caption).wrapping(Wrapping::Word))
+        .push(dim_caption(caption.clone()).wrapping(Wrapping::Word))
         .width(Length::Fill);
     widget::row::with_capacity(3)
         .spacing(space_s)
@@ -439,6 +439,8 @@ fn any_tile<'a, M: Clone + 'static>(
         .padding(0)
         .width(Length::Fill)
         .height(Length::Fixed(56.0))
+        .name(tr(title))
+        .description(caption)
         .on_press_maybe(on_press)
         .into()
 }

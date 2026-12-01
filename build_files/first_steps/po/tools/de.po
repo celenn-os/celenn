@@ -1876,3 +1876,12 @@ msgstr "Was die letzten Update-Prüfungen getan haben, Zeile für Zeile."
 
 msgid "Nothing in the log yet, or only an administrator can read it."
 msgstr "Noch nichts im Protokoll, oder nur ein Administrator kann es lesen."
+
+msgid "Administrator account"
+msgstr "Administratorkonto"
+
+msgid "Standard account"
+msgstr "Standardkonto"
+
+msgid "Child account"
+msgstr "Kinderkonto"
