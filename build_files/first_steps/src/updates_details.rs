@@ -22,7 +22,7 @@ pub const TEXTS: &[&str] = &[
 ];
 
 /// The version and its image, as `rpm-ostree status` gives them:
-/// "45.20261128.1, ghcr.io/sterenn-os/sterenn:stable"
+/// "45.20261128.1, ghcr.io/celenn-os/sterenn:stable"
 fn exact(status: &Status) -> String {
     format!("{}, {}", status.booted.version, status.booted.image())
 }
