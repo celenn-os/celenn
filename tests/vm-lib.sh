@@ -1197,24 +1197,39 @@ window_size_checks() {
     return "${failed}"
 }
 
-# After the window size checks, COSMIC's dock kept a piece of itself where
-# it was drawn while the screen grew back from 1600x900, with the apps open
-# then, in every screenshot that followed (Parental controls, on the
-# website; 2026-12-01). Its size is changed and set back, as from Settings,
-# so that it is drawn whole again (stopping cosmic-panel crashed its
-# applets).
+# DIAGNOSTIC (temporary, CI check only): after the window size checks,
+# COSMIC's dock kept a piece of itself where it was drawn at 1600x900 in
+# every later screenshot. Which change of the session draws it whole again?
 dock_redraw() {
-    local size="~${DEMO_USER}/.config/cosmic/com.system76.CosmicPanel.Dock/v1/size" saved other=M
-    saved="$(vm "cat ${size} 2>/dev/null || cat /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size")" \
-        || saved=L
-    [[ "${saved}" =~ ^[A-Z]+$ ]] || saved=L
-    [[ "${saved}" != M ]] || other=L
-    vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p \$(dirname ${size}) && printf ${other} > ${size}'" \
-        || { warn "could not change the dock's size"; return 0; }
-    sleep 4
-    vm "runuser -u ${DEMO_USER} -- sh -c 'printf ${saved} > ${size}'" \
-        || warn "could not set the dock's size back to ${saved}"
+    local cfg="~${DEMO_USER}/.config/cosmic" saved entries
+    screenshot "${SHOTS}/07-dock-0-after-resize"
+    # 1. The dock's size, M then back
+    saved="$(vm "cat ${cfg}/com.system76.CosmicPanel.Dock/v1/size 2>/dev/null || cat /usr/share/cosmic/com.system76.CosmicPanel.Dock/v1/size")" || saved=L
+    log "dock size before: ${saved}"
+    vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p ${cfg}/com.system76.CosmicPanel.Dock/v1 && printf M > ${cfg}/com.system76.CosmicPanel.Dock/v1/size'" || true
     sleep 6
+    screenshot "${SHOTS}/07-dock-1-size-m"
+    vm "runuser -u ${DEMO_USER} -- sh -c 'printf ${saved} > ${cfg}/com.system76.CosmicPanel.Dock/v1/size'" || true
+    sleep 6
+    screenshot "${SHOTS}/07-dock-2-size-back"
+    # 2. Light theme, then dark again
+    vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p ${cfg}/com.system76.CosmicTheme.Mode/v1 && printf false > ${cfg}/com.system76.CosmicTheme.Mode/v1/is_dark'" || true
+    sleep 6
+    vm "runuser -u ${DEMO_USER} -- sh -c 'printf true > ${cfg}/com.system76.CosmicTheme.Mode/v1/is_dark'" || true
+    sleep 6
+    screenshot "${SHOTS}/07-dock-3-theme-back"
+    # 3. The dock out of the panels, then back
+    entries="$(vm "cat ${cfg}/com.system76.CosmicPanel/v1/entries 2>/dev/null || cat /usr/share/cosmic/com.system76.CosmicPanel/v1/entries")" || entries=""
+    log "panel entries before: $(tr '\n' ' ' <<<"${entries}")"
+    if [[ "${entries}" == *Dock* ]]; then
+        vm "runuser -u ${DEMO_USER} -- sh -c 'mkdir -p ${cfg}/com.system76.CosmicPanel/v1 && cat > ${cfg}/com.system76.CosmicPanel/v1/entries'" <<<'["Panel"]' || true
+        sleep 6
+        screenshot "${SHOTS}/07-dock-4-no-dock"
+        vm "runuser -u ${DEMO_USER} -- sh -c 'cat > ${cfg}/com.system76.CosmicPanel/v1/entries'" <<<"${entries}" || true
+        sleep 10
+        screenshot "${SHOTS}/07-dock-5-dock-back"
+    fi
+    log "dock processes: $(vm "ps -o pid=,etimes=,args= -u ${DEMO_USER} | grep -E 'cosmic-(panel|app-list|applet)' | tr -s ' ' | tr '\n' ';'")"
 }
 
 # The mean color of a few pixels of a screenshot, as "R G B"
