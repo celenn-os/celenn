@@ -1,6 +1,7 @@
 // Parental controls: a child's lists of sites: blocked (with the social
-// networks), exceptions to the family filter, or allowed (with the sites
-// refused lately, for "Only allowed sites").
+// networks), exceptions to the family filter, allowed (with the sites
+// refused lately, for "Only allowed sites"), or for school (the only ones
+// once the screen time is used up, with "Keep the applications for school").
 
 use super::*;
 
@@ -30,7 +31,55 @@ pub(super) fn refused_sites(user: &str) -> Vec<(String, String)> {
         .collect()
 }
 
+/// A list of sites of the rules
+fn list_mut(rules: &mut Rules, list: SiteList) -> &mut BTreeSet<String> {
+    match list {
+        SiteList::Blocked => &mut rules.blocked_sites,
+        SiteList::Exceptions => &mut rules.exception_sites,
+        SiteList::Allowed => &mut rules.allowed_sites,
+        SiteList::School => &mut rules.school_sites,
+    }
+}
+
 impl App {
+    /// "Add": the site typed, in the list shown
+    pub(super) fn add_site(&mut self) -> Task<Message> {
+        let (Page::Sites(_, list), Some(mut rules)) = (&self.page, self.shown_rules()) else {
+            return Task::none();
+        };
+        let Some(site) = parental_sites::site(&self.site) else {
+            self.site_invalid = !self.site.trim().is_empty();
+            return Task::none();
+        };
+        let sites = list_mut(&mut rules, *list);
+        self.site.clear();
+        if sites.len() >= parental_sites::MAX_SITES || !sites.insert(site) {
+            return Task::none();
+        }
+        self.update(Message::Rules(rules))
+    }
+
+    /// A site removed from the list shown
+    pub(super) fn remove_site(&mut self, site: String) -> Task<Message> {
+        let (Page::Sites(_, list), Some(mut rules)) = (&self.page, self.shown_rules()) else {
+            return Task::none();
+        };
+        list_mut(&mut rules, *list).remove(&site);
+        self.update(Message::Rules(rules))
+    }
+
+    /// "Allow" next to a site refused lately
+    pub(super) fn allow_refused(&mut self, site: String) -> Task<Message> {
+        let Some(mut rules) = self.shown_rules() else {
+            return Task::none();
+        };
+        self.refused.retain(|(refused, _)| *refused != site);
+        if rules.allowed_sites.len() < parental_sites::MAX_SITES {
+            rules.allowed_sites.insert(site);
+        }
+        self.update(Message::Rules(rules))
+    }
+
     /// A child's list of sites: blocked (with the social networks),
     /// exceptions to the filter, or allowed (with the sites refused lately,
     /// for "Only allowed sites")
@@ -68,6 +117,14 @@ impl App {
                 &rules.allowed_sites,
                 tr(
                     "Only these sites open, with the fonts and libraries many sites load from elsewhere.",
+                ),
+            ),
+            SiteList::School => (
+                tr("Sites for school for {}"),
+                tr("Add a site, for example vikidia.org"),
+                &rules.school_sites,
+                tr(
+                    "Once the screen time is used up, only these sites open, with the fonts and libraries many sites load from elsewhere.",
                 ),
             ),
         };
