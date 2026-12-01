@@ -160,7 +160,7 @@ fn days_title(days: Days) -> String {
     }
 }
 
-/// A day's tile: lighter than its row, as the mockups; the days picked
+/// A day's tile: lighter than its row; the days picked
 /// outlined in the accent color
 fn day_style(picked: bool) -> theme::Button {
     fn style(
