@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the Sterenn OS logo SVGs.
+"""Generate the Celenn OS logo SVGs.
 
 The mark, "sky layers", is drawn by mark.py. The wordmark uses Manrope
 SemiBold outlines (glyphs.json, written by glyphs.py), so the SVGs need no
@@ -25,12 +25,12 @@ WORDS = json.loads((HERE / "glyphs.json").read_text())
 ASCENDER, BASELINE, TEXT_X = 54.0, 73.0, 118
 
 
-def svg(viewbox, body, title="Sterenn OS"):
+def svg(viewbox, body, title="Celenn OS"):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{viewbox}">'
             f"<title>{title}</title>{body}</svg>\n")
 
 
-def horizontal(fill, colors, word="sterenn"):
+def horizontal(fill, colors, word="celenn"):
     """The mark, then the word, in a box 100 units high."""
     letters = WORDS[word]
     scale = ASCENDER / letters["ascender"]
@@ -40,7 +40,7 @@ def horizontal(fill, colors, word="sterenn"):
     return svg(f"0 0 {TEXT_X + letters['width'] * scale + 6:.1f} 100", body)
 
 
-def name(fill, word="Sterenn OS"):
+def name(fill, word="Celenn OS"):
     """The word alone, in a box that fits its letters (the overshoot of the
     round ones included), for a page that sets it beside its own mark."""
     letters = WORDS[word]
@@ -79,29 +79,29 @@ def favicon():
                f"<style>@media (prefers-color-scheme: light){{{style}}}</style>{paths}")
 
 
-# The mark, also installed as the sterenn-logo icon (os-release's LOGO, the
+# The mark, also installed as the celenn-logo icon (os-release's LOGO, the
 # first steps tour)
 for path in (HERE, SHARE / "icons/hicolor/scalable/apps", SHARE / "pixmaps"):
-    (path / "sterenn-logo.svg").write_text(svg("-50 -50 100 100", mark.svg()))
-# One-color mark for symbolic uses (the Sterenn OS group of the App Library),
+    (path / "celenn-logo.svg").write_text(svg("-50 -50 100 100", mark.svg()))
+# One-color mark for symbolic uses (the Celenn OS group of the App Library),
 # with wider gaps; the desktop recolors symbolic icons, #bebebe is only the
 # convention
 for path in (HERE, SHARE / "icons/hicolor/symbolic/apps"):
-    (path / "sterenn-logo-symbolic.svg").write_text(
+    (path / "celenn-logo-symbolic.svg").write_text(
         svg("-50 -50 100 100", mark.svg("#bebebe", mark.GAP_SMALL)))
-(HERE / "sterenn-logo-horizontal-dark.svg").write_text(horizontal("#e6f3ff", mark.COLORS))
-(HERE / "sterenn-logo-horizontal-light.svg").write_text(horizontal("#0b2a8a", mark.COLORS_LIGHT))
-# Mark + "Sterenn OS", for the default wallpaper and the boot screen
-(HERE / "sterenn-os-logo-horizontal-dark.svg").write_text(
-    horizontal("#e6f3ff", mark.COLORS, "Sterenn OS"))
-# For the website: "Sterenn OS" alone, beside the mark in the header and the
+(HERE / "celenn-logo-horizontal-dark.svg").write_text(horizontal("#e6f3ff", mark.COLORS))
+(HERE / "celenn-logo-horizontal-light.svg").write_text(horizontal("#0b2a8a", mark.COLORS_LIGHT))
+# Mark + "Celenn OS", for the default wallpaper and the boot screen
+(HERE / "celenn-os-logo-horizontal-dark.svg").write_text(
+    horizontal("#e6f3ff", mark.COLORS, "Celenn OS"))
+# For the website: "Celenn OS" alone, beside the mark in the header and the
 # footer, and the mark as the pages' icon
-(HERE / "sterenn-os-name-dark.svg").write_text(name("#e6f3ff"))
-(HERE / "sterenn-favicon.svg").write_text(favicon())
+(HERE / "celenn-os-name-dark.svg").write_text(name("#e6f3ff"))
+(HERE / "celenn-favicon.svg").write_text(favicon())
 # The mark as a 512 px PNG (Artifact Hub, image-template.env), and the
 # horizontal logo 200 px high for the website's link previews (og:image)
 if shutil.which("rsvg-convert"):
-    subprocess.run(["rsvg-convert", "-w", "512", "-h", "512", str(HERE / "sterenn-logo.svg"),
-                    "-o", str(HERE / "sterenn-logo.png")], check=True)
-    subprocess.run(["rsvg-convert", "-h", "200", str(HERE / "sterenn-logo-horizontal-dark.svg"),
+    subprocess.run(["rsvg-convert", "-w", "512", "-h", "512", str(HERE / "celenn-logo.svg"),
+                    "-o", str(HERE / "celenn-logo.png")], check=True)
+    subprocess.run(["rsvg-convert", "-h", "200", str(HERE / "celenn-logo-horizontal-dark.svg"),
                     "-o", str(HERE.parents[1] / "website/og-logo.png")], check=True)

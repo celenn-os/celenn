@@ -1,16 +1,16 @@
 #!/usr/bin/python3
-"""Write the Sterenn OS logo as terminal art for fastfetch.
+"""Write the Celenn OS logo as terminal art for fastfetch.
 
-Writes system_files/usr/share/ublue-os/fastfetch/sterenn-{dark,light}.txt
+Writes system_files/usr/share/ublue-os/fastfetch/celenn-{dark,light}.txt
 (24-bit color art, shown by `fastfetch` through ublue-fastfetch). The light
 version uses the mark's colors for light backgrounds (branding/logo/mark.py),
 where its palest blue would fade away.
 
 The art is text: each cell that holds part of the mark is one glyph of the
-Sterenn Prompt font (branding/prompt-font), which draws the mark's exact
+Celenn Prompt font (branding/prompt-font), which draws the mark's exact
 shape inside that cell, in the cell's color. So the disc is as round and its
 edges as smooth as text, at any zoom. Cells keep the terminal's own
-background (no background colors): the Sterenn OS terminal is translucent,
+background (no background colors): the Celenn OS terminal is translucent,
 and an opaque background would show as dark squares around the shapes.
 
 Needs fontTools: python3 branding/fastfetch/build.py
@@ -61,8 +61,8 @@ def render(colors, out: pathlib.Path) -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    render(mark.COLORS, OUT / "sterenn-dark.txt")
-    render(mark.COLORS_LIGHT, OUT / "sterenn-light.txt")
+    render(mark.COLORS, OUT / "celenn-dark.txt")
+    render(mark.COLORS_LIGHT, OUT / "celenn-light.txt")
 
 
 if __name__ == "__main__":

@@ -24,13 +24,13 @@ dnf5 -y install \
 # first page of our tour): named here so the image never ships without it
 dnf5 -y install orca
 
-# The COSMIC version Sterenn OS is tested against (also checked by
+# The COSMIC version Celenn OS is tested against (also checked by
 # `just helpers-keys` before the helper stages): a new version comes through
 # the pull request of check-cosmic-version.yml, which moves cosmic-version.
 pinned="$(grep -v '^#' /ctx/build_files/cosmic-version | tr -d '[:space:]')"
 installed="$(rpm -q --qf '%{VERSION}' cosmic-settings)"
 if [[ "${installed}" != "${pinned}" ]]; then
-    echo "COSMIC ${installed} installed, but Sterenn OS is pinned to ${pinned} (build_files/cosmic-version)" >&2
+    echo "COSMIC ${installed} installed, but Celenn OS is pinned to ${pinned} (build_files/cosmic-version)" >&2
     exit 1
 fi
 
@@ -56,7 +56,7 @@ dnf5 -y install --skip-unavailable \
 # Virtual machines (GNOME Boxes, virt-manager). spice-vdagent: clipboard
 # sharing, and the window size sent to the virtual graphics card; it only
 # starts when a SPICE channel is present. COSMIC does not switch to that size
-# by itself: /usr/libexec/sterenn-vm-display does, with wlr-randr.
+# by itself: /usr/libexec/celenn-vm-display does, with wlr-randr.
 # qemu-guest-agent: lets the host shut the system down cleanly, read its
 # network addresses and sync its clock; it only starts when the virtual
 # machine has its channel.
@@ -65,36 +65,36 @@ systemctl enable cosmic-greeter.service
 
 # COSMIC's first-run assistant (cosmic-initial-setup) does not open: the
 # installer has already set the language, keyboard layout, time zone and the
-# account, and Sterenn OS sets the appearance and panel layout. It exits at
+# account, and Celenn OS sets the appearance and panel layout. It exits at
 # once when ~/.config/cosmic-initial-setup-done exists, which new accounts get
 # from /etc/skel. Its accessibility page is replaced by the accessibility row
 # on the first page of our tour below. (Its OEM mode, run by a
 # "cosmic-initial-setup" system user whose home is not made from /etc/skel,
-# is not used on Sterenn OS: Anaconda creates the account.)
+# is not used on Celenn OS: Anaconda creates the account.)
 mkdir -p /etc/skel/.config
 touch /etc/skel/.config/cosmic-initial-setup-done
 
-# Sterenn OS's own first steps tour (/usr/libexec/sterenn-tour, built
+# Celenn OS's own first steps tour (/usr/libexec/celenn-tour, built
 # with libcosmic in Containerfile.helpers), opened once at the first login
 # of each new account: the autostart entry only acts while
-# ~/.config/sterenn/first-steps-pending exists, which new accounts get
-# from /etc/skel (see /usr/libexec/sterenn-first-steps-autostart).
-mkdir -p /etc/skel/.config/sterenn
-touch /etc/skel/.config/sterenn/first-steps-pending
+# ~/.config/celenn/first-steps-pending exists, which new accounts get
+# from /etc/skel (see /usr/libexec/celenn-first-steps-autostart).
+mkdir -p /etc/skel/.config/celenn
+touch /etc/skel/.config/celenn/first-steps-pending
 
-# The Updates launcher (Sterenn OS Tools on its Updates page, built with the
+# The Updates launcher (Celenn OS Tools on its Updates page, built with the
 # tour) replaces the "System Update" launcher of Bluefin's shared files, which
 # ran `ujust update` in a terminal: its "Check now" runs the same update
 # (uupd-manual.service), and `ujust update` stays for the terminal.
-# /usr/libexec/sterenn-updates, its earlier program (the tour, tests),
+# /usr/libexec/celenn-updates, its earlier program (the tour, tests),
 # opens the same page.
 rm -f /usr/share/applications/system-update.desktop
-ln -sf sterenn-tools /usr/libexec/sterenn-updates
+ln -sf celenn-tools /usr/libexec/celenn-updates
 
 systemctl set-default graphical.target
 
 # Fedora's default wallpaper for this release (day/night), offered in COSMIC
-# Settings next to the Sterenn OS one. (Fedora 44 has no extras package.)
+# Settings next to the Celenn OS one. (Fedora 44 has no extras package.)
 dnf5 -y install "f${FEDORA_MAJOR_VERSION}-backgrounds-base"
 
 # COSMIC Settings lists every image under /usr/share/backgrounds, following
@@ -123,7 +123,7 @@ done < <(find /usr/share/backgrounds -type f -regextype egrep \
 find /usr/share/backgrounds -mindepth 1 -type d -empty -delete
 # COSMIC Settings lists the wallpapers in folder order (alphabetical in the
 # deployed image): move COSMIC's own wallpapers after ours ("cosmic" sorts after
-# "sterenn", but other folders may come between).
+# "celenn", but other folders may come between).
 if [[ -d /usr/share/backgrounds/cosmic ]]; then
     mv /usr/share/backgrounds/cosmic /usr/share/backgrounds/cosmic-desktop
 fi
@@ -137,23 +137,23 @@ ls /usr/share/cosmic/com.system76.CosmicSettings.Shortcuts/v1/ || true
 # Defaults that accounts may still hold as a copy from an earlier image:
 # Fedora's packaged COSMIC defaults (before ours replace them), COSMIC's
 # earlier default themes and built-in defaults (build_files/previous_defaults).
-# sterenn-migrate-defaults resets such copies when a default changes.
-PREVIOUS_DEFAULTS=/usr/share/sterenn/previous-defaults.list
+# celenn-migrate-defaults resets such copies when a default changes.
+PREVIOUS_DEFAULTS=/usr/share/celenn/previous-defaults.list
 mkdir -p "$(dirname "${PREVIOUS_DEFAULTS}")"
 {
-    /usr/libexec/sterenn-migrate-defaults --hash-tree /usr/share/cosmic
+    /usr/libexec/celenn-migrate-defaults --hash-tree /usr/share/cosmic
     for variant in /ctx/previous_defaults/theme/*/cosmic /ctx/build_files/previous_defaults/*/; do
-        /usr/libexec/sterenn-migrate-defaults --hash-tree "${variant}"
+        /usr/libexec/celenn-migrate-defaults --hash-tree "${variant}"
     done
 } | sort -u >"${PREVIOUS_DEFAULTS}"
 wc -l "${PREVIOUS_DEFAULTS}"
 
-# Sterenn OS defaults (wallpaper, theme, dock, extra shortcuts) and boot
+# Celenn OS defaults (wallpaper, theme, dock, extra shortcuts) and boot
 # screen (Plymouth theme)
 # were copied before these packages were installed; apply them again so they
 # win over the packaged files.
-cp -a /ctx/system_files/sterenn/usr/share/cosmic/. /usr/share/cosmic/
-cp -a /ctx/system_files/sterenn/usr/share/plymouth/. /usr/share/plymouth/
+cp -a /ctx/system_files/celenn/usr/share/cosmic/. /usr/share/cosmic/
+cp -a /ctx/system_files/celenn/usr/share/plymouth/. /usr/share/plymouth/
 # The left of the top panel: the app library, the launcher (search) and the
 # workspaces buttons, which our dock leaves out (its applets in
 # system_files). The status icons on the right stay as COSMIC packages them.
@@ -178,11 +178,11 @@ fi
 
 # COSMIC's own theme bundles ("constellations": COSMIC, Dunes, Mirror Grove,
 # Still Peaks, Universe in four colors, each dark and light), shown next to
-# Sterenn Dark and Sterenn Light in Settings > Appearance. System76 ships them in
+# Celenn Dark and Celenn Light in Settings > Appearance. System76 ships them in
 # cosmic-theme-bundles, which Fedora doesn't package: taken from upstream at a
 # pinned commit. Their wallpapers (Git LFS, checked against the LFS pointers)
 # go with COSMIC's in cosmic-desktop, their icon themes (Universe) in
-# /usr/share/icons. Sterenn's own bundles and defaults stay as they are.
+# /usr/share/icons. Celenn's own bundles and defaults stay as they are.
 # Updated by Renovate (latest commit of the master branch, see .github/renovate.json5)
 THEME_BUNDLES_REPO="https://github.com/pop-os/cosmic-theme-bundles.git"
 THEME_BUNDLES_COMMIT="792870f4adbe13eb5c178f530f7e5b7aedfc6bb6"
@@ -219,7 +219,7 @@ cp -a "${bundles_src}/resources/icons/." /usr/share/icons/
 for bundle in "${bundles_src}"/resources/default_schema/com.system76.CosmicThemeBundle.*; do
     slug="${bundle##*CosmicThemeBundle.}"
     slug="${slug%%.*}"
-    if [[ "${slug}" == sterenn-* ]]; then
+    if [[ "${slug}" == celenn-* ]]; then
         echo "Upstream bundle ${slug} would replace ours" >&2
         exit 1
     fi
@@ -239,25 +239,25 @@ for background in /usr/share/cosmic/com.system76.CosmicThemeBundle.*.Background/
 done
 rm -rf "${bundles_src}"
 
-# Sterenn OS boot screen: Fedora's BGRT theme (the PC maker's logo from the
+# Celenn OS boot screen: Fedora's BGRT theme (the PC maker's logo from the
 # firmware, so the boot stays flicker-free) with our images. When the firmware
-# has no logo (virtual machines, some PCs), the Sterenn OS mark is shown in
-# its place (bgrt-fallback.png). The spinner is tinted blue and the Sterenn OS
+# has no logo (virtual machines, some PCs), the Celenn OS mark is shown in
+# its place (bgrt-fallback.png). The spinner is tinted blue and the Celenn OS
 # logo replaces Fedora's at the bottom (watermark.png). The other images
 # (password prompt...) are Fedora's spinner ones. The background stays black
 # to match the firmware screen. The initramfs is regenerated in 60-initramfs.sh.
-PLYMOUTH_THEME=/usr/share/plymouth/themes/sterenn
+PLYMOUTH_THEME=/usr/share/plymouth/themes/celenn
 for image in /usr/share/plymouth/themes/spinner/*.png; do
     [[ -e "${PLYMOUTH_THEME}/$(basename "${image}")" ]] || cp -a "${image}" "${PLYMOUTH_THEME}/"
 done
-sed -e 's|^Name=.*|Name=Sterenn OS|' \
-    -e 's|^Description=.*|Description=Sterenn OS boot screen, based on the BGRT theme|' \
+sed -e 's|^Name=.*|Name=Celenn OS|' \
+    -e 's|^Description=.*|Description=Celenn OS boot screen, based on the BGRT theme|' \
     -e "s|^ImageDir=.*|ImageDir=${PLYMOUTH_THEME}|" \
-    /usr/share/plymouth/themes/bgrt/bgrt.plymouth > "${PLYMOUTH_THEME}/sterenn.plymouth"
-cat "${PLYMOUTH_THEME}/sterenn.plymouth"
-plymouth-set-default-theme sterenn
+    /usr/share/plymouth/themes/bgrt/bgrt.plymouth > "${PLYMOUTH_THEME}/celenn.plymouth"
+cat "${PLYMOUTH_THEME}/celenn.plymouth"
+plymouth-set-default-theme celenn
 # The login screen takes over from the boot screen without a black screen
-# (drop-in cosmic-greeter.service.d/10-sterenn-boot-screen.conf): it must
+# (drop-in cosmic-greeter.service.d/10-celenn-boot-screen.conf): it must
 # no longer wait for Plymouth to quit. A drop-in cannot remove an ordering,
 # so it is taken out of the packaged unit.
 GREETER_UNIT=/usr/lib/systemd/system/cosmic-greeter.service
@@ -266,5 +266,5 @@ grep -q '^After=.*plymouth-quit-wait\.service' "${GREETER_UNIT}"
 sed -i -E -e '/^After=/ s/[[:space:]]*plymouth-quit-wait\.service//' -e '/^After=[[:space:]]*$/d' \
     "${GREETER_UNIT}"
 grep '^After=' "${GREETER_UNIT}"
-# Dark GTK defaults (zz1-sterenn.gschema.override)
+# Dark GTK defaults (zz1-celenn.gschema.override)
 glib-compile-schemas /usr/share/glib-2.0/schemas

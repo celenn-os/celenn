@@ -1,4 +1,4 @@
-// Sterenn OS Tools: "How it works", under the first row of the tools that
+// Celenn OS Tools: "How it works", under the first row of the tools that
 // have only one (Protect your files, Print and scan, Spare the battery,
 // Microsoft fonts, NVIDIA driver, Go back): two or three steps, each a
 // sentence and a line under it, so that the page tells more than its tile.
@@ -77,7 +77,7 @@ pub const FONTS: Steps = &[
 pub const NVIDIA_SWITCH: Steps = &[
     (
         "Click “Use it”",
-        "Sterenn OS downloads its NVIDIA edition in the background. Your files and apps stay as they are.",
+        "Celenn OS downloads its NVIDIA edition in the background. Your files and apps stay as they are.",
     ),
     (
         "Restart when it is ready",
@@ -101,7 +101,7 @@ pub const NVIDIA_KEY: Steps = &[
         "Then Continue and Yes. The keyboard may be in QWERTY.",
     ),
     (
-        "Type sterennos, then choose Reboot",
+        "Type celennos, then choose Reboot",
         "The driver loads from then on. This is asked only once.",
     ),
 ];
@@ -110,7 +110,7 @@ pub const NVIDIA_KEY: Steps = &[
 pub const NVIDIA_IN_USE: Steps = &[
     (
         "Nothing to install",
-        "NVIDIA's driver is part of Sterenn OS: it comes with each new version.",
+        "NVIDIA's driver is part of Celenn OS: it comes with each new version.",
     ),
     (
         "Something wrong after an update?",
@@ -133,7 +133,7 @@ pub const ROLLBACK: Steps = &[
     ),
 ];
 
-/// Every text, for the translation check (sterenn-tools --check)
+/// Every text, for the translation check (celenn-tools --check)
 pub fn texts() -> Vec<&'static str> {
     let mut texts = vec!["How it works"];
     for steps in [

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Foreground layer of the Sterenn OS logo scene (the website's header image),
+"""Foreground layer of the Celenn OS logo scene (the website's header image),
 as a transparent SVG.
 
 The logo mark as a planet: the three bands of ../logo/mark.py, lit from the
@@ -23,7 +23,7 @@ PR = mark.R * SCALE
 BANDS = (("#b4efff", "#7fe0ff", "#4fb6ef"), ("#7fb0ff", "#4f8dff", "#2f62e0"), ("#3a64dc", "#1d47c4", "#13308c"))
 
 o = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}">',
-     '<title>Sterenn OS</title><defs>']
+     '<title>Celenn OS</title><defs>']
 for i, (light, mid, dark) in enumerate(BANDS):
     o.append(f'<linearGradient id="band{i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{light}"/>'
              f'<stop offset=".5" stop-color="{mid}"/><stop offset="1" stop-color="{dark}"/></linearGradient>')

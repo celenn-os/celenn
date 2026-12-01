@@ -1,4 +1,4 @@
-// Sterenn OS Tools, the toolbox (overview.rs): what its tiles said when they
+// Celenn OS Tools, the toolbox (overview.rs): what its tiles said when they
 // were last read in full, kept in the cache folder. The next window shows it
 // from its first frame, while it reads what they say now, so that a caption
 // changes only when what it tells changed.
@@ -7,7 +7,7 @@ use super::*;
 
 /// The kept tiles (Remembered), in the cache folder
 fn kept_path() -> PathBuf {
-    crate::system::xdg("XDG_CACHE_HOME", ".cache").join("sterenn/toolbox.json")
+    crate::system::xdg("XDG_CACHE_HOME", ".cache").join("celenn/toolbox.json")
 }
 
 /// What the toolbox's tiles said when it was last read in full, in the
@@ -84,8 +84,8 @@ pub fn tile_shown(now: Summary, read: bool, kept: Option<&Summary>) -> Summary {
 /// Keeps what the tiles say for the next window, in the background. Not
 /// what a preview shows (made-up states for screenshots).
 pub fn keep_tiles(tiles: &[(Tool, Summary)]) {
-    if std::env::var_os("STERENN_TOOLS_PREVIEW").is_some()
-        || std::env::var_os("STERENN_UPDATES_STATUS_JSON").is_some()
+    if std::env::var_os("CELENN_TOOLS_PREVIEW").is_some()
+        || std::env::var_os("CELENN_UPDATES_STATUS_JSON").is_some()
     {
         return;
     }

@@ -1,4 +1,4 @@
-// Sterenn OS Updates: the system version in one window, without jargon.
+// Celenn OS Updates: the system version in one window, without jargon.
 //
 //   - the current version, a "Check now" button (uupd-manual.service, the
 //     same update as the daily timer: system, flatpaks, Homebrew), a
@@ -19,18 +19,18 @@
 //     back to.
 //
 // Changing the version needs root: the app runs
-// /usr/libexec/sterenn-updates-helper through pkexec, which asks for an
-// administrator password (polkit action io.github.sterenn_os.updates.manage)
+// /usr/libexec/celenn-updates-helper through pkexec, which asks for an
+// administrator password (polkit action io.github.celenn_os.updates.manage)
 // and only accepts those changes. After going back, that helper records
-// the version left behind (/var/lib/sterenn/update-hold), so that the
-// automatic updates do not install it again (/usr/libexec/sterenn-bootc);
+// the version left behind (/var/lib/celenn/update-hold), so that the
+// automatic updates do not install it again (/usr/libexec/celenn-bootc);
 // they start again with the next version.
 // No notifications: the system updates by itself, this is for when people
 // want to look or act.
 //
-// This is the first page of Sterenn OS Tools (tools.rs), which the Updates
-// launcher opens directly (`sterenn-tools --updates`, and
-// /usr/libexec/sterenn-updates, a link to it). The versions on the disk are
+// This is the first page of Celenn OS Tools (tools.rs), which the Updates
+// launcher opens directly (`celenn-tools --updates`, and
+// /usr/libexec/celenn-updates, a link to it). The versions on the disk are
 // read by updates_status.rs.
 //
 // The look is the tours' (main.rs): same banner, title, rows and buttons.
@@ -56,8 +56,8 @@ mod rollback;
 mod details;
 pub use details::TEXTS as DETAILS_TEXTS;
 
-const HELPER: &str = "/usr/libexec/sterenn-updates-helper";
-const RELEASES: &str = "https://github.com/sterenn-os/sterenn/releases";
+const HELPER: &str = "/usr/libexec/celenn-updates-helper";
+const RELEASES: &str = "https://github.com/celenn-os/celenn/releases";
 
 /// Every text, for the translation check
 pub const TEXTS: &[&str] = &[

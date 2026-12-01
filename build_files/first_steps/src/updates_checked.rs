@@ -1,4 +1,4 @@
-// Sterenn OS Tools, Update: when the system last looked for an update and
+// Celenn OS Tools, Update: when the system last looked for an update and
 // found its way, for "Checked today at 14:05" (updates_page.rs). The daily
 // timer runs uupd.service and Check now runs uupd-manual.service: systemd
 // keeps when each one last ended, and how, readable without root.

@@ -7,7 +7,7 @@ index 0d9c17e..9b8001c 100644
  authenticating = Authentifizierung ...
  on-screen-keyboard = Bildschirmtastatur
 +
-+# Sterenn OS: "Switch user"
++# Celenn OS: "Switch user"
 +switch-user = Benutzer wechseln
 +session-open = Sitzung bereits geöffnet
 +power-sessions-open = Eine Sitzung ist noch geöffnet. Setzen Sie sie fort, um den Computer herunterzufahren oder neu zu starten.
@@ -20,7 +20,7 @@ index fa77b09..10ff6b0 100644
  auth-error-maxtries = Too many failed authentication attempts.
  auth-error-account = Account is unavailable or disabled.
 +
-+# Sterenn OS: "Switch user"
++# Celenn OS: "Switch user"
 +switch-user = Switch user
 +session-open = Session already open
 +power-sessions-open = A session is still open. Resume it to shut down or restart the computer.
@@ -33,7 +33,7 @@ index 5ee8b9d..cadfd45 100644
  suspend = Suspender
  user = Usuario
 +
-+# Sterenn OS: "Switch user"
++# Celenn OS: "Switch user"
 +switch-user = Otro usuario
 +session-open = Sesión ya abierta
 +power-sessions-open = Todavía hay una sesión abierta. Retómela para apagar o reiniciar el equipo.
@@ -46,7 +46,7 @@ index decd058..778b02a 100644
  auth-error-account = Compte indisponible ou désactivé.
  on-screen-keyboard = Clavier virtuel
 +
-+# Sterenn OS: "Switch user"
++# Celenn OS: "Switch user"
 +switch-user = Autre utilisateur
 +session-open = Session déjà ouverte
 +power-sessions-open = Une session est encore ouverte. Reprenez-la pour éteindre ou redémarrer l’ordinateur.
@@ -59,7 +59,7 @@ index f01391a..666136c 100644
  suspend = Sospendi
  user = Utente
 +
-+# Sterenn OS: "Switch user"
++# Celenn OS: "Switch user"
 +switch-user = Cambia utente
 +session-open = Sessione già aperta
 +power-sessions-open = Una sessione è ancora aperta. Riprendila per spegnere o riavviare il computer.
@@ -72,7 +72,7 @@ index c50a72b..4c990b8 100644
  auth-error-account = A conta está indisponível ou desativada.
  on-screen-keyboard = Teclado virtual
 +
-+# Sterenn OS: "Switch user"
++# Celenn OS: "Switch user"
 +switch-user = Trocar de usuário
 +session-open = Sessão já aberta
 +power-sessions-open = Ainda há uma sessão aberta. Retome-a para desligar ou reiniciar o computador.
@@ -84,7 +84,7 @@ index 0a768cf..d3381d6 100644
      pub surface_ids: HashMap<WlOutput, SurfaceId>,
      pub subsurface_outputs: HashMap<SurfaceId, WlOutput>,
      pub surface_images: HashMap<SurfaceId, widget::image::Handle>,
-+    /// Sterenn OS: the wallpapers already read, by file: switching to an
++    /// Celenn OS: the wallpapers already read, by file: switching to an
 +    /// account with the same wallpaper (or back to one) shows the picture
 +    /// already decoded instead of decoding the file again, which held the
 +    /// screen for a moment at each switch
@@ -120,7 +120,7 @@ index 0a768cf..d3381d6 100644
      }
  }
 +
-+/// Sterenn OS: the "i" icon of a login message, colored with the text color
++/// Celenn OS: the "i" icon of a login message, colored with the text color
 +/// when drawn
 +static INFO_ICON: std::sync::LazyLock<widget::svg::Handle> = std::sync::LazyLock::new(|| {
 +    widget::svg::Handle::from_memory(
@@ -130,7 +130,7 @@ index 0a768cf..d3381d6 100644
 +    )
 +});
 +
-+/// Sterenn OS: a login message (wrong password, or a login refused by
++/// Celenn OS: a login message (wrong password, or a login refused by
 +/// parental controls) in a light box with an icon, in the text color: the
 +/// upstream pure red text could hardly be read over the dark blue panel, and
 +/// sounded alarming to a child
@@ -175,14 +175,14 @@ index 0a768cf..d3381d6 100644
 +    .into()
 +}
 +
-+/// Sterenn OS: the picture COSMIC Settings gives a new account
++/// Celenn OS: the picture COSMIC Settings gives a new account
 +const DEFAULT_PICTURE: &str = "/usr/share/pixmaps/faces/pop-robot.png";
 +
-+/// Sterenn OS: how round the corners of an account picture are, as a share of
-+/// its side, as in the Sterenn OS apps (the tour, parental controls)
++/// Celenn OS: how round the corners of an account picture are, as a share of
++/// its side, as in the Celenn OS apps (the tour, parental controls)
 +pub const PICTURE_CORNER: f32 = 0.21;
 +
-+/// Sterenn OS: an account picture (COSMIC's default one for an account
++/// Celenn OS: an account picture (COSMIC's default one for an account
 +/// without a picture) as a square with rounded corners and a smooth edge: the
 +/// image widget's own rounding has a jagged one. A picture that is not square
 +/// is cut to its middle square instead of being stretched. The picture as it
@@ -214,7 +214,7 @@ index 0a768cf..d3381d6 100644
 +    ))
 +}
 +
-+/// Sterenn OS: how much of the pixel centered on (x, y) lies inside a rounded
++/// Celenn OS: how much of the pixel centered on (x, y) lies inside a rounded
 +/// square `size` pixels wide (0 to 1), from its signed distance to the edge,
 +/// so that the edge is smooth
 +fn rounded_coverage(size: f32, x: f32, y: f32) -> f32 {
@@ -234,7 +234,7 @@ index 2ca3ff2..6499f15 100644
          user_icons: user_datas
              .iter_mut()
 -            .map(|d| d.icon_opt.take().map(widget::image::Handle::from_bytes))
-+            // Sterenn OS: pictures with rounded corners, and COSMIC's default
++            // Celenn OS: pictures with rounded corners, and COSMIC's default
 +            // one for an account without a picture
 +            .map(|d| common::account_picture(d.icon_opt.take()))
              .collect(),
@@ -244,7 +244,7 @@ index 2ca3ff2..6499f15 100644
      Ok(())
  }
  
-+/// Sterenn OS: the 2 px ring around an account avatar (64 px picture, 4 px
++/// Celenn OS: the 2 px ring around an account avatar (64 px picture, 4 px
 +/// padding), following the picture's rounded corners 2 px away from its edge,
 +/// colored with the accent color when drawn
 +static USER_RING: LazyLock<widget::svg::Handle> = LazyLock::new(|| {
@@ -265,15 +265,15 @@ index 2ca3ff2..6499f15 100644
      Surface(surface::Action<Message>),
      Suspend,
      Username(String),
-+    /// Sterenn OS: the pointer entered (true) or left (false) an account avatar
++    /// Celenn OS: the pointer entered (true) or left (false) an account avatar
 +    UserHover(String, bool),
-+    /// Sterenn OS: the accounts with a session open on the screen ("Switch
++    /// Celenn OS: the accounts with a session open on the screen ("Switch
 +    /// user"), with its id
 +    OpenSessions(std::collections::BTreeMap<String, String>),
-+    /// Sterenn OS: an open session could not be resumed, or the computer
++    /// Celenn OS: an open session could not be resumed, or the computer
 +    /// could not be powered off or restarted
 +    SwitchUserError(String),
-+    /// Sterenn OS: a question of greetd's login, apart from the edits of the
++    /// Celenn OS: a question of greetd's login, apart from the edits of the
 +    /// password field, which are prompts too
 +    Question(common::Message),
      EnterUser(bool, String),
@@ -283,24 +283,24 @@ index 2ca3ff2..6499f15 100644
      surface_id_pairs: Vec<(window::Id, window::Id)>,
  
      randr_list: Option<cosmic_randr_shell::List>,
-+    /// Sterenn OS: the display settings last applied (cosmic-randr KDL)
++    /// Celenn OS: the display settings last applied (cosmic-randr KDL)
 +    randr_applied: Option<String>,
  
      accessibility: Accessibility,
      authenticating: bool,
-+    /// Sterenn OS: the account avatar under the pointer
++    /// Celenn OS: the account avatar under the pointer
 +    hovered_username: Option<String>,
-+    /// Sterenn OS: the accounts with a session open on the screen, with its
++    /// Celenn OS: the accounts with a session open on the screen, with its
 +    /// id: their password resumes it ("Switch user")
 +    open_sessions: std::collections::BTreeMap<String, String>,
-+    /// Sterenn OS: the login was cancelled and the greeter has not connected
++    /// Celenn OS: the login was cancelled and the greeter has not connected
 +    /// to greetd again: what greetd still sends is for that login
 +    login_cancelled: bool,
-+    /// Sterenn OS: the password field stays on screen while the next login
++    /// Celenn OS: the password field stays on screen while the next login
 +    /// starts (another account picked, a password refused), and keeps what
 +    /// is typed meanwhile
 +    awaiting_question: bool,
-+    /// Sterenn OS: a password entered before that login asked for it
++    /// Celenn OS: a password entered before that login asked for it
 +    queued_answer: Option<String>,
  }
  
@@ -311,7 +311,7 @@ index 2ca3ff2..6499f15 100644
                              Some(value) => {
 -                                // Only show password input when not authenticating
 -                                if !self.authenticating {
-+                                // Sterenn OS: shown while the password is
++                                // Celenn OS: shown while the password is
 +                                // checked too (it went away, moving the panel)
 +                                {
                                      let text_input_id = self
@@ -322,7 +322,7 @@ index 2ca3ff2..6499f15 100644
                                          column = column.push(widget::text(fl!("caps-lock")));
                                      } else if self.common.error_opt.is_none() {
 -                                        column = column.push(widget::text(""));
-+                                        // Sterenn OS: the password resumes an
++                                        // Celenn OS: the password resumes an
 +                                        // open session ("Switch user")
 +                                        if self
 +                                            .open_sessions
@@ -354,7 +354,7 @@ index 2ca3ff2..6499f15 100644
                  }
              }
  
-+            // Sterenn OS: a message stays while another password is checked,
++            // Celenn OS: a message stays while another password is checked,
 +            // with the spinner in the line under it
 +            if self.authenticating
 +                && let Some(error) = &self.common.error_opt
@@ -372,7 +372,7 @@ index 2ca3ff2..6499f15 100644
 -                    widget::text(error)
 -                        .class(theme::Text::Color(iced::Color::from_rgb(1.0, 0.0, 0.0))),
 -                );
-+                // Sterenn OS: in a readable box instead of red text
++                // Celenn OS: in a readable box instead of red text
 +                column = column.push(common::message_box(error));
                  if !self.common.caps_lock {
                      column = column.push(widget::text(""));
@@ -382,7 +382,7 @@ index 2ca3ff2..6499f15 100644
              }
  
 -            id_container(
-+            // Sterenn OS: with 2 to 8 accounts, show them as a row of avatars
++            // Celenn OS: with 2 to 8 accounts, show them as a row of avatars
 +            // (two rows from 5) to pick one in a click; the users menu stays.
 +            // The rows are put under the 280 px column, as a row of 4 is wider
 +            let mut user_rows_opt = None;
@@ -436,7 +436,7 @@ index 2ca3ff2..6499f15 100644
 +                                    })),
 +                            );
 +                        }
-+                        // Sterenn OS: a mark on the accounts whose session is
++                        // Celenn OS: a mark on the accounts whose session is
 +                        // open ("Switch user")
 +                        if self.open_sessions.contains_key(name) {
 +                            avatar = avatar.push(
@@ -521,7 +521,7 @@ index 2ca3ff2..6499f15 100644
          }
      }
  
-+    /// Sterenn OS: cancels greetd's login. The password field stays on
++    /// Celenn OS: cancels greetd's login. The password field stays on
 +    /// screen, emptied, until the next login asks its first question: it
 +    /// went away and came back, which moved the whole panel
 +    fn cancel_login(&mut self) {
@@ -540,7 +540,7 @@ index 2ca3ff2..6499f15 100644
 +        self.send_request(Request::CancelSession);
 +    }
 +
-+    /// Sterenn OS: puts the keyboard focus back in the password field
++    /// Celenn OS: puts the keyboard focus back in the password field
 +    /// (clicking an account takes it away)
 +    fn focus_prompt(&self) -> Task<Message> {
 +        self.common
@@ -571,7 +571,7 @@ index 2ca3ff2..6499f15 100644
  
      /// Handle application events here.
      fn update(&mut self, message: Self::Message) -> Task<Message> {
-+        // Sterenn OS: what greetd still sends for a cancelled login comes
++        // Celenn OS: what greetd still sends for a cancelled login comes
 +        // before the greeter connects again, and is not for the next login
 +        if self.login_cancelled
 +            && matches!(
@@ -585,7 +585,7 @@ index 2ca3ff2..6499f15 100644
          match message {
              Message::Common(common_message) => {
 -                if matches!(&common_message, common::Message::Prompt(_, _, Some(_)))
-+                // Sterenn OS: the password field stays on screen while the
++                // Celenn OS: the password field stays on screen while the
 +                // password is checked, unchanged
 +                if self.authenticating
 +                    && matches!(
@@ -598,7 +598,7 @@ index 2ca3ff2..6499f15 100644
 +                return self.common.update(common_message);
 +            }
 +            Message::Question(question) => {
-+                // Sterenn OS: the first question of a login started while the
++                // Celenn OS: the first question of a login started while the
 +                // password field stayed on screen
 +                if let common::Message::Prompt(prompt, secret, Some(_)) = &question {
 +                    // A password entered meanwhile answers it
@@ -632,7 +632,7 @@ index 2ca3ff2..6499f15 100644
                  // appear "stuck" on the last info message.
 -                if let common::Message::Prompt(_, _secret, None) = &common_message {
 +                if let common::Message::Prompt(_, _secret, None) = &question {
-+                    // Sterenn OS: a message (no field) ends the wait
++                    // Celenn OS: a message (no field) ends the wait
 +                    self.awaiting_question = false;
                      self.send_request(Request::PostAuthMessageResponse { response: None });
                  }
@@ -643,7 +643,7 @@ index 2ca3ff2..6499f15 100644
              Message::OutputEvent(output_event, output) => {
                  match output_event {
                      OutputEvent::Created(output_info_opt) => {
-+                        // Sterenn OS: the screens changed, so the display
++                        // Celenn OS: the screens changed, so the display
 +                        // settings are applied again
 +                        self.randr_applied = None;
                          tracing::info!("output {}: created", output.id());
@@ -653,7 +653,7 @@ index 2ca3ff2..6499f15 100644
                          ]);
                      }
                      OutputEvent::Removed => {
-+                        // Sterenn OS: the screens changed, so the display
++                        // Celenn OS: the screens changed, so the display
 +                        // settings are applied again
 +                        self.randr_applied = None;
                          tracing::info!("output {}: removed", output.id());
@@ -679,7 +679,7 @@ index 2ca3ff2..6499f15 100644
 +                }
 +            }
              Message::Username(username) => {
-+                // Sterenn OS: not while a password is checked: its answer is
++                // Celenn OS: not while a password is checked: its answer is
 +                // for the account picked before (the avatars stay on screen)
 +                if self.authenticating {
 +                    return Task::none();
@@ -690,7 +690,7 @@ index 2ca3ff2..6499f15 100644
                  if self.entering_name || username != self.selected_username.username {
                      self.entering_name = false;
                      self.authenticating = false;
-+                    // Sterenn OS: the previous user's error (a refused login)
++                    // Celenn OS: the previous user's error (a refused login)
 +                    // does not apply to the newly selected one
 +                    self.common.error_opt = None;
                      let data_idx = self
@@ -700,7 +700,7 @@ index 2ca3ff2..6499f15 100644
                          .position(|d| d.name == username);
                      self.selected_username = NameIndexPair { username, data_idx };
                      self.common.surface_images.clear();
-+                    // Sterenn OS: the new account's wallpapers at once, so that
++                    // Celenn OS: the new account's wallpapers at once, so that
 +                    // no frame shows the built-in one in between (which had to
 +                    // be decoded, then the account's one again)
 +                    if let Some(user_data) = data_idx.and_then(|i| self.flags.user_datas.get(i)) {
@@ -713,7 +713,7 @@ index 2ca3ff2..6499f15 100644
                      }) {
                          session.clone_into(&mut self.selected_session);
                      };
-+                    // Sterenn OS: the password field stays, emptied and focused
++                    // Celenn OS: the password field stays, emptied and focused
                      if let SocketState::Open = &self.socket_state {
 -                        self.common.prompt_opt = None;
 -                        self.send_request(Request::CancelSession);
@@ -738,15 +738,15 @@ index 2ca3ff2..6499f15 100644
              }
              Message::Auth(response) => {
 -                if response.as_deref() == Some("") {
-+                // Sterenn OS: once (Enter again while it is checked)
++                // Celenn OS: once (Enter again while it is checked)
 +                if response.as_deref() == Some("") || self.authenticating {
                      return Task::none();
                  }
 -                self.common.error_opt = None;
-+                // Sterenn OS: a message stays on screen while another password
++                // Celenn OS: a message stays on screen while another password
 +                // is checked (it went away, then came back)
                  self.authenticating = true;
-+                // Sterenn OS: the login of the account just picked has not
++                // Celenn OS: the login of the account just picked has not
 +                // asked yet: the password answers its question
 +                if self.awaiting_question {
 +                    self.queued_answer = response;
@@ -760,7 +760,7 @@ index 2ca3ff2..6499f15 100644
                      // Cancel failed password session so pam_faillock records the attempt.
                      self.authenticating = false;
 -                    self.send_request(Request::CancelSession);
-+                    // Sterenn OS: the password field stays, emptied
++                    // Celenn OS: the password field stays, emptied
 +                    self.cancel_login();
                  } else {
                      // The conversation continues, so acknowledge like any other
@@ -770,7 +770,7 @@ index 2ca3ff2..6499f15 100644
              }
              Message::Login => {
 -                self.common.prompt_opt = None;
-+                // Sterenn OS: the password field and the spinner stay until the
++                // Celenn OS: the password field and the spinner stay until the
 +                // session is on screen (they went away just before)
                  self.common.error_opt = None;
 -                self.authenticating = false;
@@ -778,7 +778,7 @@ index 2ca3ff2..6499f15 100644
 +                self.awaiting_question = false;
 +                self.queued_answer = None;
 +
-+                // Sterenn OS: an account with a session already open gets it
++                // Celenn OS: an account with a session already open gets it
 +                // back, unlocked, once its password is checked: never a
 +                // second session. greetd forgets the checked login, and the
 +                // login screen stays on its console, in the background.
@@ -812,7 +812,7 @@ index 2ca3ff2..6499f15 100644
                  self.authenticating = false;
  
 -                self.send_request(Request::CancelSession);
-+                // Sterenn OS: the password field stays, emptied
++                // Celenn OS: the password field stays, emptied
 +                self.cancel_login();
              }
              Message::Reconnect => {
@@ -838,7 +838,7 @@ index 2ca3ff2..6499f15 100644
 +                    )
 +                    .and_then(|err| {
 +                        tracing::error!("failed to reboot: {:?}", err);
-+                        // Sterenn OS: say why (a session opened meanwhile)
++                        // Celenn OS: say why (a session opened meanwhile)
 +                        cosmic::task::message(cosmic::Action::App(Message::SwitchUserError(fl!(
 +                            "power-sessions-open"
 +                        ))))
@@ -860,7 +860,7 @@ index 2ca3ff2..6499f15 100644
 +                    )
 +                    .and_then(|err| {
 +                        tracing::error!("failed to power off: {:?}", err);
-+                        // Sterenn OS: say why (a session opened meanwhile)
++                        // Celenn OS: say why (a session opened meanwhile)
 +                        cosmic::task::message(cosmic::Action::App(Message::SwitchUserError(fl!(
 +                            "power-sessions-open"
 +                        ))))
@@ -872,7 +872,7 @@ index 2ca3ff2..6499f15 100644
                  .discard();
              }
              Message::Restart | Message::Shutdown => {
-+                // Sterenn OS: not while an account's session is open, which
++                // Celenn OS: not while an account's session is open, which
 +                // would lose its unsaved work (polkit refuses it too); that
 +                // account resumes its session to do it
 +                if !self.open_sessions.is_empty() {
@@ -887,7 +887,7 @@ index 2ca3ff2..6499f15 100644
                      }
                      if let Some(list) = list {
 -                        tasks.push(self.exec_randr(list))
-+                        // Sterenn OS: not again when these settings are already
++                        // Celenn OS: not again when these settings are already
 +                        // the screens' ones (the previous account had the same,
 +                        // or this one is selected again): applying them made
 +                        // the screens reconfigure at each switch, twice
@@ -915,14 +915,14 @@ index 2ca3ff2..6499f15 100644
              }),
 -        ])
 +        ];
-+        // Sterenn OS: "Switch user"
++        // Celenn OS: "Switch user"
 +        #[cfg(feature = "logind")]
 +        subscriptions.push(open_sessions_subscription());
 +        Subscription::batch(subscriptions)
      }
  }
  
-+/// Sterenn OS: the accounts with a session open on the screen, checked every
++/// Celenn OS: the accounts with a session open on the screen, checked every
 +/// 2 seconds and sent when they change ("Switch user")
 +#[cfg(feature = "logind")]
 +fn open_sessions_subscription() -> Subscription<Message> {
@@ -952,7 +952,7 @@ index 2ca3ff2..6499f15 100644
 +    })
 +}
 +
-+/// Sterenn OS: the mark of an account whose session is open, at the bottom
++/// Celenn OS: the mark of an account whose session is open, at the bottom
 +/// right of its avatar
 +fn open_session_badge<'a>() -> Element<'a, Message> {
 +    widget::container(widget::icon::from_name("object-select-symbolic").size(12))
@@ -987,7 +987,7 @@ index 4e92afe..2d82490 100644
                          match greetd_ipc::Response::read_from(&mut stream).await {
                              Ok(response) => {
                                  match response {
-+                                    // Sterenn OS: greetd's questions as such
++                                    // Celenn OS: greetd's questions as such
 +                                    // (the edits of the field are prompts too)
                                      greetd_ipc::Response::AuthMessage {
                                          auth_message_type,
@@ -1053,7 +1053,7 @@ index 91736b9..d5b2e9d 100644
  mod upower;
  
  mod time;
-+// Sterenn OS: "Switch user"
++// Celenn OS: "Switch user"
 +mod switch_user;
 diff --git a/src/locker.rs b/src/locker.rs
 index 23f538c..cd5aa2f 100644
@@ -1067,7 +1067,7 @@ index 23f538c..cd5aa2f 100644
 -            .icon_opt
 -            .take()
 -            .map(widget::image::Handle::from_bytes),
-+        // Sterenn OS: the picture with rounded corners, as on the login
++        // Celenn OS: the picture with rounded corners, as on the login
 +        // screen, and COSMIC's default one for an account without a picture
 +        user_icon: common::account_picture(user_data.icon_opt.take()),
          user_data,
@@ -1077,9 +1077,9 @@ index 23f538c..cd5aa2f 100644
      Error(String),
      Lock,
      Unlock,
-+    /// Sterenn OS: whether "Switch user" is offered (two accounts or more)
++    /// Celenn OS: whether "Switch user" is offered (two accounts or more)
 +    SwitchUserAvailable(bool),
-+    /// Sterenn OS: "Switch user" pressed
++    /// Celenn OS: "Switch user" pressed
 +    SwitchUser,
  }
  
@@ -1088,7 +1088,7 @@ index 23f538c..cd5aa2f 100644
      inhibit_opt: Option<Arc<OwnedFd>>,
      value_tx_opt: Option<mpsc::Sender<String>>,
      authenticating: bool,
-+    /// Sterenn OS: "Switch user" is offered
++    /// Celenn OS: "Switch user" is offered
 +    switch_user: bool,
  }
  
@@ -1101,7 +1101,7 @@ index 23f538c..cd5aa2f 100644
 -                    widget::text(error)
 -                        .class(theme::Text::Color(iced::Color::from_rgb(1.0, 0.0, 0.0))),
 -                );
-+                // Sterenn OS: in a readable box instead of red text
++                // Celenn OS: in a readable box instead of red text
 +                column = column.push(common::message_box(error));
                  if !self.common.caps_lock {
                      column = column.push(widget::text(""));
@@ -1110,7 +1110,7 @@ index 23f538c..cd5aa2f 100644
                  column = column.push(widget::text(""));
              }
  
-+            // Sterenn OS: "Switch user", for another account while this
++            // Celenn OS: "Switch user", for another account while this
 +            // session stays open and locked. It stays on screen while the
 +            // password is checked (it went away, moving the panel)
 +            if self.switch_user {
@@ -1141,7 +1141,7 @@ index 23f538c..cd5aa2f 100644
          };
  
 -        (app, Task::batch([task, common_task]))
-+        // Sterenn OS: "Switch user" with two accounts or more
++        // Celenn OS: "Switch user" with two accounts or more
 +        let switch_user_task = switch_user_available();
 +
 +        (app, Task::batch([task, common_task, switch_user_task]))
@@ -1155,7 +1155,7 @@ index 23f538c..cd5aa2f 100644
 -                    let mut commands = Vec::with_capacity(self.common.surface_ids.len() + 1);
 +                    let mut commands = Vec::with_capacity(self.common.surface_ids.len() + 2);
                      commands.push(locked_task);
-+                    // Sterenn OS: logind's LockedHint follows the lock screen
++                    // Celenn OS: logind's LockedHint follows the lock screen
 +                    #[cfg(feature = "logind")]
 +                    commands.push(locked_hint(true));
  
@@ -1165,7 +1165,7 @@ index 23f538c..cd5aa2f 100644
                          self.common.window_size.remove(surface_id);
                          commands.push(destroy_lock_surface(*surface_id));
                      }
-+                    // Sterenn OS: logind's LockedHint follows the lock screen
++                    // Celenn OS: logind's LockedHint follows the lock screen
 +                    #[cfg(feature = "logind")]
 +                    commands.push(locked_hint(false));
                      if cfg!(feature = "logind") && self.flags.logind_available {
@@ -1192,7 +1192,7 @@ index 23f538c..cd5aa2f 100644
                      }
 -                    // Tell compositor to lock
 -                    return lock();
-+                    // Tell compositor to lock, and (Sterenn OS) count the
++                    // Tell compositor to lock, and (Celenn OS) count the
 +                    // accounts again for "Switch user": one may have been
 +                    // added since the session started
 +                    return Task::batch([lock(), switch_user_available()]);
@@ -1204,14 +1204,14 @@ index 23f538c..cd5aa2f 100644
      }
  }
 +
-+/// Sterenn OS: whether "Switch user" is offered (two accounts or more)
++/// Celenn OS: whether "Switch user" is offered (two accounts or more)
 +fn switch_user_available() -> Task<Message> {
 +    cosmic::task::future(async {
 +        Message::SwitchUserAvailable(crate::switch_user::available().await)
 +    })
 +}
 +
-+/// Sterenn OS: tells logind whether the session is locked (LockedHint), which
++/// Celenn OS: tells logind whether the session is locked (LockedHint), which
 +/// "Switch user" waits for before showing another login screen, and which
 +/// parental controls read (a locked session's time is not counted). COSMIC
 +/// does not set it.
@@ -1230,12 +1230,12 @@ index 0000000..d882ac3
 --- /dev/null
 +++ b/src/switch_user.rs
 @@ -0,0 +1,132 @@
-+// Sterenn OS: "Switch user", to let another account use the computer while a
++// Celenn OS: "Switch user", to let another account use the computer while a
 +// session stays open, locked, with its windows. Upstream COSMIC has none
 +// (https://github.com/pop-os/cosmic-greeter/issues/465).
 +//
 +// - The lock screen offers it (and the power menu of the panel): it runs
-+//   /usr/libexec/sterenn-switch-user, which shows a login screen on another
++//   /usr/libexec/celenn-switch-user, which shows a login screen on another
 +//   console once the lock screen is up, as the lock screen reports to logind
 +//   (LockedHint, which parental controls also read: a locked session's time
 +//   is not counted).
@@ -1265,7 +1265,7 @@ index 0000000..d882ac3
 +});
 +
 +/// Locks this session and shows a login screen for another account
-+const SWITCH_USER: &str = "/usr/libexec/sterenn-switch-user";
++const SWITCH_USER: &str = "/usr/libexec/celenn-switch-user";
 +
 +/// "Switch user" is offered with at least two accounts on the login screen
 +pub async fn available() -> bool {

@@ -2,7 +2,7 @@
 """Screenshots as fast as QEMU takes them while a window opens, and when the
 window changed once it showed.
 
-The toolbox of Sterenn OS Tools said one thing, then another, in its tiles as
+The toolbox of Celenn OS Tools said one thing, then another, in its tiles as
 it read them (rpm-ostree, flatpak, fwupd... take a moment). Opened again, it
 shows what its tiles said the last time from its first frame, so it must not
 change once shown (unless something changed in the meantime).

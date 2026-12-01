@@ -1,7 +1,7 @@
 // The "Other disks" tool (more.rs, disks.rs): one checkbox per disk, then
 // Apply (checkboxes rather than switches, as nothing changes before
 // Apply). Apply asks for the administrator password once (pkexec,
-// sterenn-tools-helper disks), then says what could not be done and why, in
+// celenn-tools-helper disks), then says what could not be done and why, in
 // the card of what did not work (failure.rs): what the helper told about a
 // disk (a file still open on it, Windows not shut down), or that the helper
 // itself failed.
@@ -81,7 +81,7 @@ fn title(disks: &[Disk], changes: &[String]) -> String {
     }
 }
 
-/// pkexec sterenn-tools-helper disks UUID=on|off... What the helper said:
+/// pkexec celenn-tools-helper disks UUID=on|off... What the helper said:
 /// one line per disk it did not change, with why (disks::results). None:
 /// the password prompt was dismissed. A failure: the helper could not be
 /// run, or ended with an error without a word about a disk.
@@ -383,7 +383,7 @@ mod tests {
         for (code, error, kept) in [
             (
                 Some(127),
-                "pkexec: sterenn-tools-helper: not found",
+                "pkexec: celenn-tools-helper: not found",
                 "not found",
             ),
             (Some(1), "Traceback (most recent call last)", "Traceback"),

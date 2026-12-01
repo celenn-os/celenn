@@ -1,4 +1,4 @@
-// Sterenn OS Tools, the toolbox (overview.rs): its search, through every tool,
+// Celenn OS Tools, the toolbox (overview.rs): its search, through every tool,
 // every setting inside the tools, every kind of apps and the pages of COSMIC
 // Settings, in the words people use ("wifi", "printer", "slow"), in the
 // window's language or in English, without minding accents. The best
@@ -12,7 +12,7 @@ pub const TEXTS: &[&str] = &[
     "In {}",
     "In Settings",
     "Search “{}” in the guide",
-    "Opens the Sterenn OS guide",
+    "Opens the Celenn OS guide",
     "Enter",
     "Escape",
     "{} {} to choose, {} to open, {} to clear",
@@ -76,9 +76,9 @@ const SETTINGS: &[(&str, &str, Tool)] = &[
         "Accent color, wallpaper, panel, dock, fonts…",
         Tool::Look,
     ),
-    ("The Sterenn OS look", "", Tool::Repair),
+    ("The Celenn OS look", "", Tool::Repair),
     ("All desktop settings", "COSMIC", Tool::Repair),
-    ("Apps that come with Sterenn OS", "", Tool::Repair),
+    ("Apps that come with Celenn OS", "", Tool::Repair),
     ("Read the guide", "", Tool::Help),
     ("Ask a question", "", Tool::Help),
     ("Report a problem", "", Tool::Help),
@@ -265,7 +265,7 @@ const COSMIC_PAGES: &[(&str, &str, &str)] = &[
     ),
 ];
 
-/// The texts of the search to translate (sterenn-tools --check), besides
+/// The texts of the search to translate (celenn-tools --check), besides
 /// the pages' own
 pub fn texts() -> Vec<&'static str> {
     let mut texts = TEXTS.to_vec();
@@ -584,7 +584,7 @@ impl Page {
         list = list.push(result_row(
             plain_icon("system-search-symbolic"),
             fill(tr("Search “{}” in the guide"), query),
-            tr("Opens the Sterenn OS guide").to_owned(),
+            tr("Opens the Celenn OS guide").to_owned(),
             self.selected >= found.len(),
             Message::Guide(query.to_owned()),
         ));

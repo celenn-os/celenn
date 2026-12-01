@@ -1,4 +1,4 @@
-// Sterenn OS Tools: what people would otherwise do with commands (`ujust`,
+// Celenn OS Tools: what people would otherwise do with commands (`ujust`,
 // bootc...), as a toolbox. The first page shows where things stand in one
 // line, a search, and the tools as tiles named after what people want to
 // do, each saying how things are (overview.rs). A tile opens its tool: a
@@ -38,24 +38,24 @@
 // for when people want to look or act. The one notification is a disk almost
 // full (housekeeping.rs), which people have to act on.
 //
-//   sterenn-tools               the window, on the toolbox
-//   sterenn-tools --tool NAME   the window, on a tool (Tool::name)
-//   sterenn-tools --updates     the window, on Update (also when run as
-//                                   /usr/libexec/sterenn-updates)
-//   sterenn-tools --maintenance / --computer / --software /
+//   celenn-tools               the window, on the toolbox
+//   celenn-tools --tool NAME   the window, on a tool (Tool::name)
+//   celenn-tools --updates     the window, on Update (also when run as
+//                                   /usr/libexec/celenn-updates)
+//   celenn-tools --maintenance / --computer / --software /
 //                     --appearance / --help-page   the tools that replace
 //                                   the pages of the same names
-//   sterenn-tools --quick       the quick menu (quick.rs; Super + Alt +
+//   celenn-tools --quick       the quick menu (quick.rs; Super + Alt +
 //                                   Space): what people do most, and the
 //                                   toolbox one click away
-//   sterenn-tools --restore     the window, on Change computers,
+//   celenn-tools --restore     the window, on Change computers,
 //                                   choosing a settings file to take back
 //                                   (transfer.rs)
-//   sterenn-tools --housekeeping  empties the old trash, warns when the
+//   celenn-tools --housekeeping  empties the old trash, warns when the
 //                                   disk is almost full (no window; run by
-//                                   sterenn-housekeeping.timer)
-//   sterenn-tools --status / --older   see updates_status.rs (tests)
-//   sterenn-tools --check       image build test: every text has its
+//                                   celenn-housekeeping.timer)
+//   celenn-tools --status / --older   see updates_status.rs (tests)
+//   celenn-tools --check       image build test: every text has its
 //                                   translations (no window)
 //
 // Text is in English, translated from the PO files of po/tools/.
@@ -69,13 +69,13 @@ use cosmic::{Application, ApplicationExt, Apply, Element, cosmic_theme, executor
 use failure::{Card, CardAction, CardMessage, Failed};
 
 /// The first steps tour, opened again from the toolbox
-const TOUR: &str = "/usr/libexec/sterenn-tour";
+const TOUR: &str = "/usr/libexec/celenn-tour";
 /// The Parental controls app (its own window: the toolbox's tile opens it)
-const PARENTAL: &str = "/usr/libexec/sterenn-parental-controls";
+const PARENTAL: &str = "/usr/libexec/celenn-parental-controls";
 
 // What the apps share (lib.rs), reached from this program's own modules as
 // crate::failure, crate::i18n...
-use sterenn_apps::{
+use celenn_apps::{
     apps, devtools, edition, failure, hardware, i18n, layout, network, process, style, system,
     toggle, units,
 };
@@ -111,7 +111,7 @@ use tools_view::*;
 /// The window's own texts; each page lists its own, and the tools theirs
 /// (tool_list.rs)
 const TEXTS: &[&str] = &[
-    "Sterenn OS Tools",
+    "Celenn OS Tools",
     SWITCH_USER_FAILED,
     "A padlock marks what asks for {}'s password.",
     "A padlock marks what asks for the password of a parent or an administrator.",
@@ -124,10 +124,10 @@ const TEXTS: &[&str] = &[
     "Installed.",
 ];
 
-/// What `sterenn-switch-user` says when it cannot lock the screen
+/// What `celenn-switch-user` says when it cannot lock the screen
 const SWITCH_USER_FAILED: &str = "Could not switch user: the screen could not be locked.";
 
-/// `sterenn-tools --switch-user-failed`, run by /usr/libexec/sterenn-switch-user
+/// `celenn-tools --switch-user-failed`, run by /usr/libexec/celenn-switch-user
 /// when the screen could not be locked: says so in the session's language, in
 /// a notification and on the error output. The script has no translations of
 /// its own: the text is in the catalog, checked like every other one.
@@ -209,10 +209,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 /// The tool the window opens on (None: the toolbox), from its options
 fn first_tool(args: &[String]) -> Option<Tool> {
-    // Run as /usr/libexec/sterenn-updates (a link): Update
+    // Run as /usr/libexec/celenn-updates (a link): Update
     if args
         .first()
-        .is_some_and(|name| name.ends_with("sterenn-updates"))
+        .is_some_and(|name| name.ends_with("celenn-updates"))
     {
         return Some(Tool::Update);
     }
@@ -616,7 +616,7 @@ impl Application for App {
     type Executor = executor::Default;
     type Flags = Option<Tool>;
     type Message = Message;
-    const APP_ID: &'static str = "io.github.sterenn_os.Tools";
+    const APP_ID: &'static str = "io.github.celenn_os.Tools";
 
     fn core(&self) -> &Core {
         &self.core
@@ -654,9 +654,9 @@ impl Application for App {
             details: tools_details::shown(),
         };
         // Its name in the header bar too, as in the dock and the launcher
-        app.set_header_title(tr("Sterenn OS Tools").to_owned());
+        app.set_header_title(tr("Celenn OS Tools").to_owned());
         let title = match app.core.main_window_id() {
-            Some(id) => app.set_window_title(tr("Sterenn OS Tools").to_owned(), id),
+            Some(id) => app.set_window_title(tr("Celenn OS Tools").to_owned(), id),
             None => Task::none(),
         };
         (

@@ -10,12 +10,12 @@
 # 30-packages.sh and 35-nvidia.sh).
 #
 # Left out: org.freedesktop.systemd1.manage-units, which other rules let
-# anyone use for one unit (20-sterenn-switch-user.rules: "Switch user";
+# anyone use for one unit (20-celenn-switch-user.rules: "Switch user";
 # uupd.rules: "Check now" in Updates). A rule returning AUTH_ADMIN first
 # would ask a child for a parent's password there.
 set -euox pipefail
 
-RULES=/usr/share/polkit-1/rules.d/11-sterenn-parental-ask-again.rules
+RULES=/usr/share/polkit-1/rules.d/11-celenn-parental-ask-again.rules
 
 ids="$(python3 -I - <<'EOF'
 import glob
@@ -38,17 +38,17 @@ EOF
 )"
 
 cat > "${RULES}" <<EOF
-// Parental controls: in a child's session (group sterenn-children), a
+// Parental controls: in a child's session (group celenn-children), a
 // parent's password is asked again for each change, instead of being
 // remembered for a few minutes (auth_admin_keep): the child cannot use those
 // minutes to install another app or change its own rules. The actions are
 // those whose default is auth_admin_keep in this image, listed when it was
-// built (build_files/55-parental-polkit.sh). After 10-sterenn-parental.rules,
+// built (build_files/55-parental-polkit.sh). After 10-celenn-parental.rules,
 // before the rules that allow a child something.
 polkit.addRule((function () {
     var remembered = ${ids};
     return function (action, subject) {
-        if (subject.isInGroup("sterenn-children") && remembered.indexOf(action.id) >= 0) {
+        if (subject.isInGroup("celenn-children") && remembered.indexOf(action.id) >= 0) {
             return polkit.Result.AUTH_ADMIN;
         }
         return polkit.Result.NOT_HANDLED;

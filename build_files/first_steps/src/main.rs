@@ -1,21 +1,21 @@
-// Sterenn OS tours, built with libcosmic so they look exactly like COSMIC's
+// Celenn OS tours, built with libcosmic so they look exactly like COSMIC's
 // own first-run assistant (cosmic-initial-setup): same window, title, text,
 // lists and buttons, frosted glass and accent color from the COSMIC theme.
 //
-//   sterenn-tour             "First steps": the installed system, opened once
+//   celenn-tour             "First steps": the installed system, opened once
 //                                at the first login of each new account
-//                                (/usr/libexec/sterenn-first-steps-autostart)
+//                                (/usr/libexec/celenn-first-steps-autostart)
 //                                and from the "First steps" launcher
-//   sterenn-tour --live      Welcome tour of the live ISO, with a button
+//   celenn-tour --live      Welcome tour of the live ISO, with a button
 //                                that starts the installer
-//   sterenn-tour --open FILE What a downloaded .exe, .msi, .deb or .rpm
+//   celenn-tour --open FILE What a downloaded .exe, .msi, .deb or .rpm
 //                                file opens: why it does not install here, and
 //                                a search for the app in COSMIC Store
-//   sterenn-tour --shortcuts The "Keyboard shortcuts" app: COSMIC's main
+//   celenn-tour --shortcuts The "Keyboard shortcuts" app: COSMIC's main
 //                                shortcuts on one page
-//   sterenn-tour --belongings "Bring your things": files, photos,
+//   celenn-tour --belongings "Bring your things": files, photos,
 //                                bookmarks and email from the old computer
-//   sterenn-tour --check     Image build test: every text has its
+//   celenn-tour --check     Image build test: every text has its
 //                                translations (no window)
 //
 // The first steps tour adapts to the person. Its first page asks where they
@@ -41,7 +41,7 @@ use std::time::Duration;
 
 // What the apps share (lib.rs), reached from this program's own modules as
 // crate::failure, crate::i18n...
-use sterenn_apps::{
+use celenn_apps::{
     apps, devtools, failure, hardware, i18n, layout, process, style, system, toggle, units,
 };
 
@@ -70,23 +70,23 @@ use tour_pages::*;
 use tour_view::*;
 use tour_windows::*;
 
-const SITE: &str = "https://sterenn-os.github.io/sterenn/";
-const LOGO: &str = "/usr/share/icons/hicolor/scalable/apps/sterenn-logo.svg";
+const SITE: &str = "https://celenn-os.github.io/celenn/";
+const LOGO: &str = "/usr/share/icons/hicolor/scalable/apps/celenn-logo.svg";
 /// Welcome page illustration of the live tour: the default wallpaper in
 /// miniature (branding/tour/build.py)
-const HERO: &str = "/usr/share/sterenn/tour-welcome.svg";
+const HERO: &str = "/usr/share/celenn/tour-welcome.svg";
 const INSTALLERS: [&str; 2] = [
     "/usr/share/applications/liveinst.desktop",
     "/usr/share/applications/anaconda.desktop",
 ];
-const UPDATES_APP: &str = "/usr/libexec/sterenn-updates";
+const UPDATES_APP: &str = "/usr/libexec/celenn-updates";
 /// This program, for the windows it opens (--phone)
-const TOUR: &str = "/usr/libexec/sterenn-tour";
-const TOOLS: &str = "/usr/libexec/sterenn-tools";
+const TOUR: &str = "/usr/libexec/celenn-tour";
+const TOOLS: &str = "/usr/libexec/celenn-tools";
 /// LocalSend (first-boot app): files between phones and computers
 const LOCALSEND: &[&str] = &["flatpak", "run", "org.localsend.localsend_app"];
 /// A QR code of LocalSend's download page, for the phone
-const LOCALSEND_QR: &str = "/usr/share/sterenn/localsend-qr.svg";
+const LOCALSEND_QR: &str = "/usr/share/celenn/localsend-qr.svg";
 
 /// One shortcut per line (the Settings button next to it opens the rest)
 const ACCESSIBILITY: &str = "Screen reader: Super + Alt + S\nZoom: Super + = and Super + -";
@@ -292,27 +292,27 @@ trait Tour: 'static {
 }
 struct FirstStepsTour;
 impl Tour for FirstStepsTour {
-    const APP_ID: &'static str = "io.github.sterenn_os.FirstSteps";
+    const APP_ID: &'static str = "io.github.celenn_os.FirstSteps";
 }
 struct LiveTour;
 impl Tour for LiveTour {
-    const APP_ID: &'static str = "io.github.sterenn_os.Welcome";
+    const APP_ID: &'static str = "io.github.celenn_os.Welcome";
 }
 struct OpenDialog;
 impl Tour for OpenDialog {
-    const APP_ID: &'static str = "io.github.sterenn_os.OpenPackage";
+    const APP_ID: &'static str = "io.github.celenn_os.OpenPackage";
 }
 struct PhoneDialog;
 impl Tour for PhoneDialog {
-    const APP_ID: &'static str = "io.github.sterenn_os.PhoneTransfer";
+    const APP_ID: &'static str = "io.github.celenn_os.PhoneTransfer";
 }
 struct BelongingsDialog;
 impl Tour for BelongingsDialog {
-    const APP_ID: &'static str = "io.github.sterenn_os.Belongings";
+    const APP_ID: &'static str = "io.github.celenn_os.Belongings";
 }
 struct ShortcutsApp;
 impl Tour for ShortcutsApp {
-    const APP_ID: &'static str = "io.github.sterenn_os.Shortcuts";
+    const APP_ID: &'static str = "io.github.celenn_os.Shortcuts";
 }
 
 struct App<T: Tour> {
@@ -320,7 +320,7 @@ struct App<T: Tour> {
     core: Core,
     mode: Mode,
     origin: Option<Origin>,
-    /// The short tour (kept in ~/.config/sterenn/tour-level)
+    /// The short tour (kept in ~/.config/celenn/tour-level)
     experienced: bool,
     pages: Vec<Page>,
     page_i: usize,
@@ -559,7 +559,7 @@ impl<T: Tour> Application for App<T> {
             tiling: system::tiling(),
         };
         let title = match &mode {
-            Mode::Live => tr("Welcome to Sterenn OS").to_owned(),
+            Mode::Live => tr("Welcome to Celenn OS").to_owned(),
             Mode::FirstSteps => tr("First steps").to_owned(),
             Mode::Shortcuts => tr("Keyboard shortcuts").to_owned(),
             Mode::Phone => tr("Send without a cable").to_owned(),
@@ -703,7 +703,7 @@ impl<T: Tour> Application for App<T> {
             Message::Sub(sub) => {
                 // The first time a list opens, its recommended apps are
                 // ticked (unless some of its apps are already there, but
-                // those that come with Sterenn OS)
+                // those that come with Celenn OS)
                 if let Some(n) = sub
                     && self.opened.insert(n)
                     && apps::without_kept(&CATEGORIES[n], &self.category_installed(n)).is_empty()

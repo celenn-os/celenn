@@ -3,7 +3,7 @@
     (modifiers: [Super], key: "e", description: Some("Files")): System(HomeFolder),
     (modifiers: [Super, Shift], key: "s", description: Some("Screenshot")): System(Screenshot),
     (modifiers: [Ctrl, Shift], key: "Escape", description: Some("System monitor")): Spawn("cosmic-monitor"),
-    (modifiers: [Super, Ctrl], key: "Escape", description: Some("Switch user")): Spawn("/usr/libexec/sterenn-switch-user"),
-    (modifiers: [Super], key: "F1", description: Some("Keyboard shortcuts")): Spawn("/usr/libexec/sterenn-tour --shortcuts"),
-    (modifiers: [Super, Alt], key: "space", description: Some("Quick menu")): Spawn("/usr/libexec/sterenn-tools --quick"),
+    (modifiers: [Super, Ctrl], key: "Escape", description: Some("Switch user")): Spawn("/usr/libexec/celenn-switch-user"),
+    (modifiers: [Super], key: "F1", description: Some("Keyboard shortcuts")): Spawn("/usr/libexec/celenn-tour --shortcuts"),
+    (modifiers: [Super, Alt], key: "space", description: Some("Quick menu")): Spawn("/usr/libexec/celenn-tools --quick"),
 }

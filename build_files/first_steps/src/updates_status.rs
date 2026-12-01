@@ -2,16 +2,16 @@
 // (updates_page.rs) and the toolbox's Update tile (overview.rs): what
 // `rpm-ostree status --json` lists (readable without root), the channel each
 // version follows, the note the last rollback left
-// (/var/lib/sterenn/update-hold), and the older stable versions the registry
+// (/var/lib/celenn/update-hold), and the older stable versions the registry
 // offers (stable-YYYYMMDD tags).
 //
 // From the command line:
-//   sterenn-tools --status   what the page would show, as text (tests)
-//   sterenn-tools --older    the older stable versions it would list
+//   celenn-tools --status   what the page would show, as text (tests)
+//   celenn-tools --older    the older stable versions it would list
 
 /// The version left behind by the last rollback: "<digest> <version>"
-const HOLD: &str = "/var/lib/sterenn/update-hold";
-const VENDOR: &str = "ghcr.io/sterenn-os/";
+const HOLD: &str = "/var/lib/celenn/update-hold";
+const VENDOR: &str = "ghcr.io/celenn-os/";
 
 /// --older and --status: Some(exit code) when one of them is given
 pub fn command_line(args: &[String]) -> Option<i32> {
@@ -41,13 +41,13 @@ pub fn command_line(args: &[String]) -> Option<i32> {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Deployment {
     pub version: String,
-    /// "ostree-image-signed:docker://ghcr.io/sterenn-os/sterenn:stable"
+    /// "ostree-image-signed:docker://ghcr.io/celenn-os/celenn:stable"
     reference: String,
     booted: bool,
     staged: bool,
 }
 
-/// A version as Sterenn OS shows it: F (Fedora) before the release number,
+/// A version as Celenn OS shows it: F (Fedora) before the release number,
 /// as os-release's VERSION and the release notes write it
 /// (40-image-info.sh). rpm-ostree and bootc list the image's version label,
 /// the number alone (45.20261130.1, also on the versions installed before
@@ -70,7 +70,7 @@ pub enum Channel {
 }
 
 impl Deployment {
-    /// Its version as Sterenn OS shows it (F45.20261130.1)
+    /// Its version as Celenn OS shows it (F45.20261130.1)
     pub fn shown_version(&self) -> String {
         shown_version(&self.version)
     }
@@ -161,9 +161,9 @@ pub struct Summary {
 }
 
 /// The deployments from `rpm-ostree status --json` (readable without root),
-/// or from the file named by STERENN_UPDATES_STATUS_JSON (previews)
+/// or from the file named by CELENN_UPDATES_STATUS_JSON (previews)
 pub fn read_status() -> Result<Status, String> {
-    let json = match std::env::var_os("STERENN_UPDATES_STATUS_JSON") {
+    let json = match std::env::var_os("CELENN_UPDATES_STATUS_JSON") {
         Some(path) => std::fs::read_to_string(path).map_err(|error| error.to_string())?,
         None => {
             let output = std::process::Command::new("rpm-ostree")
@@ -287,7 +287,7 @@ fn is_stable_tag(tag: &str) -> bool {
 mod tests {
     use super::*;
 
-    const IMAGE: &str = "ostree-image-signed:docker://ghcr.io/sterenn-os/sterenn";
+    const IMAGE: &str = "ostree-image-signed:docker://ghcr.io/celenn-os/celenn";
 
     /// rpm-ostree status --json, with only what the page reads: (version,
     /// image reference, booted, staged) in the order of the next restarts
@@ -411,11 +411,11 @@ mod tests {
         );
         // The other ways rpm-ostree and bootc write the image
         assert_eq!(
-            channel("ostree-unverified-registry:ghcr.io/sterenn-os/sterenn:stable"),
+            channel("ostree-unverified-registry:ghcr.io/celenn-os/celenn:stable"),
             Some(Channel::Stable)
         );
         assert_eq!(
-            channel("ostree-unverified-image:docker://ghcr.io/sterenn-os/sterenn:testing"),
+            channel("ostree-unverified-image:docker://ghcr.io/celenn-os/celenn:testing"),
             Some(Channel::Testing)
         );
         // Not ours, or pinned by digest: the page offers no channel
@@ -428,7 +428,7 @@ mod tests {
         assert_eq!(channel(""), None);
 
         let tagged = deployment(&format!("{IMAGE}:stable-20261119"));
-        assert_eq!(tagged.image(), "ghcr.io/sterenn-os/sterenn:stable-20261119");
+        assert_eq!(tagged.image(), "ghcr.io/celenn-os/celenn:stable-20261119");
         assert_eq!(tagged.tag(), Some("stable-20261119"));
     }
 

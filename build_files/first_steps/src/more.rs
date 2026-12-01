@@ -1,4 +1,4 @@
-// Tools of Sterenn OS Tools (tools.rs) that turn `ujust` commands into
+// Tools of Celenn OS Tools (tools.rs) that turn `ujust` commands into
 // buttons. Each button runs the matching command (`ujust <recipe>`, without
 // a terminal: the recipes then skip their questions), so the terminal and
 // the window do exactly the same thing. Each part is one tool:
@@ -19,7 +19,7 @@
 //               open a list to tick (apps.rs)
 //   Transfer    settings and apps taken to another computer
 //               (more_transfer.rs, transfer.rs)
-//   Repair      the Sterenn OS look back, every COSMIC setting back to the
+//   Repair      the Celenn OS look back, every COSMIC setting back to the
 //               defaults
 //   Advanced    restarting into the firmware settings (reboot-to-bios),
 //               virtual machines, the FlatPark app source
@@ -70,8 +70,8 @@ pub use jobs::Job;
 #[path = "more_views.rs"]
 mod views;
 
-const UPDATES_HELPER: &str = "/usr/libexec/sterenn-updates-helper";
-const TOOLS_HELPER: &str = "/usr/libexec/sterenn-tools-helper";
+const UPDATES_HELPER: &str = "/usr/libexec/celenn-updates-helper";
+const TOOLS_HELPER: &str = "/usr/libexec/celenn-tools-helper";
 const FONTS_LICENSE: &str = "https://corefonts.sourceforge.net/eula.htm";
 const VMS: &str = "org.virt_manager.virt-manager";
 const SCANNER: &str = "org.gnome.SimpleScan";
@@ -114,10 +114,10 @@ pub const TEXTS: &[&str] = &[
     "Battery charge limit",
     "Charging stops at 80 %: the battery lasts longer when the laptop stays plugged in.",
     "NVIDIA graphics card",
-    "Use the NVIDIA edition of Sterenn OS, with NVIDIA's own driver, for games and graphics apps.",
+    "Use the NVIDIA edition of Celenn OS, with NVIDIA's own driver, for games and graphics apps.",
     "You use the NVIDIA edition, with NVIDIA's own driver.",
     "Use it",
-    "The NVIDIA edition is downloaded now and starts at the next restart. With Secure Boot on, a blue screen asks for the password sterennos once.",
+    "The NVIDIA edition is downloaded now and starts at the next restart. With Secure Boot on, a blue screen asks for the password celennos once.",
     "Switch",
     "The NVIDIA edition starts at the next restart.",
     "Secure Boot does not let it load yet.",
@@ -169,11 +169,11 @@ pub const TEXTS: &[&str] = &[
     "More in Settings",
     "Accent color, wallpaper, panel, dock, fonts…",
     "Open",
-    "The Sterenn OS look",
-    "Back to the Sterenn OS colors, dark theme, icons, fonts and wallpaper. Panel, dock, keyboard and shortcuts stay.",
+    "The Celenn OS look",
+    "Back to the Celenn OS colors, dark theme, icons, fonts and wallpaper. Panel, dock, keyboard and shortcuts stay.",
     "Restore",
     "All desktop settings",
-    "Back to the Sterenn OS defaults, for every setting. A copy of the current ones is kept.",
+    "Back to the Celenn OS defaults, for every setting. A copy of the current ones is kept.",
     "Reset",
     "Every desktop setting goes back to the defaults. A copy is kept in your settings folder.",
     "Log out and back in to finish.",
@@ -386,7 +386,7 @@ impl Page {
                 Default::default()
             },
         };
-        // `sterenn-tools --restore` (the tour's "Bring your things"):
+        // `celenn-tools --restore` (the tour's "Bring your things"):
         // the file chooser at once
         let restore = if std::env::args().any(|arg| arg == "--restore") {
             Task::done(cosmic::Action::App(Message::Transfer(
@@ -556,7 +556,7 @@ impl Page {
                 self.open = open;
                 if let (Some(n), Some(state)) = (open, &self.state) {
                     self.chosen[n] = state.installed[n].clone();
-                    // Nothing installed yet (but what comes with Sterenn
+                    // Nothing installed yet (but what comes with Celenn
                     // OS): the recommended apps ticked
                     if apps::without_kept(&CATEGORIES[n], &self.chosen[n]).is_empty() {
                         self.chosen[n].extend(CATEGORIES[n].recommended());
@@ -892,7 +892,7 @@ pub(crate) async fn apply_list(
     let (mut old_formulas, mut old_casks, mut old_apps) = (Vec::new(), Vec::new(), Vec::new());
     for (i, tool) in CATEGORIES[list].tools().enumerate() {
         let add = chosen.contains(&i) && !installed.contains(&i);
-        // (what comes with Sterenn OS stays: its box cannot be unticked)
+        // (what comes with Celenn OS stays: its box cannot be unticked)
         let remove = !chosen.contains(&i) && installed.contains(&i) && !apps::kept(tool);
         if !add && !remove {
             continue;

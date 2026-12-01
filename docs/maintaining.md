@@ -1,6 +1,6 @@
-# Maintaining Sterenn OS
+# Maintaining Celenn OS
 
-The steps that keep Sterenn OS going: what runs on its own, what needs a
+The steps that keep Celenn OS going: what runs on its own, what needs a
 person, and what to do when something breaks. For changes and translations,
 see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
@@ -75,7 +75,7 @@ The COSMIC version is pinned in `build_files/cosmic-version`. When Fedora
 ships a new one, `check-cosmic-version.yml` opens a pull request (label
 `cosmic-update`), builds it and merges it if it is green.
 
-When that pull request fails, the cause is usually one of Sterenn OS's
+When that pull request fails, the cause is usually one of Celenn OS's
 changes to COSMIC no longer fitting the new code:
 
 - **Login screen** (`build_files/greeter/user-switch.patch`, applied with no
@@ -86,23 +86,23 @@ changes to COSMIC no longer fitting the new code:
      user-switch.patch`), fix the rejected parts by hand, and check that it
      builds (`cargo check`).
   3. Write the new patch with `git diff > user-switch.patch`. It must still
-     contain the marker comments `Sterenn OS: with 2 to 8 accounts` and
-     `Sterenn OS: "Switch user"` (`src/switch_user.rs`).
+     contain the marker comments `Celenn OS: with 2 to 8 accounts` and
+     `Celenn OS: "Switch user"` (`src/switch_user.rs`).
 - **Panel applets** (`build_files/applets/power-switch-user.patch`, "Switch
   user" in the power menu, applied with no fuzz). Regenerate it the same way
   from `pop-os/cosmic-applets`. It must still contain the marker comment
-  `Sterenn OS: "Switch user"` (`cosmic-applet-power/src/switch_user.rs`).
+  `Celenn OS: "Switch user"` (`cosmic-applet-power/src/switch_user.rs`).
 - **"Switch user" now in COSMIC** (the login screen or applets build stops
   with "now has its own way to switch user"). COSMIC's own version replaces
   ours: remove `switch_user.rs` and the "Switch user" parts from both patches
   (the applets rebuild goes too if nothing else is left in it), the
-  `sterenn-switch-user`, `sterenn-login-screen` and `sterenn-other-login-screen`
+  `celenn-switch-user`, `celenn-login-screen` and `celenn-other-login-screen`
   programs, their services and polkit rule, the Super + Ctrl + Escape
   shortcut (custom shortcuts and the shortcuts sheet, unless COSMIC's own
   version uses it), and their checks in `build_files/99-tests.sh` and
   `tests/`. Keep the rule that a child account
   needs a parent's password to shut down while another session is open
-  (`10-sterenn-parental.rules`).
+  (`10-celenn-parental.rules`).
 - **COSMIC Store and Files** (`build_files/store/patch.py`,
   `build_files/filemanager/patch.py`). Each replacement must match exactly
   once. The build log names the one that no longer matches: update its
@@ -115,12 +115,12 @@ changes to COSMIC no longer fitting the new code:
   `cargo test` report.
 
 New defaults reach existing accounts by themselves: the default migration
-(`sterenn-migrate-defaults`) runs at each boot.
+(`celenn-migrate-defaults`) runs at each boot.
 
 COSMIC 1.12 does not follow the size of a virtual machine's window (GNOME
-Boxes, virt-manager), so `sterenn-vm-display` sets it with `wlr-randr`. The
+Boxes, virt-manager), so `celenn-vm-display` sets it with `wlr-randr`. The
 boot test resizes the test virtual machine without it first, and adds a
-notice to the run when COSMIC follows on its own: `sterenn-vm-display`, its
+notice to the run when COSMIC follows on its own: `celenn-vm-display`, its
 autostart entry and `wlr-randr` can go then.
 
 ## New Fedora release
@@ -159,7 +159,7 @@ every `msgid` still has its `msgstr` and that no text appears twice.
 
 - Images are signed with cosign at build time. The public key is
   `cosign.pub` in this repository, and installed systems check it before any
-  update (`policy.json`, scoped to `ghcr.io/sterenn-os`).
+  update (`policy.json`, scoped to `ghcr.io/celenn-os`).
 - The private key (`SIGNING_SECRET`) and the R2 keys (`R2_ACCESS_KEY_ID`,
   `R2_SECRET_ACCESS_KEY`, `R2_ACCOUNT_ID`) are only in the GitHub environment
   `release`, which only `main` can use. Pull requests never see them.
@@ -167,7 +167,7 @@ every `msgid` still has its `msgstr` and that no text appears twice.
   system: a new key would need a release that trusts both keys first.
 - The NVIDIA image's kernel modules are signed with Universal Blue's akmods
   key. Users enroll it once (`ujust enroll-secure-boot-key`, password
-  `sterennos`).
+  `celennos`).
 - The Firefox theme (`branding/firefox-theme`) is signed by Mozilla: Firefox
   installs only signed add-ons. When a branch changes it,
   `sign-firefox-theme.yml` has it signed as an unlisted add-on (no public

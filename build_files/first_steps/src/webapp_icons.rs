@@ -3,7 +3,7 @@
 // letter when the site has none; framed with the margin that the system's
 // icons have (a site's logo fills its whole square), at the icon theme's
 // place (webapp_launcher.rs). The popular sites' icons are fetched once
-// into ~/.cache/sterenn/site-icons when the tool opens: nothing is shipped
+// into ~/.cache/celenn/site-icons when the tool opens: nothing is shipped
 // in the image.
 
 use crate::webapp_launcher::{ID_PREFIX, app_id, icon_paths, launcher, refresh_app_list};
@@ -19,7 +19,7 @@ pub const ICON_FILL: f32 = 0.82;
 pub fn cache_paths(url: &str) -> Option<[PathBuf; 3]> {
     let id = app_id(url)?;
     let name = id.strip_prefix(ID_PREFIX).unwrap_or(&id);
-    let cache = crate::system::xdg("XDG_CACHE_HOME", ".cache").join("sterenn/site-icons");
+    let cache = crate::system::xdg("XDG_CACHE_HOME", ".cache").join("celenn/site-icons");
     Some([
         cache.join(format!("{name}.png")),
         cache.join(format!("{name}.svg")),
@@ -55,7 +55,7 @@ pub fn site_icons() -> Vec<Option<PathBuf>> {
 pub fn cache_icons() {
     // (icons of older versions, not framed)
     let cache = crate::system::xdg("XDG_CACHE_HOME", ".cache");
-    let _ = std::fs::remove_dir_all(cache.join("sterenn/web-app-icons"));
+    let _ = std::fs::remove_dir_all(cache.join("celenn/web-app-icons"));
     let threads: Vec<_> = SITES
         .iter()
         .filter(|(_, url, _)| icon_missing(url))
@@ -324,7 +324,7 @@ pub fn round_corners(picture: &mut image::RgbaImage, radius: f32) {
 /// An SVG icon inside a square with the system icons' margin (its own
 /// root element placed in the middle, its picture unchanged)
 pub fn framed_svg(text: &str) -> String {
-    const MARK: &str = "<!-- framed by Sterenn OS -->";
+    const MARK: &str = "<!-- framed by Celenn OS -->";
     if text.contains(MARK) {
         return text.to_owned();
     }
@@ -397,7 +397,7 @@ pub fn without_attribute(tag: &str, name: &str) -> String {
     out
 }
 
-/// A round icon with the name's first letter, in Sterenn OS's blue
+/// A round icon with the name's first letter, in Celenn OS's blue
 pub fn letter_icon(name: &str) -> String {
     let letter = name
         .chars()

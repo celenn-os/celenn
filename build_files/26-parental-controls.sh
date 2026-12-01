@@ -4,7 +4,7 @@
 # what its service and its login check need from the system.
 set -euox pipefail
 
-# dnsmasq: the web filter of each child account (sterenn-family-dns@.service;
+# dnsmasq: the web filter of each child account (celenn-family-dns@.service;
 # its nftset option fills the addresses allowed with "Only allowed sites");
 # nftables: sends the child accounts' DNS queries to it; acl (setfacl): closes
 # systemd-resolved's socket to them; libnotify (notify-send): the warnings
@@ -13,8 +13,8 @@ dnf5 -y install acl dnsmasq libnotify nftables
 
 # SELinux: dnsmasq may fill those nftables sets (Fedora's policy only lets
 # it with the dnsmasq_use_ipset boolean, off by default)
-semodule --noreload -i /usr/share/selinux/packages/sterenn/sterenn_parental_dns.cil
-semodule -l | grep -qx sterenn_parental_dns
+semodule --noreload -i /usr/share/selinux/packages/celenn/celenn_parental_dns.cil
+semodule -l | grep -qx celenn_parental_dns
 
 # The login check: during bedtime, or once the day's screen time is used up,
 # the login screen refuses a child account with a message saying when it can
@@ -23,9 +23,9 @@ semodule -l | grep -qx sterenn_parental_dns
 # /etc/greetd/cosmic-greeter.toml ("cosmic-greeter"; "greetd" is greetd's
 # default, covered too). Fedora ships these PAM files in /usr/lib/pam.d: a
 # copy in /etc/pam.d takes precedence.
-# pam_sterenn_parental.so (build_files/first_steps/src/pam_parental.rs)
-# runs `sterenn-parental-daemon login-check` and shows its message
-line='account    required     pam_sterenn_parental.so'
+# pam_celenn_parental.so (build_files/first_steps/src/pam_parental.rs)
+# runs `celenn-parental-daemon login-check` and shows its message
+line='account    required     pam_celenn_parental.so'
 for service in cosmic-greeter greetd; do
     pam="/etc/pam.d/${service}"
     if [[ ! -f "${pam}" ]]; then
@@ -36,10 +36,10 @@ for service in cosmic-greeter greetd; do
         fi
         cp "/usr/lib/pam.d/${service}" "${pam}"
     fi
-    if ! grep -qF 'pam_sterenn_parental.so' "${pam}"; then
+    if ! grep -qF 'pam_celenn_parental.so' "${pam}"; then
         # Before the first account line, so that it runs whatever follows
         awk -v line="${line}" '!done && /^account/ { print line; done = 1 } { print }' "${pam}" > "${pam}.new"
-        grep -qF 'pam_sterenn_parental.so' "${pam}.new"
+        grep -qF 'pam_celenn_parental.so' "${pam}.new"
         cat "${pam}.new" > "${pam}"
         rm -f "${pam}.new"
     fi

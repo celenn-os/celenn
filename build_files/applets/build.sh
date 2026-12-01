@@ -1,6 +1,6 @@
 #!/usr/bin/bash
 # Rebuilds Fedora's cosmic-applets package (all the panel applets, one
-# program) with the Sterenn OS patch, from the same source package and build
+# program) with the Celenn OS patch, from the same source package and build
 # flags as Fedora. Runs in a Fedora container of the same release as the
 # image; the binary is written to /out and installed by
 # build_files/24-applets.sh.
@@ -8,7 +8,7 @@
 # power-switch-user.patch adds "Switch user" to the power menu, between
 # "Lock screen" and "Log out", with at least two accounts that can log in
 # (cosmic-applet-power/src/switch_user.rs, see
-# /usr/libexec/sterenn-switch-user). It is applied with no fuzz: when a new
+# /usr/libexec/celenn-switch-user). It is applied with no fuzz: when a new
 # cosmic-applets no longer takes it, this build fails and the COSMIC update
 # pull request waits for the patch to be adapted.
 set -euox pipefail
@@ -41,13 +41,13 @@ test -n "${src}"
 # (and from the lock and login screens, build_files/greeter)
 if grep -rqiE 'switch[-_ ]?user|user[-_ ]?switch|fast[-_ ]?user' \
     "${src}/cosmic-applet-power/src" "${src}/cosmic-applet-power/i18n/en"; then
-    echo "cosmic-applet-power now has its own way to switch user: use it and remove Sterenn OS's" >&2
+    echo "cosmic-applet-power now has its own way to switch user: use it and remove Celenn OS's" >&2
     exit 1
 fi
 
 patch --directory="${src}" --strip=1 --forward --fuzz=0 \
     < "$(dirname "$0")/power-switch-user.patch"
-grep -q 'Sterenn OS: "Switch user"' "${src}/cosmic-applet-power/src/lib.rs"
+grep -q 'Celenn OS: "Switch user"' "${src}/cosmic-applet-power/src/lib.rs"
 
 # Compiled crates kept from the previous build in CARGO_CACHE_DIR
 # (Containerfile.helpers). The package's own sources are touched, so they
@@ -71,7 +71,7 @@ test -n "${bin}"
 mkdir -p /out
 install -m 0755 -s "${bin}" /out/cosmic-applets
 # The text of the new entry is in the program
-grep -q 'sterenn-switch-user' /out/cosmic-applets
+grep -q 'celenn-switch-user' /out/cosmic-applets
 # The version the binary was built from, checked against the image's package
 rpm -qp --qf '%{VERSION}-%{RELEASE}\n' /srpm/cosmic-applets-*.src.rpm > /out/version
 cat /out/version

@@ -6,7 +6,7 @@
 use super::*;
 
 /// Where the person comes from (first page of the first steps tour), kept
-/// in ~/.config/sterenn/tour-origin for the next time
+/// in ~/.config/celenn/tour-origin for the next time
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Origin {
     Windows,
@@ -153,7 +153,7 @@ pub(super) fn row_button(
 }
 
 /// A card of the live tour's "What you get" page: a color icon of the
-/// Sterenn OS icon theme, a title and a caption (key combinations show as
+/// Celenn OS icon theme, a title and a caption (key combinations show as
 /// keys)
 pub(super) struct Highlight {
     pub(super) icon: &'static str,
@@ -169,27 +169,27 @@ const fn highlight(icon: &'static str, title: &'static str, caption: &'static st
     }
 }
 
-/// What Sterenn OS offers, two by two: the family first, then the apps,
+/// What Celenn OS offers, two by two: the family first, then the apps,
 /// the everyday comfort and those who know Linux
 pub(super) const HIGHLIGHTS: &[Highlight] = &[
     highlight(
-        "sterenn-update",
+        "celenn-update",
         "Automatic updates",
         "Applied at the next restart. Going back takes one click.",
     ),
     highlight(
-        "sterenn-parental-controls",
+        "celenn-parental-controls",
         "Parental controls",
         "Screen time, bedtime, a family web filter and the apps you allow.",
     ),
     highlight(
-        "sterenn-welcome",
+        "celenn-welcome",
         "A guided tour",
         "Theme, everyday apps and your bearings from Windows or Mac.",
     ),
     highlight(
-        "sterenn-tools",
-        "Sterenn OS Tools",
+        "celenn-tools",
+        "Celenn OS Tools",
         "Backups, printers, changing computers… all without a terminal.",
     ),
     highlight(
@@ -243,7 +243,7 @@ pub(super) enum Body {
     Try,
     /// What was done, what the computer needs, backups and help
     Ready,
-    /// What Sterenn OS offers, as cards with a color icon (live tour)
+    /// What Celenn OS offers, as cards with a color icon (live tour)
     Highlights(&'static [Highlight]),
     /// Title and subtitle rows, some with a button
     Rows(Vec<Row>),
@@ -276,7 +276,7 @@ impl Page {
     }
 }
 
-/// The Sterenn OS site in the session language
+/// The Celenn OS site in the session language
 pub(super) fn docs_url() -> String {
     format!("{SITE}{}docs/", crate::i18n::site_folder())
 }
@@ -294,14 +294,14 @@ pub(super) fn install_url(step: &str) -> String {
 pub(super) const DISTROSHELF: &[&str] = &["flatpak", "run", "com.ranfdev.DistroShelf"];
 pub(super) const FLATSEAL: &[&str] = &["flatpak", "run", "com.github.tchx84.Flatseal"];
 pub(super) const FIREFOX: &[&str] = &["flatpak", "run", "org.mozilla.firefox"];
-/// The web apps tile of the apps page: Sterenn OS Tools on Web apps
+/// The web apps tile of the apps page: Celenn OS Tools on Web apps
 pub(super) const WEB_APPS: &[&str] = &[TOOLS, "--tool", "web-apps"];
 /// The parents' row of the last page
-pub(super) const PARENTAL: &str = "/usr/libexec/sterenn-parental-controls";
+pub(super) const PARENTAL: &str = "/usr/libexec/celenn-parental-controls";
 pub(super) const THUNDERBIRD: &[&str] = &["flatpak", "run", "org.mozilla.thunderbird"];
 pub(super) const FIRMWARE: &[&str] = &["flatpak", "run", "org.gnome.Firmware"];
 
-/// What is different on Sterenn OS for someone who knows Linux: the
+/// What is different on Celenn OS for someone who knows Linux: the
 /// Linux bearings, and the first rows of the experienced tour
 pub(super) fn linux_rows() -> Vec<Row> {
     vec![
@@ -469,8 +469,8 @@ pub(super) fn belongings_rows() -> Vec<Row> {
             Action::Launch(&[TOUR, "--phone"]),
         ),
         row_button(
-            "From another Sterenn OS computer",
-            "Your settings and the list of your apps, with the file saved there in Sterenn OS Tools → Change computers.",
+            "From another Celenn OS computer",
+            "Your settings and the list of your apps, with the file saved there in Celenn OS Tools → Change computers.",
             "Restore…",
             Action::Launch(&[TOOLS, "--restore"]),
         ),
@@ -499,7 +499,7 @@ pub(super) fn pages(mode: &Mode, origin: Option<Origin>, experienced: bool) -> V
     match mode {
         Mode::FirstSteps => {
             let welcome = Page::new(
-                "Welcome to Sterenn OS",
+                "Welcome to Celenn OS",
                 Some(
                     "Your system is installed and ready. Where do you come from? The tour adapts to you.",
                 ),
@@ -544,16 +544,16 @@ pub(super) fn pages(mode: &Mode, origin: Option<Origin>, experienced: bool) -> V
         }
         Mode::Live => vec![
             Page::new(
-                "Welcome to Sterenn OS",
+                "Welcome to Celenn OS",
                 Some(
-                    "Sterenn OS is Fedora Atomic with the COSMIC desktop, made in the spirit of Bluefin: a desktop that stays out of your way and keeps itself up to date.",
+                    "Celenn OS is Fedora Atomic with the COSMIC desktop, made in the spirit of Bluefin: a desktop that stays out of your way and keeps itself up to date.",
                 ),
                 Body::Welcome,
             ),
             Page::new(
                 "Is this computer ready?",
                 Some(
-                    "Sterenn OS runs from the USB drive, without touching your disk. Here is what it found.",
+                    "Celenn OS runs from the USB drive, without touching your disk. Here is what it found.",
                 ),
                 Body::Readiness,
             ),
@@ -561,7 +561,7 @@ pub(super) fn pages(mode: &Mode, origin: Option<Origin>, experienced: bool) -> V
             Page::new(
                 "Ready to install?",
                 Some(
-                    "The installer copies Sterenn OS to your disk. After that, it updates itself from the Sterenn OS image registry.",
+                    "The installer copies Celenn OS to your disk. After that, it updates itself from the Celenn OS image registry.",
                 ),
                 Body::Install,
             ),
@@ -580,7 +580,7 @@ pub(super) const TEXTS: &[&str] = &[
     "First steps",
     "Open",
     "Get started",
-    "Install Sterenn OS",
+    "Install Celenn OS",
     "Keep trying",
     "Accessibility",
     ACCESSIBILITY,
@@ -620,11 +620,11 @@ pub(super) const TEXTS: &[&str] = &[
     "Apps and updates need it.",
     "Network settings",
     "NVIDIA graphics card",
-    "The NVIDIA edition of Sterenn OS has its driver: about 4 GB to download, then it starts at the next restart.",
+    "The NVIDIA edition of Celenn OS has its driver: about 4 GB to download, then it starts at the next restart.",
     "Switch",
     "Downloading the NVIDIA edition… This can take a while.",
     "The NVIDIA edition starts at the next restart.",
-    "At the restart, a blue screen asks to enroll a key: choose Enroll MOK, Continue, Yes, then type the password sterennos (the keyboard is QWERTY there).",
+    "At the restart, a blue screen asks to enroll a key: choose Enroll MOK, Continue, Yes, then type the password celennos (the keyboard is QWERTY there).",
     "Firmware updates are available",
     "Open Firmware",
     "Take care of the battery",
@@ -654,9 +654,9 @@ pub(super) const TEXTS: &[&str] = &[
     "This tour and the Keyboard shortcuts app stay in the app library.",
     // Files that do not install here
     "“{}” does not install here",
-    "This is a Windows program. On Sterenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative.",
-    "This is a package for Debian and Ubuntu. On Sterenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative.",
-    "This is a package for Fedora. Sterenn OS's system is a read-only image: apps come from COSMIC Store instead. Most well-known apps are there, or a good alternative.",
+    "This is a Windows program. On Celenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative.",
+    "This is a package for Debian and Ubuntu. On Celenn OS, apps come from COSMIC Store: most well-known apps are there, or a good alternative.",
+    "This is a package for Fedora. Celenn OS's system is a read-only image: apps come from COSMIC Store instead. Most well-known apps are there, or a good alternative.",
     "Search for “{}” in COSMIC Store",
     "Open COSMIC Store",
     "A Windows program with no equivalent? Bottles, in COSMIC Store, runs some of them.",

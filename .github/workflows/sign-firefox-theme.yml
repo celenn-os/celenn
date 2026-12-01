@@ -1,12 +1,12 @@
 ---
 # Firefox installs only add-ons signed by Mozilla, themes included. When a
-# branch changes the Sterenn theme (branding/firefox-theme/build.py), this
+# branch changes the Celenn theme (branding/firefox-theme/build.py), this
 # builds it, has Mozilla sign it as an unlisted add-on (signed, with no
 # public page on addons.mozilla.org) and pushes the signed file to the
 # "firefox-theme-signed" branch (one commit, replaced each time). Take it
 # into the branch with:
 #   git fetch origin firefox-theme-signed
-#   git checkout FETCH_HEAD -- system_files/usr/share/sterenn/firefox/sterenn-theme.xpi
+#   git checkout FETCH_HEAD -- system_files/usr/share/celenn/firefox/celenn-theme.xpi
 # A commit pushed by this workflow would not start the pull request's checks,
 # hence the separate branch. Lint checks that the committed file is signed
 # and matches build.py.
@@ -35,7 +35,7 @@ concurrency:
   group: ${{ github.workflow }}
 
 env:
-  XPI: system_files/usr/share/sterenn/firefox/sterenn-theme.xpi
+  XPI: system_files/usr/share/celenn/firefox/celenn-theme.xpi
   WEB_EXT_VERSION: "10.8.0"
 
 jobs:

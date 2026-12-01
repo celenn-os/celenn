@@ -1,4 +1,4 @@
-// The text styles of Sterenn OS's apps (the tours, Tools, Parental
+// The text styles of Celenn OS's apps (the tours, Tools, Parental
 // controls), so that their rows look alike: a row's title in semibold and
 // its caption dimmed, as in COSMIC Settings. Also their symbols, looked up
 // in the icon theme once.
@@ -51,12 +51,12 @@ pub fn dim_caption<'a>(caption: impl Into<Cow<'a, str>> + 'a) -> widget::Text<'a
 }
 
 /// A picture's name from its file, for screen readers:
-/// "sterenn-shooting-star.jpg" -> "shooting star"
+/// "celenn-shooting-star.jpg" -> "shooting star"
 pub fn image_name(path: &std::path::Path) -> String {
     path.file_stem()
         .map(|stem| stem.to_string_lossy())
         .unwrap_or_default()
-        .trim_start_matches("sterenn-")
+        .trim_start_matches("celenn-")
         .replace(['-', '_'], " ")
 }
 
@@ -303,7 +303,7 @@ mod tests {
     fn picture_without_extension() {
         // As AccountsService keeps a person's picture: a PNG named after
         // the user, without extension
-        let path = std::env::temp_dir().join(format!("sterenn-face-{}", std::process::id()));
+        let path = std::env::temp_dir().join(format!("celenn-face-{}", std::process::id()));
         image::RgbaImage::from_pixel(4, 4, image::Rgba([79, 141, 255, 255]))
             .save_with_format(&path, image::ImageFormat::Png)
             .unwrap();

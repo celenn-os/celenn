@@ -1,8 +1,8 @@
 // Web apps (webapps.rs): their folder in the app list. COSMIC's App Library
 // reads its folders from ~/.config/cosmic/com.system76.CosmicAppLibrary/
-// v1/groups, else from the system's copy in /usr/share/cosmic (Sterenn OS
+// v1/groups, else from the system's copy in /usr/share/cosmic (Celenn OS
 // ships one); a "Web apps" folder shows the launchers of the category
-// X-Sterenn-WebApp while there are web apps.
+// X-Celenn-WebApp while there are web apps.
 //
 // The file is read and written with the App Library's own types
 // (cosmic-applibrary's app_group.rs, AppGroup and FilterType), so that a
@@ -150,7 +150,7 @@ mod tests {
         let system = system_groups();
         let with = with_folder(&system, true, "Applis web").unwrap();
         assert!(with.contains("name: \"Applis web\""), "{with}");
-        assert!(with.contains("\"X-Sterenn-WebApp\""), "{with}");
+        assert!(with.contains("\"X-Celenn-WebApp\""), "{with}");
         let (before, after) = (groups(&system).unwrap(), groups(&with).unwrap());
         assert_eq!(after.len(), before.len() + 1);
         assert_eq!(after[..before.len()], before[..]);

@@ -1,6 +1,6 @@
 // Parental controls' service: the web filter of the child accounts, as the
 // service applies it. Each filtered account has a DNS filter of its own
-// (sterenn-family-dns@<uid>.service; its options are in parental_sites.rs),
+// (celenn-family-dns@<uid>.service; its options are in parental_sites.rs),
 // nftables sends the account's DNS queries to it and refuses the ways
 // around it, and with "Only allowed sites" the sites it refused are kept
 // for the parents.
@@ -8,13 +8,13 @@
 use super::*;
 
 /// The web filter of a child account (dnsmasq, see
-/// sterenn-family-dns@.service and parental_sites.rs), on port 53 of an
+/// celenn-family-dns@.service and parental_sites.rs), on port 53 of an
 /// address of its own: systemd-resolved only listens on 127.0.0.53 and
 /// 127.0.0.54, and SELinux lets dnsmasq bind the DNS port
-const FILTER_UNIT: &str = "sterenn-family-dns@";
+const FILTER_UNIT: &str = "celenn-family-dns@";
 /// Its options (an environment file the unit reads), and the log of its
 /// queries with "Only allowed sites"
-const FILTER_DIR: &str = "/run/sterenn/parental-dns";
+const FILTER_DIR: &str = "/run/celenn/parental-dns";
 /// The log is read in pieces of this size at most, and emptied past
 /// LOG_MAX (dnsmasq appends to it)
 const LOG_READ: u64 = 256 * 1024;
@@ -42,7 +42,7 @@ const DOH_V6: &str = "2606:4700:4700::1111, 2606:4700:4700::1001, \
 /// Ports of the usual VPN protocols (WireGuard, OpenVPN, IPsec, L2TP,
 /// PPTP), refused to the filtered accounts' own programs. Connections made
 /// by NetworkManager run as root: polkit keeps children from adding them
-/// (10-sterenn-parental.rules).
+/// (10-celenn-parental.rules).
 const VPN_UDP: &str = "51820, 1194, 500, 4500, 1701";
 const VPN_TCP: &str = "1194, 1723";
 
