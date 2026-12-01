@@ -8,6 +8,7 @@
 # read): they turn the light theme on and move the settings away, and the
 # open session, whose screenshots come next (Switch user, Parental controls,
 # shown on the website), stayed light until its next login (2026-12-01).
+# No -e: every check runs and prints its own FAIL line
 set -uo pipefail
 cd ~ || { echo "FAIL no home folder"; exit 0; }
 

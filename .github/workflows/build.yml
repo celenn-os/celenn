@@ -93,6 +93,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name == 'schedule' && 'daily' || github.event_name == 'workflow_dispatch' && format('manual-{0}', github.ref) || github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# No rights by default: each job declares the ones it needs
+permissions: {}
+
 jobs:
   recent_build:
     name: Check for a recent build
@@ -194,6 +197,8 @@ jobs:
 
       - name: Install just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 #v4.0.0
+        with:
+          just-version: "1.59.0"
 
       # testing: the next free version of the day (`just version`). dev and
       # pull requests: the date and commit, never published as a version tag.
@@ -268,6 +273,8 @@ jobs:
 
       - name: Install just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 #v4.0.0
+        with:
+          just-version: "1.59.0"
 
       - name: Check Just Syntax
         shell: bash
@@ -276,10 +283,12 @@ jobs:
 
       - name: Image Name
         id: image-name
+        env:
+          IMAGE_SUFFIX: ${{ matrix.image_suffix }}
         run: |
           IMAGE_NAME=$(just image_name)
-          if [[ -n "${{ matrix.image_suffix }}" ]]; then
-            IMAGE_NAME="${IMAGE_NAME}-${{ matrix.image_suffix }}"
+          if [[ -n "${IMAGE_SUFFIX}" ]]; then
+            IMAGE_NAME="${IMAGE_NAME}-${IMAGE_SUFFIX}"
           fi
 
           echo "IMAGE_NAME=${IMAGE_NAME}" >> $GITHUB_ENV

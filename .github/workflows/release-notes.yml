@@ -49,6 +49,9 @@ env:
   IMAGE_NAME: ${{ github.event.repository.name }} # output of build.yml, keep in sync
   IMAGE_REGISTRY: "ghcr.io/${{ github.repository_owner }}"  # do not edit
 
+# No rights by default: each job declares the ones it needs
+permissions: {}
+
 jobs:
   notes:
     name: Write release notes
@@ -91,6 +94,7 @@ jobs:
           REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ inputs.release_tag || inputs.rewrite }}
           REWRITE: ${{ inputs.rewrite }}
+          NVIDIA_TAG: ${{ github.event_name == 'pull_request' && 'testing' || inputs.rewrite || 'stable' }}
         run: |
           set -euo pipefail
           image="${IMAGE_REGISTRY,,}/${IMAGE_NAME,,}"
@@ -179,7 +183,7 @@ jobs:
           args=(--new "${out}/new.tsv")
           # The NVIDIA image moves to stable in the same run (by tag, not
           # by digest: it has its own digests)
-          nvidia_tag="${{ github.event_name == 'pull_request' && 'testing' || inputs.rewrite || 'stable' }}"
+          nvidia_tag="${NVIDIA_TAG}"
           nvidia="$(nvidia_of "${nvidia_tag}")"
           echo "NVIDIA driver in ${image}-nvidia:${nvidia_tag}: ${nvidia:-not found}"
           [[ -n "${nvidia}" ]] && args+=(--nvidia "${nvidia}")

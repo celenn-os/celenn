@@ -2,6 +2,7 @@
 name = "sterenn-tour"
 version = "0.1.0"
 edition = "2024"
+license = "Apache-2.0"
 publish = false
 
 # Same libcosmic and features as COSMIC's first-run assistant
@@ -22,6 +23,20 @@ publish = false
 [workspace]
 members = ["core", "pam"]
 default-members = [".", "core", "pam"]
+
+# The rules of the three packages, wherever cargo and clippy run. Clippy's
+# own warnings fail the image build (Containerfile.helpers).
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+# Every unsafe block says why it is sound, in a SAFETY comment
+undocumented_unsafe_blocks = "deny"
+dbg_macro = "deny"
+todo = "deny"
+
+[lints]
+workspace = true
 
 [lib]
 name = "sterenn_apps"

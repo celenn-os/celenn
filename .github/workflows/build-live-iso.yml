@@ -36,6 +36,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# No rights by default: each job declares the ones it needs
+permissions: {}
+
 jobs:
   # Pull requests that do not touch NVIDIA only build and test the sterenn
   # ISO. Renovate pull requests too: here they only move titanoboa or the
@@ -130,6 +133,8 @@ jobs:
       - name: Setup Just
         if: steps.image.outputs.published == 'true'
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+        with:
+          just-version: "1.59.0"
 
       - name: Build ISO
         if: steps.image.outputs.published == 'true'

@@ -30,6 +30,9 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
+# No rights by default: each job declares the ones it needs
+permissions: {}
+
 jobs:
   clean:
     name: Clean ${{ matrix.image }}

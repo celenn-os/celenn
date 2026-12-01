@@ -9,6 +9,7 @@
 # reports it to logind as the session's LockedHint), so that coming back to
 # this console never shows an unlocked session.
 # Runs as the user, in the session.
+# No -e: each step handles its own failure (failed)
 set -uo pipefail
 
 # The session to lock: this process's, or the user's graphical session

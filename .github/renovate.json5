@@ -81,6 +81,12 @@
       "minimumReleaseAge": "3 days"
     },
     {
+      "description": "just (the version the workflows install), once a week",
+      "matchPackageNames": ["casey/just"],
+      "groupName": "GitHub Actions",
+      "schedule": ["* 0-7 * * 1"]
+    },
+    {
       "description": "Tela circle icons (no releases: latest master commit), once a week",
       "matchDepNames": ["https://github.com/vinceliuice/Tela-circle-icon-theme.git"],
       "groupName": "Tela circle icons",
@@ -125,8 +131,16 @@
   // build_files/uupd/build.sh, titanoboa at a pinned commit in
   // .github/workflows/build-live-iso.yml, Renovate (config validator) at a
   // pinned version in .github/workflows/lint.yml, chunkah at a pinned digest
-  // in the Justfile
+  // in the Justfile, just at a pinned release in the workflows that install
+  // it
   "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/workflows/.+\\.yml$/"],
+      "matchStrings": ["just-version: \"(?<currentValue>[^\"]+)\""],
+      "depNameTemplate": "casey/just",
+      "datasourceTemplate": "github-releases"
+    },
     {
       "customType": "regex",
       "managerFilePatterns": ["/^build_files/30-packages\\.sh$/"],

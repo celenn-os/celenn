@@ -13,6 +13,7 @@
 #
 # Prints the space freed. Exits with pkexec's code (126) when the password
 # prompt is dismissed, so that the app says nothing.
+# No -e: a step that fails does not stop the next ones
 set -uo pipefail
 
 free() { df -B1 --output=avail /var 2>/dev/null | tail -n 1 | tr -d ' '; }

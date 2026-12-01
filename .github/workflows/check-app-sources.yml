@@ -19,8 +19,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+# No rights by default: each job declares the ones it needs
+permissions: {}
 
 env:
   # The testing image (the daily build): most recipes and Brewfiles come from
@@ -31,6 +31,8 @@ jobs:
   check:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

@@ -17,9 +17,8 @@ on:
         type: string
         required: false
 
-permissions:
-  contents: write  # push the screenshots branch
-  actions: read    # download the build's artifacts
+# No rights by default: each job declares the ones it needs
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}
@@ -28,6 +27,9 @@ jobs:
   share:
     name: Share screenshots
     runs-on: ubuntu-26.04
+    permissions:
+      contents: write  # push the screenshots branch
+      actions: read    # download the build's artifacts
     timeout-minutes: 10
     steps:
       - name: Download the screenshots

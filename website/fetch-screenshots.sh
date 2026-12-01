@@ -11,6 +11,7 @@
 # Usage: website/fetch-screenshots.sh <output directory>
 # Writes the screenshots (PNG) and info.env (date, version, commit, run URL).
 # Needs gh with GH_TOKEN (actions: read), GITHUB_REPOSITORY and skopeo.
+# No -e: each step names its own failure (fail)
 set -uo pipefail
 
 out="$1"

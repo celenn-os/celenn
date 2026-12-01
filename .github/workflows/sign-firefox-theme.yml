@@ -28,8 +28,8 @@ on:
       - '.github/workflows/sign-firefox-theme.yml'
   workflow_dispatch:
 
-permissions:
-  contents: write  # push the firefox-theme-signed branch
+# No rights by default: each job declares the ones it needs
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}
@@ -43,6 +43,8 @@ jobs:
     name: Sign Firefox theme
     runs-on: ubuntu-26.04
     timeout-minutes: 30
+    permissions:
+      contents: write  # push the firefox-theme-signed branch
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

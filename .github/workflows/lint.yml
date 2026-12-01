@@ -1,9 +1,10 @@
 name: Lint
 # Static checks of pull requests, in about a minute: shellcheck on every shell
-# script and rustfmt on the Rust programs (tests/lint.sh), and actionlint on
-# the workflows, so a script mistake
+# script and rustfmt on the Rust programs (tests/lint.sh), and actionlint and
+# zizmor on the workflows, so a script mistake
 # shows before the image build and its boot test end. The website's links
-# are checked too, with the pages of it the apps open. A change to the Renovate
+# are checked too, with the pages of it the apps open. A change to the Rust
+# dependencies is checked with cargo deny (deny.toml). A change to the Renovate
 # config is also checked: a mistake there makes Renovate stop quietly. So is a
 # change to the prompt font: the committed font must be the one its script
 # builds. So is a change to the Firefox theme: the committed file must be
@@ -15,6 +16,9 @@ on:
     paths:
       - '**.sh'
       - 'build_files/**.rs'
+      - 'build_files/**/Cargo.toml'
+      - 'build_files/**/Cargo.lock'
+      - 'deny.toml'
       - 'build_files/first_steps/po/**'
       - 'build_files/app_translations/**'
       - 'system_files/**'
@@ -31,13 +35,15 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-permissions:
-  contents: read
+# No rights by default: each job declares the ones it needs
+permissions: {}
 
 jobs:
   lint:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    permissions:
+      contents: read
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -60,6 +66,56 @@ jobs:
           SHELLCHECK_OPTS: --severity=warning
         with:
           args: -color
+
+      # The workflows' own security: code injected through ${{ }}, rights and
+      # credentials left open, tools not pinned. Findings of medium severity
+      # and above fail the check; offline, as it needs no token then.
+      - name: zizmor
+        uses: docker://ghcr.io/zizmorcore/zizmor:1.33.1@sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516
+        with:
+          args: --offline --no-progress --min-severity medium .github
+
+  dependencies:
+    name: Rust dependencies
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      # Only when the pull request changes a Cargo file, the rules or this
+      # workflow; the job is skipped quickly otherwise
+      - name: Check whether the Rust dependencies changed
+        id: changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if gh pr diff "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --name-only | grep -qE '(^deny\.toml|/Cargo\.(toml|lock)|^\.github/workflows/lint\.yml)$'; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Rust dependencies unchanged, nothing to check"
+          fi
+
+      - name: Checkout
+        if: steps.changed.outputs.changed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      # Every crate the programs are built from: its license, where it comes
+      # from and its known vulnerabilities (deny.toml)
+      - name: cargo deny, the apps
+        if: steps.changed.outputs.changed == 'true'
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          manifest-path: build_files/first_steps/Cargo.toml
+
+      - name: cargo deny, the theme tool
+        if: steps.changed.outputs.changed == 'true'
+        uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2.1.5
+        with:
+          manifest-path: build_files/theme/Cargo.toml
 
   renovate:
     name: Renovate config

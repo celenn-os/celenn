@@ -9,8 +9,9 @@
 # (tests/check-cosmic-config.sh), the root helpers (tests/check-helpers.sh),
 # the session's scripts (tests/check-scripts.sh),
 # the links of the website and the pages of it the apps open
-# (tests/check-site-links.py), actionlint on the workflows when it is
-# installed (the workflow runs it separately).
+# (tests/check-site-links.py), actionlint and zizmor on the workflows and
+# cargo deny on the Rust dependencies when they are installed (the workflow
+# runs them separately).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -119,4 +120,16 @@ python3 -I tests/check-site-links.py
 
 if command -v actionlint >/dev/null; then
     SHELLCHECK_OPTS="--severity=warning" actionlint
+fi
+if command -v zizmor >/dev/null; then
+    zizmor --offline --no-progress --min-severity medium .github
+fi
+# Licenses, sources and known vulnerabilities of the Rust dependencies
+# (deny.toml); needs the network
+if command -v cargo-deny >/dev/null; then
+    for manifest in "${crates[@]}"; do
+        # A workspace's members are checked with its root, which has the lock
+        [[ -f "${manifest%.toml}.lock" ]] || continue
+        cargo deny --manifest-path "${manifest}" check
+    done
 fi

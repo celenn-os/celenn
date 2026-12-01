@@ -1418,3 +1418,32 @@ main {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+/* A stronger contrast asked for in the system's settings: lighter secondary
+   text, borders that show */
+@media (prefers-contrast: more) {
+  :root {
+    --border: #5b74b8;
+    --border-soft: rgb(127 170 255 / .45);
+    --border-strong: rgb(127 170 255 / .7);
+    --muted: #d3def5;
+  }
+}
+
+/* Forced colors (contrast themes): the browser drops our backgrounds, so
+   what only a background showed gets an outline */
+@media (forced-colors: active) {
+  .edition:has(input:checked),
+  .doc-nav a[aria-current],
+  .top details li a:focus-visible,
+  .search li a:focus-visible,
+  .search input:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
+/* The name next to the logo is a picture, drawn in white */
+@media (forced-colors: active) and (prefers-color-scheme: light) {
+  .brand .name { filter: invert(1); }
+}

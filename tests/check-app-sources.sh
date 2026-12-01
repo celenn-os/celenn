@@ -13,6 +13,7 @@
 #
 # Usage: tests/check-app-sources.sh <folder with the image's /usr/share>
 # Needs: flatpak with the flathub remote (--user), brew.
+# No -e: every source is checked, the missing ones are counted
 set -uo pipefail
 
 share="$1/usr/share"

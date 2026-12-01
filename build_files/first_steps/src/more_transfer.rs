@@ -202,7 +202,15 @@ impl Page {
                     move |result| app(TransferMessage::Read(result)),
                 );
             }
-            TransferMessage::Read(Err(why)) => return self.toast(why),
+            // A file that cannot be taken back: the card says why, and its
+            // "Try again" chooses another file
+            TransferMessage::Read(Err(why)) => {
+                self.failed = Some(Failed::new(
+                    tr("Restore my settings"),
+                    failure::known(tr(why).to_owned()),
+                    Message::Transfer(TransferMessage::Open),
+                ));
+            }
             TransferMessage::Read(Ok(mut restore)) => {
                 // Developer tools already here are not offered again
                 if let Some(state) = &self.state {

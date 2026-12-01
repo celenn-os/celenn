@@ -573,8 +573,9 @@ fn system_language() {
                 .map(|value| value.trim_matches('"').to_owned())
         });
     if let Some(lang) = lang {
-        // Every caller is still single-threaded (run() calls this before
-        // it starts the applications thread), and no translation was read
+        // SAFETY: every caller is still single-threaded (run() calls this
+        // before it starts the applications thread), and no translation
+        // was read
         unsafe { std::env::set_var("LANG", lang) };
     }
 }

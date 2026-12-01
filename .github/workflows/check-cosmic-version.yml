@@ -40,6 +40,9 @@ env:
   REFERENCE_IMAGE: ghcr.io/ublue-os/bluefin:stable
   FEDORA_AUTOMERGE: "false"
 
+# No rights by default: each job declares the ones it needs
+permissions: {}
+
 jobs:
   check:
     name: Compare with Bluefin and Fedora
@@ -147,10 +150,13 @@ jobs:
       waiting: ${{ steps.branch.outputs.waiting }}
 
     steps:
+      # The credentials are kept: this job pushes the update's branch, and
+      # uploads no artifact that could carry them
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           ref: main
+          persist-credentials: true # zizmor: ignore[artipacked]
 
       - name: Prepare the branch
         id: branch

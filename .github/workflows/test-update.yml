@@ -37,6 +37,9 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+# No rights by default: each job declares the ones it needs
+permissions: {}
+
 jobs:
   # Pull requests that do not touch NVIDIA only test sterenn
   images:

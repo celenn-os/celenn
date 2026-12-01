@@ -41,12 +41,12 @@ unsafe extern "C" {
 
 /// The socket the exec events come from
 pub fn listen() -> std::io::Result<File> {
-    // SAFETY: socket() takes plain integers; a valid descriptor is owned by
-    // the File below, which closes it
+    // SAFETY: socket() takes plain integers
     let fd = unsafe { socket(AF_NETLINK, SOCK_DGRAM | SOCK_CLOEXEC, NETLINK_CONNECTOR) };
     if fd < 0 {
         return Err(std::io::Error::last_os_error());
     }
+    // SAFETY: a descriptor socket() just gave, owned by nothing else
     let mut file = unsafe { File::from_raw_fd(fd) };
     let address = SockaddrNl {
         nl_family: AF_NETLINK as u16,

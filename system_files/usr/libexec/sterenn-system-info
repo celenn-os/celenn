@@ -4,6 +4,7 @@
 #
 # No personal data: no user or host name, no serial numbers, no network
 # addresses, no file paths of the home folder. Runs as any user.
+# No -e: a detail that cannot be read leaves the others
 set -uo pipefail
 
 line() { # name value...

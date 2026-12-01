@@ -21,14 +21,18 @@ on:
       - 'website/**'
       - 'branding/logo/**'
       - 'branding/wallpaper/sterenn-logo-scene.jpg'
-  # Each stable promotion, weekly or by hand
-  workflow_run:
+  # Each stable promotion, weekly or by hand. That workflow only starts on
+  # its schedule or by hand, never from a fork's pull request.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
     workflows:
       - Promote stable image
     types:
       - completed
     branches:
       - main
+
+# No rights by default: each job declares the ones it needs
+permissions: {}
 
 jobs:
   build:

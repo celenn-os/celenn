@@ -32,8 +32,8 @@ on:
     - cron: '7 0 * * *'
   workflow_dispatch:
 
-permissions:
-  contents: read
+# No rights by default: each job declares the ones it needs
+permissions: {}
 
 jobs:
   helpers:
@@ -53,6 +53,8 @@ jobs:
 
       - name: Install just
         uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 #v4.0.0
+        with:
+          just-version: "1.59.0"
 
       # The stages main's cache does not have. No keys at all when Fedora
       # ships a COSMIC version that build_files/cosmic-version is not pinned

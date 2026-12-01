@@ -51,6 +51,9 @@ concurrency:
   group: ${{ github.workflow }}
   cancel-in-progress: false
 
+# No rights by default: each job declares the ones it needs
+permissions: {}
+
 jobs:
   promote:
     name: Promote ${{ matrix.image_suffix && format('{0} ', matrix.image_suffix) || '' }}to stable
@@ -282,7 +285,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-        run: gh workflow run build-live-iso.yml --ref "${{ github.event.repository.default_branch }}"
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: gh workflow run build-live-iso.yml --ref "${DEFAULT_BRANCH}"
 
   # A failed promotion (update test, copy, release notes) opens an issue,
   # closed by the next promotion that passes. The live ISO build reports
