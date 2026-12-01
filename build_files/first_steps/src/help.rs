@@ -16,7 +16,7 @@ use cosmic::widget::{self, settings, text};
 use cosmic::{Apply, Element, cosmic_theme, theme};
 
 const DOCS: &str = "/usr/bin/sterenn-docs";
-const QUESTIONS: &str = "https://github.com/celenn-os/sterenn/discussions/categories/q-a";
+const QUESTIONS: &str = "https://github.com/sterenn-os/sterenn/discussions/categories/q-a";
 const REPORT: &str = "/usr/libexec/sterenn-report-bug";
 const SYSTEM_INFO: &str = "/usr/libexec/sterenn-system-info";
 
