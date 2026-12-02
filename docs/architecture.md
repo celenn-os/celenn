@@ -152,6 +152,11 @@ its own files the group and its rights as they arrive: nothing runs as root
 on anyone's files. COSMIC Files shows the folder with its own icon and name
 (`build_files/filemanager/patch.py`).
 
+The path unit starts `sync` as soon as `useradd` closes `/etc/passwd`, before
+the new account is in it, and does not watch while `sync` runs. So `sync`
+reads the accounts under the lock the account tools hold until all their
+files are written (`lckpwdf`), and looks again once the group is set.
+
 ### Licenses
 
 The apps are under the Apache-2.0 license, like the rest of the repository.

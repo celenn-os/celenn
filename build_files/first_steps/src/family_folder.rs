@@ -46,6 +46,8 @@ unsafe extern "C" {
     fn inotify_init1(flags: i32) -> i32;
     fn inotify_add_watch(fd: i32, path: *const std::ffi::c_char, mask: u32) -> i32;
     fn inotify_rm_watch(fd: i32, wd: i32) -> i32;
+    fn lckpwdf() -> i32;
+    fn ulckpwdf() -> i32;
 }
 
 fn main() -> ExitCode {
@@ -74,14 +76,16 @@ fn main() -> ExitCode {
 /// account or a child's rules change (sterenn-family-folder.path). A change
 /// reaches a session at its next login.
 fn sync() -> io::Result<()> {
-    let (gid, members) = group(&getent(&["group", GROUP])?)
-        .ok_or_else(|| io::Error::other(format!("no {GROUP} group (systemd-sysusers)")))?;
-    make_folder(gid)?;
-    let writers: BTreeSet<String> = people(&getent(&["passwd"])?)
-        .into_iter()
-        .filter(|user| Rules::load(user).is_none_or(|rules| rules.family_folder))
-        .collect();
-    if writers != members {
+    // Looks again once the group is set: the path unit does not watch
+    // while this runs, so an account that changes meanwhile would wait for
+    // the next change. A few times at most, should something else keep
+    // changing the group.
+    for _ in 0..5 {
+        let (gid, members, writers) = accounts()?;
+        make_folder(gid)?;
+        if writers == members {
+            break;
+        }
         let list = writers.iter().cloned().collect::<Vec<_>>().join(",");
         let status = Command::new("gpasswd")
             .args(["-M", &list, GROUP])
@@ -92,6 +96,34 @@ fn sync() -> io::Result<()> {
         println!("Accounts that may write in {FOLDER}: {list}");
     }
     Ok(())
+}
+
+/// The group's id and members, and the accounts that may write in the
+/// folder. Read with the account files locked: useradd and the like hold
+/// that lock until all their files are written, and the path unit starts
+/// this as soon as they close the first one, before the new account is in
+/// it.
+fn accounts() -> io::Result<(u32, BTreeSet<String>, BTreeSet<String>)> {
+    // SAFETY: no argument; waits for the lock, 15 s at most
+    let locked = unsafe { lckpwdf() } == 0;
+    if !locked {
+        eprintln!("Family folder: the account files are read without their lock");
+    }
+    let read = || {
+        let (gid, members) = group(&getent(&["group", GROUP])?)
+            .ok_or_else(|| io::Error::other(format!("no {GROUP} group (systemd-sysusers)")))?;
+        let writers = people(&getent(&["passwd"])?)
+            .into_iter()
+            .filter(|user| Rules::load(user).is_none_or(|rules| rules.family_folder))
+            .collect();
+        Ok((gid, members, writers))
+    };
+    let accounts = read();
+    if locked {
+        // SAFETY: no argument; gpasswd takes the lock itself
+        unsafe { ulckpwdf() };
+    }
+    accounts
 }
 
 /// The accounts or groups of the system (/etc's files and the system's own
