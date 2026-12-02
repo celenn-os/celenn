@@ -2122,19 +2122,7 @@ parental_time_up_checks() {
     # The applications for school (parental_school.rs): once the time is up,
     # the session stays open with them only; the others are asked to quit.
     # (After the window size checks: not a picture for the website.)
-    local app ours
-    # (the session's own parental controls programs, as the service reads
-    # them: shown if it stops one)
-    ours="$(vm "bash -s ${DEMO_USER}" 2>&1 <<'SH'
-stat -c '%n: owner %u, inode %i' /usr/libexec/sterenn-parental-controls
-for pid in $(pgrep -u "$1" -f '^/usr/libexec/sterenn-parental-controls'); do
-    echo "$(tr '\0' ' ' < "/proc/${pid}/cmdline"): $(readlink "/proc/${pid}/exe")," \
-        "$(stat -L -c 'owner %u, inode %i' "/proc/${pid}/exe")," \
-        "namespaces $(readlink "/proc/${pid}/ns/user" "/proc/${pid}/ns/mnt" | tr '\n' ' ')"
-done
-echo "The system's namespaces: $(readlink /proc/1/ns/user /proc/1/ns/mnt | tr '\n' ' ')"
-SH
-    )" || true
+    local app
     for app in cosmic-edit cosmic-term; do
         vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f ${app} >/dev/null 2>&1 </dev/null" \
             || problem "could not open ${app} in the test user's session"
@@ -2152,7 +2140,6 @@ SH
             || problem "the session was closed although the applications for school stay"
         if ! vm "pgrep -u ${DEMO_USER} -f -- '^/usr/libexec/sterenn-parental-controls --panel'" >/dev/null; then
             problem "the time left was closed with the applications that are not for school"
-            echo "${ours}"
             vm "journalctl -b --no-pager -u sterenn-parental-controls.service -g '${DEMO_USER}: stopped '" \
                 | tail -n 6 || true
         fi
