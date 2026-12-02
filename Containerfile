@@ -55,7 +55,7 @@ COPY cosign.pub /system_files/sterenn/etc/pki/containers/sterenn.pub
 FROM ${BASE_IMAGE}
 
 ARG IMAGE_NAME="sterenn"
-ARG IMAGE_VENDOR="sterenn-os"
+ARG IMAGE_VENDOR="celenn-os"
 ARG UBLUE_IMAGE_TAG="latest"
 ARG VERSION=""
 

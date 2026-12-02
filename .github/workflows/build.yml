@@ -225,7 +225,7 @@ jobs:
     runs-on: ubuntu-26.04
     # About 60 to 75 minutes; a stuck run would hold up the main builds queued
     # behind it
-    timeout-minutes: 150
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       matrix:
