@@ -29,7 +29,7 @@ mod details;
 pub use details::TEXTS as DETAILS_TEXTS;
 
 const HELPER: &str = "/usr/libexec/sterenn-updates-helper";
-const RELEASES: &str = "https://github.com/celenn-os/sterenn/releases";
+const RELEASES: &str = "https://github.com/sterenn-os/sterenn/releases";
 
 /// Every text, for the translation check
 pub const TEXTS: &[&str] = &[
