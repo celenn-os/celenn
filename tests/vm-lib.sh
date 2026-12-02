@@ -1748,6 +1748,14 @@ family_folder_checks() {
     [[ "${answer}" == "root sterenn-family 2775" ]] \
         || problem "the Family folder is ${answer:-missing}: not root's, in its group and setgid"
     wait_for 20 "${in_group}" || problem "a new child account is not in the Family folder's group"
+    # The test user logged in a moment after its account was made: its
+    # session had the group by then, and looks after its files in the folder
+    vm "pgrep -u ${DEMO_USER} -f '^/usr/libexec/sterenn-family-folder session'" >/dev/null || {
+        problem "the test user's session does not keep its files of the Family folder writable"
+        vm "id ${DEMO_USER}; journalctl -b --no-pager -o short-precise -u sterenn-family-folder.service \
+                | grep -v ' audit' | tail -n 20; journalctl -b --no-pager -o short-precise \
+                _UID=\$(id -u ${DEMO_USER}) -g sterenn-family-folder | tail -n 6" || true
+    }
     vm "runuser -u ${DEMO_USER} -- sh -c 'umask 077; echo milk > ${file}'" \
         || problem "an adult cannot add a file to the Family folder"
     wait_for 15 "[ \"\$(stat -c '%G %a' ${file})\" = 'sterenn-family 664' ]" \
@@ -2114,7 +2122,19 @@ parental_time_up_checks() {
     # The applications for school (parental_school.rs): once the time is up,
     # the session stays open with them only; the others are asked to quit.
     # (After the window size checks: not a picture for the website.)
-    local app
+    local app ours
+    # (the session's own parental controls programs, as the service reads
+    # them: shown if it stops one)
+    ours="$(vm "bash -s ${DEMO_USER}" 2>&1 <<'SH'
+stat -c '%n: owner %u, inode %i' /usr/libexec/sterenn-parental-controls
+for pid in $(pgrep -u "$1" -f '^/usr/libexec/sterenn-parental-controls'); do
+    echo "$(tr '\0' ' ' < "/proc/${pid}/cmdline"): $(readlink "/proc/${pid}/exe")," \
+        "$(stat -L -c 'owner %u, inode %i' "/proc/${pid}/exe")," \
+        "namespaces $(readlink "/proc/${pid}/ns/user" "/proc/${pid}/ns/mnt" | tr '\n' ' ')"
+done
+echo "The system's namespaces: $(readlink /proc/1/ns/user /proc/1/ns/mnt | tr '\n' ' ')"
+SH
+    )" || true
     for app in cosmic-edit cosmic-term; do
         vm "runuser -u ${DEMO_USER} -- env ${DEMO_ENV} setsid -f ${app} >/dev/null 2>&1 </dev/null" \
             || problem "could not open ${app} in the test user's session"
@@ -2130,6 +2150,12 @@ parental_time_up_checks() {
             || problem "an application for school was closed when the time was up"
         vm "pgrep -u ${DEMO_USER} -x cosmic-panel" >/dev/null \
             || problem "the session was closed although the applications for school stay"
+        if ! vm "pgrep -u ${DEMO_USER} -f -- '^/usr/libexec/sterenn-parental-controls --panel'" >/dev/null; then
+            problem "the time left was closed with the applications that are not for school"
+            echo "${ours}"
+            vm "journalctl -b --no-pager -u sterenn-parental-controls.service -g '${DEMO_USER}: stopped '" \
+                | tail -n 6 || true
+        fi
         sleep 3
         screenshot "${SHOTS}/09-parental-school"
     else
