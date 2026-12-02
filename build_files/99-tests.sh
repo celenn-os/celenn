@@ -98,9 +98,9 @@ grep -q "alias ff='ublue-fastfetch'" /etc/profile.d/sterenn-fastfetch.sh
 # Bluefin links, launchers or commands left
 # (uwelcome only reads config.toml since projectbluefin/common #1662)
 test ! -e /etc/uwelcome/config.json
-[[ "$(grep -E '^url = ' /etc/uwelcome/config.toml)" == 'url = "https://github.com/sterenn-os/sterenn/issues"
-url = "https://github.com/sterenn-os/sterenn/discussions"
-url = "https://sterenn-os.github.io/sterenn/docs/"' ]]
+[[ "$(grep -E '^url = ' /etc/uwelcome/config.toml)" == 'url = "https://github.com/celenn-os/sterenn/issues"
+url = "https://github.com/celenn-os/sterenn/discussions"
+url = "https://celenn-os.github.io/sterenn/docs/"' ]]
 grep -qx 'commands = \["sterenn-tips"\]' /etc/uwelcome/config.toml
 # The banner's guard is only set in interactive shells (not in the shell
 # that starts the desktop session, whose environment every terminal inherits)
@@ -311,8 +311,8 @@ grep -qE '^VERSION_CODENAME=[a-z]+$' /usr/lib/os-release
 grep -qE '^IMAGE_VERSION="[0-9]+\.[0-9]{8}' /usr/lib/os-release
 grep -qE '^VERSION_ID="?[0-9]+"?$' /usr/lib/os-release
 # Links to the repository, also from sterenn-nvidia
-grep -qx 'HOME_URL="https://github.com/sterenn-os/sterenn"' /usr/lib/os-release
-grep -qx 'BUG_REPORT_URL="https://github.com/sterenn-os/sterenn/issues"' /usr/lib/os-release
+grep -qx 'HOME_URL="https://github.com/celenn-os/sterenn"' /usr/lib/os-release
+grep -qx 'BUG_REPORT_URL="https://github.com/celenn-os/sterenn/issues"' /usr/lib/os-release
 # The live ISO installer matches its profile on VARIANT_ID
 grep -qE '^VARIANT_ID=sterenn(-nvidia)?$' /usr/lib/os-release
 # The computer's name until the person picks one, which NetworkManager
@@ -361,9 +361,9 @@ grep -q 'libtss2-esys' /tmp/initramfs.txt
 
 # Sterenn OS signing key and policy, and the signed image reference
 test -s /etc/pki/containers/sterenn.pub
-jq -e '.transports.docker."ghcr.io/sterenn-os"[0].keyPath == "/etc/pki/containers/sterenn.pub"' \
+jq -e '.transports.docker."ghcr.io/celenn-os"[0].keyPath == "/etc/pki/containers/sterenn.pub"' \
     /etc/containers/policy.json >/dev/null
-grep -q 'ghcr.io/sterenn-os:' /etc/containers/registries.d/sterenn.yaml
+grep -q 'ghcr.io/celenn-os:' /etc/containers/registries.d/sterenn.yaml
 grep -q 'use-sigstore-attachments: true' /etc/containers/registries.d/sterenn.yaml
 jq -e '."image-ref" | startswith("ostree-image-signed:")' /usr/share/ublue-os/image-info.json >/dev/null
 
@@ -784,7 +784,7 @@ grep -q '/usr/libexec/sterenn-clean' /usr/share/ublue-os/just/60-custom.just
 grep -q '/usr/libexec/sterenn-report-bug open' /usr/share/ublue-os/just/60-custom.just
 # Only Sterenn OS's own `ujust clean-system` (Bluefin's is dropped)
 test "$(grep -h '^clean-system' /usr/share/ublue-os/just/*.just | wc -l)" -eq 1
-/usr/libexec/sterenn-report-bug url | grep -q '^https://github.com/sterenn-os/sterenn/issues/new?template=bug_report.yml&system-info=Image'
+/usr/libexec/sterenn-report-bug url | grep -q '^https://github.com/celenn-os/sterenn/issues/new?template=bug_report.yml&system-info=Image'
 test -x /usr/libexec/sterenn-updates-helper
 test -x /usr/libexec/sterenn-bootc
 grep -q '<annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/sterenn-updates-helper</annotate>' \
